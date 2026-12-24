@@ -2604,7 +2604,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L105">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L109">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2797,15 +2797,19 @@ fewer than two nodes.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.group.group_closeness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">group_closeness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">group_closeness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">wf_improved</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>The nodes outside <code>S</code> over the sum of their distances to the nearest member.</p>
-<p>On a directed graph, the distance along the edges toward the group. A node that cannot reach the
-group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. <code>S</code> is a list of
-labels, or a Vector with an entry for each member.</p>
+        <p>How near the group <code>S</code> is to the other nodes: 1 over the mean length of the paths to it.</p>
+<p>A path leads from a node outside to the nearest member, along the edges. The mean is over the
+nodes that have one. With <code>wf_improved</code>, the value is multiplied by their share of all nodes
+outside, or a group that few can reach would seem near to everyone (Wasserman and Faust). It is
+0 if no other node reaches the group, or if the lengths add up to 0. <code>S</code> is a list of labels, or
+a Vector with an entry for each member.</p>
+<p>NetworkX 3.7 and older divide the number of all nodes outside by the sum of the lengths, so
+their value is greater where only some of them reach the group.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 

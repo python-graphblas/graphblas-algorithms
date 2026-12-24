@@ -979,6 +979,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#very-many-shortest-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Very many shortest paths
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#negative-weights" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1005,6 +1016,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         Graphs that keep their data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-node-in-place-of-a-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        One node in place of a list
       </span>
     </span>
   </a>
@@ -1616,6 +1638,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#very-many-shortest-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Very many shortest paths
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#negative-weights" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1642,6 +1675,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         Graphs that keep their data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-node-in-place-of-a-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        One node in place of a list
       </span>
     </span>
   </a>
@@ -1756,6 +1800,10 @@ floats, or use <code>backend="networkx"</code>. The limits are:</p>
 <li>for sums of weights, as in <code>nx.volume</code> and <code>nx.cut_size</code>, all the weights together, ignoring signs,
   must stay below 2<sup>63</sup>.</li>
 </ul>
+<h2 id="very-many-shortest-paths">Very many shortest paths<a class="headerlink" href="#very-many-shortest-paths" title="Permanent link">&para;</a></h2>
+<p>NetworkX counts shortest paths in floats, which end near 10<sup>308</sup>. A grid of 520 by 520 nodes has more of them
+from corner to corner, and NetworkX's betweenness and percolation centralities become NaN there. Here they are right for
+any number of paths.</p>
 <h2 id="negative-weights">Negative weights<a class="headerlink" href="#negative-weights" title="Permanent link">&para;</a></h2>
 <p>Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
 Bellman-Ford, which can. They answer where NetworkX raises <code>ValueError: Contradictory paths found</code>.</p>
@@ -1833,6 +1881,11 @@ numbers come back as Python ones:</p>
 </span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">compose</span><span class="p">(</span><span class="n">D</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span><span class="o">.</span><span class="n">to_networkx</span><span class="p">()</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="s2">"weight"</span><span class="p">)</span>
 </span><span id="__span-6-4"><span class="go">OutEdgeDataView([(0, 1, 1.0), (1, 2, 2.5)])</span>
 </span></code></pre></div>
+<h2 id="one-node-in-place-of-a-list">One node in place of a list<a class="headerlink" href="#one-node-in-place-of-a-list" title="Permanent link">&para;</a></h2>
+<p>NetworkX reads a string as a list of its letters, so <code>nx.node_expansion(G, "ab")</code> is about the nodes "a" and "b". Here
+that raises <code>TypeError</code> if "ab" is a node too, and so does a tuple that is a node. For one node, give <code>["ab"]</code>. The same
+goes for <code>nx.constraint</code>, <code>nx.effective_size</code>, the degree centralities of a group, the betweenness centralities of a
+subset, <code>nx.to_numpy_array</code> and <code>nx.to_pandas_adjacency</code>.</p>
 <h2 id="what-is-not-supported">What is not supported<a class="headerlink" href="#what-is-not-supported" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Multigraphs.</li>

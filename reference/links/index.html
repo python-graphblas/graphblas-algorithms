@@ -2569,8 +2569,8 @@ Matrix is a neighbor, whatever its value, even 0.</p>
           –
           <div class="doc-md-description">
             <p>Keep the <code>top_k</code> most similar nodes of each node, or all if there are fewer; of equals,
-those of smallest row number. By default every similar pair is kept, which can be nearly
-every pair where some node is a neighbor of most.</p>
+those of smallest row number, unless rounding makes them differ. By default every similar
+pair is kept, which can be nearly every pair where some node is a neighbor of most.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2683,8 +2683,8 @@ the sense below. The result then has no edges, and there is a warning.</p>
           –
           <div class="doc-md-description">
             <p>Keep only the edges from each node to the <code>top_k</code> most similar, by <code>method</code>; of equals, to
-those that come first in <code>nodes</code>. The result is then a DiGraph, as the node most similar
-to u may have others that are more similar to it than u.</p>
+those that come first in <code>nodes</code>, unless rounding makes them differ. The result is then a
+DiGraph, as the node most similar to u may have others that are more similar to it than u.</p>
           </div>
         </li>
     </ul>
@@ -2709,7 +2709,8 @@ compares the nodes that u has an edge to with those that have an edge to v, and
 <details class="note" open>
   <summary>Notes</summary>
   <p>A node with <code>d</code> neighbors among <code>nodes</code> joins them all to each other, which is <code>d * (d - 1)</code>
-entries of up to 16 bytes. With <code>top_k</code>, only the best are kept, and it takes little memory.</p>
+entries of up to 16 bytes. With <code>top_k</code>, only the best are kept. That needs less memory where
+the whole would be large, but can take a few times as long.</p>
 <p>A few popular nodes can share a neighbor with nearly every other and so join all communities
 into one. If <code>label_propagation</code> finds a single one, try <code>"jaccard"</code> with <code>top_k=10</code>.</p>
 </details>
@@ -2759,7 +2760,7 @@ ValueError is raised if a weight is negative.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L296">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.similarity.simrank_similarity.html#networkx.algorithms.similarity.simrank_similarity"><code>nx.simrank_similarity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L297">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.similarity.simrank_similarity.html#networkx.algorithms.similarity.simrank_similarity"><code>nx.simrank_similarity</code></a></p>
 <h2 id="vectors-for-nodes">Vectors for nodes<a class="headerlink" href="#vectors-for-nodes" title="Permanent link">&para;</a></h2>
 
 
@@ -3142,7 +3143,7 @@ score. <code>u</code> and <code>v</code> are as for <code>jaccard_coefficient</c
 
     <div class="doc doc-contents first">
 
-        <p>The edges between two nodes of one group, as a Matrix. Self-loops are left out.</p>
+        <p>The edges between two nodes of one group, as a Matrix of True. Self-loops are left out.</p>
 <p><code>groups</code> is a Vector with a number for each node, which says what group it is in.</p>
 
 
@@ -3691,7 +3692,7 @@ there is one group. The arguments are as in <code>attribute_mixing</code>.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L203">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.attribute_assortativity_coefficient.html#networkx.algorithms.assortativity.attribute_assortativity_coefficient"><code>nx.attribute_assortativity_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L206">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.attribute_assortativity_coefficient.html#networkx.algorithms.assortativity.attribute_assortativity_coefficient"><code>nx.attribute_assortativity_coefficient</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3717,7 +3718,7 @@ of a node with no group is not counted.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L184">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L187">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3793,7 +3794,7 @@ start, or all end, at nodes of one degree. The arguments are as in <code>degree_
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L173">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.degree_assortativity_coefficient.html#networkx.algorithms.assortativity.degree_assortativity_coefficient"><code>nx.degree_assortativity_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L176">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.degree_assortativity_coefficient.html#networkx.algorithms.assortativity.degree_assortativity_coefficient"><code>nx.degree_assortativity_coefficient</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3819,7 +3820,7 @@ between them.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L157">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L160">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3844,7 +3845,7 @@ them. An edge of a node with no value is not counted.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L216">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.numeric_assortativity_coefficient.html#networkx.algorithms.assortativity.numeric_assortativity_coefficient"><code>nx.numeric_assortativity_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L219">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.numeric_assortativity_coefficient.html#networkx.algorithms.assortativity.numeric_assortativity_coefficient"><code>nx.numeric_assortativity_coefficient</code></a></p>
 
 
 

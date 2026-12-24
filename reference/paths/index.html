@@ -2811,7 +2811,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L348">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L359">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2985,7 +2985,8 @@ Other negative weights are fine.</p>
 
 <details class="note" open>
   <summary>Notes</summary>
-  <p>An edge whose weight is NaN is not used. <code>nearest_source</code> also says which source is nearest.</p>
+  <p>An edge whose weight is NaN is not used. A path with an edge of inf is inf long, also if another
+is -inf. <code>nearest_source</code> also says which source is nearest.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -3025,7 +3026,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L77">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L78">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3151,7 +3152,7 @@ a greater weight means a closer link.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L104">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L105">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3224,7 +3225,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L332">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L343">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3330,7 +3331,7 @@ NaN or inf are not used.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L565">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L577">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3379,7 +3380,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L427">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L438">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3418,7 +3419,7 @@ two are not far apart. If it is ever more than the length, the path may not be t
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L202">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path.html#networkx.algorithms.shortest_paths.generic.shortest_path"><code>nx.shortest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L203">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path.html#networkx.algorithms.shortest_paths.generic.shortest_path"><code>nx.shortest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3442,7 +3443,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L178">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.html#networkx.algorithms.shortest_paths.generic.shortest_path_length"><code>nx.shortest_path_length</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L179">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.html#networkx.algorithms.shortest_paths.generic.shortest_path_length"><code>nx.shortest_path_length</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3793,9 +3794,9 @@ to scale them.</p>
 <details class="note" open>
   <summary>Notes</summary>
   <p>The time depends on how much flows how far, more than on the size of the graph. Between two
-nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
-road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds. A
-path of 32,000 nodes that each have an edge to <code>target</code> took 28 seconds.</p>
+nodes of a graph with a million edges it was 0.1 seconds if the edges are random, and up to 0.8
+in a road-like grid. From one side of a grid to the other, 360,000 edges took 4.5 seconds. A
+path of 32,000 nodes that each have an edge to <code>target</code> took 11 seconds.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>

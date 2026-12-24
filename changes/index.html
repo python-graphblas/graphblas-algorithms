@@ -1650,25 +1650,25 @@ on, which <a href="../performance/#the-jit">makes little difference</a> for most
 <td><code>bellman_ford_path</code></td>
 <td>Grid of 250,000 nodes with weights</td>
 <td>2.4</td>
-<td>0.029</td>
+<td>0.028</td>
 </tr>
 <tr>
 <td><code>single_source_bellman_ford_path_length</code></td>
 <td>The same</td>
-<td>0.66</td>
+<td>0.67</td>
 <td>0.040</td>
 </tr>
 <tr>
 <td><code>single_source_shortest_path_length</code></td>
 <td>Path of 100,000 nodes</td>
-<td>1.6</td>
+<td>1.5</td>
 <td>0.011</td>
 </tr>
 <tr>
 <td><code>floyd_warshall_numpy</code></td>
 <td>500 nodes, about 2,500 edges</td>
 <td>0.20</td>
-<td>0.0035</td>
+<td>0.0036</td>
 </tr>
 <tr>
 <td><code>ancestors</code></td>
@@ -1680,31 +1680,38 @@ on, which <a href="../performance/#the-jit">makes little difference</a> for most
 <td><code>pagerank</code> with <code>tol=1e-10</code></td>
 <td>The same</td>
 <td>1.2</td>
-<td>0.26</td>
+<td>0.27</td>
 </tr>
 <tr>
 <td><code>intersection</code> with itself</td>
 <td>The same</td>
 <td>0.12</td>
-<td>0.0076</td>
+<td>0.0077</td>
 </tr>
 <tr>
 <td><code>inter_community_edges</code>, 100 groups</td>
 <td>500,000 links between people (soc-Epinions1)</td>
-<td>0.56</td>
+<td>0.57</td>
 <td>0.011</td>
 </tr>
 <tr>
 <td><code>square_clustering</code></td>
 <td>200,000 nodes, about 400,000 edges</td>
-<td>1.2</td>
-<td>0.054</td>
+<td>1.1</td>
+<td>0.040</td>
+</tr>
+<tr>
+<td><code>k_truss</code> with <code>k=4</code></td>
+<td>500,000 edges, very many of them at a few nodes</td>
+<td>1.8</td>
+<td>0.21</td>
 </tr>
 </tbody>
 </table>
 <p>Later calls on the same graph are often a little faster, as it
 <a href="../performance/#what-a-graph-remembers">remembers</a> what it has worked out. Triangles, and clustering of
-undirected graphs, take about as long as before.</p>
+undirected graphs, take about as long as before for all nodes. For a few nodes only the edges around them are read:
+<code>nx.triangles(G, nodes)</code> for 100 nodes of a graph with 500,000 edges takes 0.7 milliseconds instead of 130.</p>
 <h2 id="what-can-break-your-code">What can break your code<a class="headerlink" href="#what-can-break-your-code" title="Permanent link">&para;</a></h2>
 <p>You need Python 3.11, python-graphblas 2026.11.0, suitesparse-graphblas 10.5, NumPy 2.0 and SciPy 1.13, or newer.
 If you use NetworkX, it must be 3.6 or newer. An older suitesparse-graphblas will not do: 9.x gives some wrong

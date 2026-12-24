@@ -1490,10 +1490,10 @@ NetworkX for the examples:<br />
 
 
 <h1 id="how-long-does-it-take">How long does it take?<a class="headerlink" href="#how-long-does-it-take" title="Permanent link">&para;</a></h1>
-<p>Most functions are quick: two thirds of the library's took less than a second on each of three graphs with 400,000 to
-a million edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough
-guide. The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them
-have very many. Only the paths use weights, and where it says so:</p>
+<p>Most functions are quick: at least two thirds of the library's take less than a second on each of three graphs with
+400,000 to a million edges. Here are seconds for those used most, for the first call on a graph, with four threads of an
+Apple M5 Pro in December 2026. The road map is a grid of 250,000 places. The people are as many, with 2.5 million links,
+and a few of them have very many. Only the paths use weights, and where it says so:</p>
 <table>
 <thead>
 <tr>
@@ -1505,86 +1505,96 @@ have very many. Only the paths use weights, and where it says so:</p>
 <tbody>
 <tr>
 <td><code>ga.shortest_path</code></td>
-<td>0.04</td>
-<td>0.2</td>
+<td>0.03</td>
+<td>0.1</td>
 </tr>
 <tr>
 <td>The same with <code>weighted=False</code></td>
-<td>0.05</td>
-<td>0.002</td>
+<td>0.02</td>
+<td>0.001</td>
 </tr>
 <tr>
 <td><code>ga.distance_from</code> one place, to all</td>
+<td>0.03</td>
+<td>0.08</td>
+</tr>
+<tr>
+<td><code>ga.distances</code> from 20 places</td>
+<td>0.5</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td><code>ga.pagerank</code>, <code>ga.component_labels</code></td>
+<td>0.01</td>
+<td>0.02</td>
+</tr>
+<tr>
+<td><code>ga.core_number</code></td>
 <td>0.04</td>
 <td>0.1</td>
 </tr>
 <tr>
-<td><code>ga.distances</code> from 20 places</td>
-<td>0.8</td>
-<td>1.6</td>
-</tr>
-<tr>
-<td><code>ga.pagerank</code>, <code>ga.component_labels</code></td>
-<td>0.03</td>
-<td>0.03</td>
-</tr>
-<tr>
-<td><code>ga.core_number</code>, <code>ga.clustering</code></td>
-<td>0.07</td>
-<td>0.4</td>
+<td><code>ga.clustering</code></td>
+<td>0.004</td>
+<td>0.09</td>
 </tr>
 <tr>
 <td><code>ga.approximate_harmonic_centrality</code></td>
-<td>6</td>
-<td>0.5</td>
+<td>1.5</td>
+<td>0.04</td>
 </tr>
 <tr>
 <td><code>ga.k_truss(G, 4)</code></td>
-<td>0.01</td>
-<td>1.2</td>
+<td>0.004</td>
+<td>0.2</td>
 </tr>
 <tr>
 <td><code>ga.local_cluster</code> around one node</td>
-<td>0.01</td>
-<td>0.003</td>
+<td>0.006</td>
+<td>0.004</td>
 </tr>
 <tr>
 <td><code>ga.label_propagation</code></td>
-<td>0.3</td>
-<td>2</td>
+<td>0.2</td>
+<td>0.6</td>
 </tr>
 <tr>
 <td><code>ga.eigenvector_centrality</code>, <code>ga.hits</code></td>
 <td>No answer after 1,000 steps</td>
-<td>3</td>
+<td>0.2</td>
 </tr>
 <tr>
 <td><code>ga.betweenness_centrality</code> with 100 nodes as <code>sources</code></td>
-<td>3</td>
-<td>4</td>
+<td>5</td>
+<td>1</td>
 </tr>
 <tr>
-<td>The same with weights, or <code>ga.edge_betweenness_centrality</code></td>
-<td>26</td>
-<td>35</td>
+<td>The same with weights</td>
+<td>8</td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>ga.edge_betweenness_centrality</code> with 100 nodes</td>
+<td>5</td>
+<td>2</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li><strong>From every node.</strong> With 10,000 people and 100,000 links, <code>ga.closeness_centrality</code> and <code>ga.harmonic_centrality</code> took
-  half a second, and <code>ga.betweenness_centrality</code> 6. With weights that was 10 to 15 seconds, and 70, so say
-  <code>weighted=False</code> if steps will do. A graph ten times as large takes about a hundred times as long.</li>
+  0.03 seconds, and <code>ga.betweenness_centrality</code> 3. With weights that was 5 seconds, and 25, so say <code>weighted=False</code> if
+  steps will do. A graph ten times as large takes about a hundred times as long.</li>
 <li><strong>Ends of a path.</strong> <code>targets</code> in <code>ga.distances</code> saves memory. It saves time only where they are near the
   starts.</li>
-<li><strong>Flows.</strong> <code>ga.maximum_flow</code> between two nodes of a graph with a million edges took 0.2 seconds if the edges are
-  random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.</li>
+<li><strong>Flows.</strong> <code>ga.maximum_flow</code> between two nodes of a graph with a million edges took 0.1 seconds if the edges are
+  random, and up to 0.8 in a road-like grid. From one side of a grid to the other, 360,000 edges took 4.5 seconds.</li>
 <li><strong>The weakest place.</strong> With 100,000 nodes and a million random edges, <code>ga.edge_connectivity</code> of the whole graph took
-  3 seconds and <code>ga.node_connectivity</code> 14. Between two nodes, both took less than half a second. By nodes, a dense
-  graph takes longer: 10 seconds for 1,000 nodes with 100 neighbors each.</li>
+  0.6 seconds and <code>ga.node_connectivity</code> 2.5. Between two nodes, both took less than 0.2 seconds. By nodes, a dense
+  graph takes long for its size: 1.7 seconds for 1,000 nodes with 100 neighbors each.</li>
 <li><strong>Every path.</strong> <code>ga.all_simple_paths</code> can go on forever: 12 places that are all linked have 10 million paths between
   any two. Give it a <code>cutoff</code>, the most edges a path may have.</li>
 <li><strong>Others that take long.</strong> On the three graphs with up to a million edges, <code>ga.rewire</code> and <code>ga.local_efficiency</code> took
-  up to half a minute, and <code>ga.cycle_basis</code> up to 13 seconds.</li>
+  up to 6 seconds, and <code>ga.cycle_basis</code> up to 2.4.</li>
 </ul>
 <h2 id="functions-for-small-graphs">Functions for small graphs<a class="headerlink" href="#functions-for-small-graphs" title="Permanent link">&para;</a></h2>
 <p>Some functions search from every node, or have a number for every pair of nodes. That is fine for a few thousand nodes.
@@ -1595,9 +1605,9 @@ In a large graph, ask for less, or for an estimate. Here <code>some</code> is a 
   <code>ga.edge_betweenness_centrality</code>.</strong> Ask for some nodes, or estimate them all from a sample, as in
   <a href="../important/#in-a-large-graph">Important nodes</a>.</li>
 <li><strong><code>ga.diameter</code>, <code>ga.radius</code>, <code>ga.center</code>, <code>ga.periphery</code>.</strong> Try them if the graph is undirected: on a road-like grid
-  of half a million places they took 7 to 30 seconds. If it is directed, or its nodes are much alike, as in a random
-  graph, they search from every node. <code>ga.approximate_diameter(G)</code> is quick, never too high, and at least half of the
-  diameter.</li>
+  of half a million places they took up to 0.3 seconds without weights, and <code>ga.diameter</code> 4.4 with them. If it is
+  directed, or its nodes are much alike, as in a random graph, they search from every node. <code>ga.approximate_diameter(G)</code>
+  is quick, never too high, and at least half of the diameter.</li>
 <li><strong><code>ga.eccentricity</code>.</strong> For some nodes, <code>ga.eccentricity(G, nodes=some)</code>.</li>
 <li><strong><code>ga.average_shortest_path_length</code>, <code>ga.wiener_index</code>.</strong> If every node can reach every other, an estimate of the
   first is <code>ga.distances(G, some).reduce_scalar("mean").value</code>. The second is that times
