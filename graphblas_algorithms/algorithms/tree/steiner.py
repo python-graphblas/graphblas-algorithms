@@ -64,9 +64,7 @@ def steiner_tree(G, terminals, *, weighted=True):
     between = np.flatnonzero(root[rows] != root[cols])
     rows, cols = rows[between].astype(np.int64), cols[between].astype(np.int64)
     length = add_weights(add_weights(distance[rows], weights[between]), distance[cols])
-    order = np.argsort(length, kind="stable")
-    rows, cols = rows[order], cols[order]
-    chosen = _forest(root[rows], root[cols], np.arange(len(rows)), n)
+    chosen = _forest(root[rows], root[cols], length, n)
     rows, cols = rows[chosen], cols[chosen]
     # Go up from both ends to the terminals. Each step doubles how far up a node looks.
     on_the_way = np.zeros(n + 1, bool)
