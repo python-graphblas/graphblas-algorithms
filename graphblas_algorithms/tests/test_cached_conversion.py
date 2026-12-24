@@ -22,7 +22,7 @@ from graphblas_algorithms.classes._values import drop_unrequested_values
 from graphblas_algorithms.interface import _READ_LESS, Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
-from graphblas_algorithms.tests._approx import approx, outcome
+from graphblas_algorithms.tests._approx import Unordered, approx, outcome
 from graphblas_algorithms.tests._dispatched import (
     CALLS,
     call_args,
@@ -85,6 +85,8 @@ def _comparable(value, depth=0):
             dict(value.graph),
         )
     if isinstance(value, np.ndarray):
+        if value.ndim == 1 and value.dtype.kind == "c":
+            return str(value.dtype), Unordered(value)  # eigenvalues, in no set order
         return str(value.dtype), value.tolist()
     if type(value).__module__.startswith("scipy.sparse"):
         return str(value.dtype), value.toarray().tolist()

@@ -9,6 +9,7 @@ from graphblas import Matrix, Vector
 import graphblas_algorithms as ga
 from graphblas_algorithms import linalg  # noqa: F401
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._approx import matched
 
 nx = pytest.importorskip("networkx")
 
@@ -71,10 +72,6 @@ def test_is_connected_dominating_set():
         assert native == converted == expected
 
 
-def ordered(values):
-    return np.sort_complex(np.round(values, 6))
-
-
 @pytest.mark.parametrize("weight", ["weight", None])
 @pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
 def test_adjacency_spectrum(create_using, weight):
@@ -87,8 +84,8 @@ def test_adjacency_spectrum(create_using, weight):
             continue
         # Repeated eigenvalues of a directed graph can differ by more than rounding
         rel = 1e-6 if create_using is nx.Graph else 1e-2
-        np.testing.assert_allclose(ordered(native), ordered(expected), atol=rel)
-        np.testing.assert_allclose(ordered(converted), ordered(expected), atol=rel)
+        np.testing.assert_allclose(matched(native, expected), expected, rtol=0, atol=rel)
+        np.testing.assert_allclose(matched(converted, expected), expected, rtol=0, atol=rel)
 
 
 def check_laplacian_spectrum(name, create_using, weight):
@@ -150,8 +147,8 @@ def test_modularity_spectrum(create_using):
             assert native == converted == expected
             continue
         atol = 1e-6 if create_using is nx.Graph else 1e-2
-        np.testing.assert_allclose(ordered(native), ordered(expected), atol=atol)
-        np.testing.assert_allclose(ordered(converted), ordered(expected), atol=atol)
+        np.testing.assert_allclose(matched(native, expected), expected, rtol=0, atol=atol)
+        np.testing.assert_allclose(matched(converted, expected), expected, rtol=0, atol=atol)
 
 
 @pytest.mark.parametrize("r", [None, 2, 0.5])
