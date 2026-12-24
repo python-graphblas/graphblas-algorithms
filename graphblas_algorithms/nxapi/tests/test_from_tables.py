@@ -189,11 +189,33 @@ def test_edge_data_that_networkx_keeps(data, reason):
         G = _left_to_networkx(func, arg, reason=reason)
         assert nx.utils.graphs_equal(G, expected)
     # NetworkX could not read these edges again
-    with (
-        nx.config.backend_priority(generators=["graphblas"]),
-        pytest.raises(ValueError, match="pass a list of the edges"),
-    ):
-        nx.from_edgelist(iter(edges))
+    for once in [iter(edges), _Once(edges)]:
+        with (
+            nx.config.backend_priority(generators=["graphblas"]),
+            pytest.raises(ValueError, match="pass a list of the edges"),
+        ):
+            nx.from_edgelist(once)
+
+
+class _Once:
+    """What can be read once, but is not an iterator itself."""
+
+    def __init__(self, items):
+        self._items = iter(items)
+
+    def __iter__(self):
+        return self._items
+
+
+@pytest.mark.parametrize("once", [iter, _Once])
+def test_edge_data_that_can_be_read_once(once):
+    pairs = [("a", 1), ("b", 2)]
+    for func, make in [
+        (nx.from_edgelist, lambda: [(0, 1, {"a": 1}), (1, 2, once(pairs))]),
+        (nx.from_dict_of_dicts, lambda: {0: {1: {"a": 1}}, 1: {2: once(pairs)}}),
+    ]:
+        G = _left_to_networkx(func, make(), reason="The data of an edge must be a dict")
+        assert G[1][2] == dict(pairs)
 
 
 def test_from_lists_and_dicts_errors():
