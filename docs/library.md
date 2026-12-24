@@ -70,6 +70,7 @@ other ways, and [what to look for](make-a-graph.md#what-to-look-for) in real dat
 | <span id="keeping-a-graph"></span>How do I save a graph?                                                           | [Save and load](change.md#save-and-load)                                                                        |
 | How do I answer many requests from one graph, in threads or processes?                                             | [A graph in a service](service.md)                                                                              |
 | No function answers my question. How do I write one?                                                               | [Your own algorithm](own-algorithm.md)                                                                          |
+| I know igraph. What do I call here?                                                                                | [Coming from igraph](from-igraph.md)                                                                            |
 | <span id="only-in-the-library"></span>What does the library have that NetworkX has not?                            | [Only in the library](reference/index.md#only-in-the-library)                                                   |
 
 The [API reference](reference/index.md) has every function, with examples of those used most.
