@@ -7,7 +7,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import _spectral
+from graphblas_algorithms.algorithms import _elimination, _spectral
 from graphblas_algorithms.algorithms.exceptions import (
     ConvergenceFailure,
     NoPath,
@@ -154,6 +154,7 @@ def test_the_check_by_solving_sees_what_was_skipped(seed, skipped):
     values, X = np.linalg.eigh(_laplacian(A, False))
     first = 1 + skipped
     values, X = values[first:], X[:, first:]
+    assert H.factors.make()
     S = _spectral._Solutions(H, np.full((n, 1), n**-0.5), values[0])
     dense = np.eye(n) - S.times(np.eye(n))
     assert dense == pytest.approx(dense.T, abs=1e-6)
@@ -361,6 +362,26 @@ def test_what_is_worth_a_factorization():
     rows, cols = np.r_[1:n, rng.integers(0, n, 3 * n)], np.r_[: n - 1, rng.integers(0, n, 3 * n)]
     A = Matrix.from_coo(rows, cols, 1.0, nrows=n, ncols=n)
     assert not takes_less(binary.max(A | A.T).new(), np.inf)
+
+
+@pytest.mark.parametrize("error", [RuntimeError, MemoryError])
+@pytest.mark.parametrize("n", [1000, 2500])  # the dense matrix is the last resort of the first
+def test_products_if_the_factors_fail(n, error, monkeypatch):
+    G = ga.Graph.from_coo(np.arange(n - 1), np.arange(1, n))
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(args)
+        raise error
+
+    monkeypatch.setattr(_elimination, "splu", fail)
+    value = 4 * np.sin(np.pi / 2 / n) ** 2
+    assert ga.algebraic_connectivity(G, max_iter=10**5, seed=0) == pytest.approx(value, rel=1e-3)
+    assert len(calls) == 1
+    calls.clear()
+    values, _vectors = ga.spectral_embedding(G, 1, max_iter=10**5, seed=0)
+    assert values.to_dense()[0] == pytest.approx(1 - np.cos(np.pi / (n - 1)), rel=1e-3)
+    assert len(calls) == 1
 
 
 def test_many_equal_values_are_not_worth_a_factorization(monkeypatch):

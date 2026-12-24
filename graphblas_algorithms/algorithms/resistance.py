@@ -241,7 +241,6 @@ class _Pairs:
         self.max_iter = max_iter
         self.begun = 0
         self.steps = []  # for each pair that needed no factors
-        self.factors_fail = False
 
     @cached_property
     def factors(self):
@@ -275,10 +274,7 @@ class _Pairs:
         # Each solution adds nearly all that is missing, but for the 1e-12 above. In a path of a
         # million nodes that takes some.
         for _ in range(5):
-            try:
-                x = self.factors.solve(current)
-            except RuntimeError:  # as rounding left a pivot of 0
-                return None
+            x = self.factors.solve(current)
             # By differences, as `L @ x` has a large rounding at a node with many edges
             flow = S.data * (x[rows] - x[S.indices])
             rest = current - np.bincount(rows, flow, minlength=len(current))
@@ -286,6 +282,7 @@ class _Pairs:
             if self.energy(Vector.from_dense(rest)) <= enough * total:
                 return total
             current = rest
+        self.factors.failed = True
         return None
 
     def solve(self, u, v):
@@ -308,13 +305,12 @@ class _Pairs:
         # Less than this share is lost in rounding, and more steps would blow up what rounding left
         enough = max(self.tol or 0, 1e-15)
         for step in range(1, self.max_iter + 1):
-            if step == look and not self.factors_fail:
+            if step == look:
                 look *= 2
-                if self._factors_take_less(step):
+                if self._factors_take_less(step) and self.factors.make():
                     result = self._by_factors(unit, enough)
                     if result is not None:
                         return result, True
-                    self.factors_fail = True
             q = plus_times(self.L @ p).new()
             rate = power / plus_times(p @ q).new().get()
             gain = rate * power

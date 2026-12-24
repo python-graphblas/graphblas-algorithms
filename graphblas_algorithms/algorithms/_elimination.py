@@ -20,15 +20,18 @@ _MOST_ROUNDS = 40  # of cutting each part; good cuts take a million nodes apart 
 
 
 class Factors:
-    """The factors of `diags_array(diagonal) - S`, made when they are first needed.
+    """The factors of `diags_array(diagonal) - S`, for `solve` after `make`.
 
-    `S` is a symmetric CSR array, and the matrix must be positive definite.
+    `S` is a symmetric CSR array, and the matrix must be positive definite. Rounding can keep it
+    from that. Set `failed` if the solutions turn out to be no good.
     """
 
     def __init__(self, S, diagonal):
         self.S = S
         self.diagonal = diagonal
         self._tried = 0  # up to how much work `dissect` has looked for an order
+        self._made = None
+        self.failed = False
 
     @cached_property
     def _start(self):
@@ -43,14 +46,15 @@ class Factors:
         """Whether to solve so often, and first to make them if need be, takes less than `time`.
 
         That is a number of floating point operations. It is False if the factors would take too
-        much time or memory.
+        much time or memory, or have failed.
         """
         n = len(self.diagonal)
         # To look for an order takes time too, here and below
-        if "_order" not in vars(self) and time < 2000 * n + 1000 * self.S.nnz + 5e6:
+        too_early = "_order" not in vars(self) and time < 2000 * n + 1000 * self.S.nnz + 5e6
+        if self.failed or too_early:
             return False
         _order, fill, work = self._order
-        if "_solve" in vars(self):
+        if self._made is not None:
             return 6 * solutions * (fill + n) < time
         # `dissect` makes the work less by 0.02 to 0.1 times the root of the number of nodes, in
         # grids of two and three dimensions, roads and random graphs alike. In long and thin graphs
@@ -70,15 +74,21 @@ class Factors:
         fits = fill <= _MOST_FILL and 2 * work <= _MOST_WORK
         return fits and 2 * work + 6 * solutions * (fill + n) < time
 
-    @cached_property
-    def _solve(self):
-        order = self._order[0]
-        H = (diags_array(self.diagonal[order]) - self.S[order][:, order]).tocsc()
-        options = {"SymmetricMode": True}
-        return order, splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options).solve
+    def make(self):
+        """Make them if they are not made yet, and return whether that went well."""
+        if self._made is None:
+            order = self._order[0]
+            H = (diags_array(self.diagonal[order]) - self.S[order][:, order]).tocsc()
+            options = {"SymmetricMode": True}
+            try:
+                factors = splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options)
+                self._made = order, factors.solve
+            except (RuntimeError, MemoryError):  # a pivot is 0, or there is too little memory
+                self.failed = True
+        return not self.failed
 
     def solve(self, b):
-        order, solve = self._solve
+        order, solve = self._made
         x = np.empty_like(b)
         x[order] = solve(b[order])
         return x

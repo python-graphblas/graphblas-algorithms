@@ -91,7 +91,8 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
 
         result = by_products()
         if result[2] and H.takes_less(inf):
-            result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
+            if H.factors.make():
+                result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
             if result[2] and n > _AFFORDABLE:
                 # It cannot tell values apart that differ by too many orders of magnitude
                 search = _Search(n, max_iter - search.steps, rng)

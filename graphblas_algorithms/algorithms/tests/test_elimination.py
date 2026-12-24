@@ -96,6 +96,7 @@ def test_solutions(name):
     diagonal = S.sum(axis=0) + 0.1
     b = np.random.default_rng(0).normal(size=(S.shape[0], 3))
     factors = Factors(S, diagonal)
+    assert factors.make()
     for rhs in [b, b[:, 0]]:
         assert (diags_array(diagonal) - S) @ factors.solve(rhs) == pytest.approx(rhs, abs=1e-10)
 
@@ -117,7 +118,7 @@ def test_what_takes_less(monkeypatch):
     assert factors.take_less(7e7, 1)  # with the better order
     assert calls == ["by_rows", "dissect"]
     assert not factors.take_less(1e7, 1)
-    factors.solve(np.ones(100**2))
+    assert factors.make()
     assert factors.take_less(1e7, 1)  # as they are made now
     calls.clear()
     path = GRAPHS["path"]

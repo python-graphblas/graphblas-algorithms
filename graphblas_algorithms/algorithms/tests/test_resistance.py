@@ -3,7 +3,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import resistance
+from graphblas_algorithms.algorithms import _elimination, resistance
 from graphblas_algorithms.algorithms._elimination import Factors
 from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure
 
@@ -147,24 +147,27 @@ def test_components_and_isolated_nodes():
     assert r == pytest.approx([3, 3 / 4, np.inf, 1, 0, np.inf], rel=1e-6)
 
 
-@pytest.mark.parametrize("bad", [np.nan, 0, 0.9, None])
+@pytest.mark.parametrize("bad", [np.nan, 0, 0.9, RuntimeError, MemoryError])
 def test_steps_if_the_factors_are_no_good(bad, monkeypatch):
-    G = _grid(30)
-    pairs = [0, 5], [31, 899]
-    monkeypatch.setattr(Factors, "take_less", lambda *_, **__: False)
-    by_steps = ga.effective_resistance(G, *pairs)
-    monkeypatch.setattr(Factors, "take_less", lambda *_, **__: True)
+    G = _grid(60)
+    pairs = [0] * 20, np.arange(100, 120)
+    with monkeypatch.context() as patch:
+        patch.setattr(Factors, "take_less", lambda *_, **__: False)
+        by_steps = ga.effective_resistance(G, *pairs)
     calls = []
 
-    def solve(self, b):
-        calls.append(b)
-        if bad is None:
-            raise RuntimeError("Factor is exactly singular")
-        return bad * b
+    def fail(*args, **kwargs):
+        calls.append(args)
+        if isinstance(bad, type):
+            raise bad
+        return bad * args[1]
 
-    monkeypatch.setattr(Factors, "solve", solve)
+    if isinstance(bad, type):
+        monkeypatch.setattr(_elimination, "splu", fail)
+    else:
+        monkeypatch.setattr(Factors, "solve", fail)
     assert ga.effective_resistance(G, *pairs).tolist() == by_steps.tolist()
-    assert 1 <= len(calls) <= 5  # not again for the second pair
+    assert 1 <= len(calls) <= 5  # by the first pair, and not again
 
 
 @pytest.mark.parametrize("heavy", [1, 2.0**20, 2.0**-20, 2.0**60])
@@ -194,23 +197,26 @@ def test_factors_at_nodes_with_many_edges():
 
 def test_which_way(monkeypatch):
     """A grid has small factors and needs many steps. In a random graph it is the other way."""
-    solve, solved = Factors.solve, []
-    monkeypatch.setattr(Factors, "solve", lambda self, b: solved.append(1) or solve(self, b))
+    solve, splu, done = Factors.solve, _elimination.splu, []
+    monkeypatch.setattr(Factors, "solve", lambda self, b: done.append("solve") or solve(self, b))
+    make = lambda *args, **kw: done.append("make") or splu(*args, **kw)  # noqa: E731
+    monkeypatch.setattr(_elimination, "splu", make)
     ga.effective_resistance(_grid(60), 0, np.arange(1, 21))
-    assert len(solved) == 20  # the last ones too, for which alone it would not be worth it
-    solved.clear()
+    # The last ones too, for which alone it would not be worth it
+    assert done == ["make"] + ["solve"] * 20
+    done.clear()
     n = 5000  # a tree of depth 20 or so, in which a pair takes hundreds of steps
     tree = ga.Graph.from_coo(np.arange(1, n), np.random.default_rng(0).integers(0, np.arange(1, n)))
     ga.effective_resistance(tree, 0, n - 1)
-    assert len(solved) == 1
-    solved.clear()
+    assert done == ["make", "solve"]
+    done.clear()
     random = ga.Graph.from_coo(*np.random.default_rng(0).integers(0, 3600, (2, 20_000)))
     ga.effective_resistance(random, 0, [1, 2, 3])
     # Deep, but not for two leaves of the star
     path = np.arange(3000, 5000)
     star_and_path = ga.Graph.from_coo(np.r_[np.zeros(3000, int), path], np.r_[1:3001, path + 1])
     ga.effective_resistance(star_and_path, 1, 2)
-    assert solved == []
+    assert done == []
 
 
 def test_the_first_pair_tells_how_long_the_others_take(monkeypatch):
