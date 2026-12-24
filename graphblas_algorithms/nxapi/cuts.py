@@ -1,4 +1,5 @@
-from graphblas import Vector, binary
+import numpy as np
+from graphblas import Vector
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import cuts
@@ -38,8 +39,8 @@ def _counts(G, nbunch):
 
     A degree view over an nbunch skips an absent member and yields a repeated one each time.
     """
-    ids = G.list_to_ids(nbunch_keys(G, nbunch))
-    return Vector.from_coo(ids, [1] * len(ids), dtype=int, size=len(G), dup_op=binary.plus)
+    ids, counts = np.unique(G.list_to_ids(nbunch_keys(G, nbunch)), return_counts=True)
+    return Vector.from_coo(ids, counts, int, size=len(G))
 
 
 @should_run(few_given("S"))

@@ -3,6 +3,8 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, unary
 from graphblas.core.mask import StructuralMask
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
+from graphblas_algorithms.classes._labels import vector_from_ids
+
 from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
 
 __all__ = [
@@ -372,7 +374,7 @@ def square_clustering_of(G, ids):
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     Asubset = A
     if ids is not None:
-        v = Vector.from_coo(ids, True, size=degrees.size)
+        v = vector_from_ids(ids, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
     D = degrees.diag(name="D")
     P2 = plus_pair(Asubset @ offdiag_transpose(G)).new(mask=~D.S, name="P2")

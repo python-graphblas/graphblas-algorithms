@@ -232,6 +232,32 @@ def ids_of(key_to_id, nodes):
     return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
 
 
+_SLICE = 2**16  # the fewest ids that SuiteSparse gives to a thread
+
+
+def vector_from_ids(ids, values=True, dtype=None, **kwargs):
+    """`Vector.from_coo`, for ids that may not ascend.
+
+    SuiteSparse:GraphBLAS sorts them only if it finds an id that is too small or a repeat, and each
+    thread looks at a slice of the ids. For the id before its slice, it looks where another thread
+    may not have written yet. So it can miss what is wrong only at the start of a slice, and then
+    values are at the wrong ids. Two sorted lists of the same length, one after the other, are such
+    ids. What is wrong inside of a slice it always finds, so this puts something there.
+
+    This can be `Vector.from_coo` again when the oldest python-graphblas we allow has the repair.
+    """
+    if len(ids) >= 2 * _SLICE:
+        ids = np.asarray(ids)
+        start = ids[:_SLICE]
+        if (start[1:] >= start[:-1]).all() and not (ids[1:] > ids[:-1]).all():
+            if np.ndim(values) == 0:  # an id may be there twice
+                ids = np.concatenate([[ids.max(), ids.min()], ids])
+            else:
+                ids, values = ids.copy(), np.array(values)
+                ids[:2], values[:2] = ids[1::-1], values[1::-1]
+    return Vector.from_coo(ids, values, dtype, **kwargs)
+
+
 def check_many(key_to_id, nodes):
     """Refuse one node in place of a list: the items of a string or a tuple may be nodes too."""
     is_one = has_label(key_to_id, nodes) and not (isinstance(nodes, str) and len(nodes) == 1)
