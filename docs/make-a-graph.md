@@ -141,12 +141,11 @@ In an `nx.MultiGraph` or `nx.MultiDiGraph`, two nodes can have several edges. A 
 what becomes of the weights: `"min"` keeps the smallest, as for lengths and times, and `"plus"` adds them up, as for
 amounts, or counts the edges if they have no weights.
 
-The road networks that [OSMnx](https://osmnx.readthedocs.io) loads are such graphs. Here is a small one like them, where
-two roads lead from the station to the market. For travel times, OSMnx has `ox.add_edge_speeds` and
-`ox.add_edge_travel_times`:
+The road networks that OSMnx loads are such graphs, and [Roads from OSMnx](routes.md#roads-from-osmnx) goes from there
+to a route. Here is a small one like them, where two roads lead from the station to the market:
 
 ```pycon
->>> M = nx.MultiDiGraph()  # or M = ox.graph_from_place("Utrecht")
+>>> M = nx.MultiDiGraph()
 >>> M.add_edges_from(
 ...     [
 ...         ("station", "market", {"length": 700, "travel_time": 50}),
