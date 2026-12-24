@@ -81,12 +81,17 @@ _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from N
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _ONE_CUT = "Among several minimum cuts, the one returned may differ from NetworkX's."
+_ONE_MATCHING = "Among several matchings, the one returned may differ from NetworkX's."
 _ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
 _EIGENVALUES = (
     "The eigenvalues may be in a different order from NetworkX's. ``.real.max()`` is the largest."
 )
 _LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
+_EITHER_WAY = (
+    "The direction of edges does not matter. NetworkX reads only those that go out from "
+    "``top_nodes``."
+)
 _ONE_METHOD = (
     "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights "
     "are so small beside the others that rounding hides the answer, this raises ``ValueError``."
@@ -214,6 +219,7 @@ _ADDITIONAL_DOCS = {
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
+    "eppstein_matching": _join(_ONE_MATCHING, _EITHER_WAY),
     "eulerian_circuit": (
         "Among several Eulerian circuits, the one returned may differ from NetworkX's."
     ),
@@ -250,6 +256,7 @@ _ADDITIONAL_DOCS = {
         "they may share one.",
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
+    "hopcroft_karp_matching": _join(_ONE_MATCHING, _EITHER_WAY),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
@@ -273,7 +280,7 @@ _ADDITIONAL_DOCS = {
     "local_node_connectivity": _REUSED,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
-    "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
+    "maximal_matching": _ONE_MATCHING,
     "boruvka_mst_edges": _join(_UNDIRECTED, _WITH_DATA, _ONE_MINIMUM, _ORDER),
     "kruskal_mst_edges": _join(
         _UNDIRECTED, "``partition`` is not supported.", _WITH_DATA, _ONE_MINIMUM, _ORDER
@@ -293,6 +300,7 @@ _ADDITIONAL_DOCS = {
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
     "minimum_st_edge_cut": _join(_REUSED, _ONE_CUT),
     "minimum_st_node_cut": _join(_REUSED, _ONE_CUT),
+    "minimum_weight_full_matching": _join(_ONE_MATCHING, _EITHER_WAY),
     "modularity_spectrum": _EIGENVALUES,
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),
@@ -349,6 +357,7 @@ _ADDITIONAL_DOCS = {
     "to_edgelist": _join(_EDGE_DATA, _ORDER),
     "to_numpy_array": "A structured ``dtype`` is not supported.",
     "to_pandas_edgelist": _join(_EDGE_DATA, _ORDER),
+    "to_vertex_cover": _EITHER_WAY,
     "topological_generations": (
         "Nodes of the same generation may be in a different order from NetworkX's."
     ),
