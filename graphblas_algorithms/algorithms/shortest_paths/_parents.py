@@ -4,6 +4,8 @@ A root is its own parent, and a node that is in no tree has a negative one.
 """
 
 import numpy as np
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import breadth_first_order
 
 from ._lengths import add_weights
 
@@ -21,14 +23,20 @@ def find_parents(edges, lengths, reached, sources):
     is_nearer = is_tight & (before < after)
     # With negative weights, the shortest path to a source may come from another one
     roots = sources[lengths[sources] == 0]
-    parents = np.full(len(lengths), -1)
+    n = len(lengths)
+    parents = np.full(n, -1)
     parents[heads[is_nearer]] = tails[is_nearer]
     parents[roots] = roots
     if (parents[reached] < 0).any():
-        # Weights of zero or less: walk from the roots so that the parents make no cycle
+        # Weights of zero or less: search from the roots so that the parents make no cycle
         parents[:] = -1
         parents[roots] = roots
-        _walk(parents, tails[is_tight], heads[is_tight])
+        # SciPy searches from one node, so give it one more, with an edge to each root. The ids may
+        # be uint64, which NumPy would make float64 beside int64.
+        rows = np.append(tails[is_tight].astype(np.int64), np.full(len(roots), n))
+        cols = np.append(heads[is_tight].astype(np.int64), roots.astype(np.int64))
+        graph = csr_array((np.ones(len(rows)), (rows, cols)), shape=(n + 1, n + 1))
+        _add_reached(parents, graph, n)
         while (parents[reached] < 0).any():
             # Rounding round a cycle of weight 0 left no such edge to these nodes, or put a source
             # less than 0 from itself. Of the edges to them, and of the paths of no edges that
@@ -39,21 +47,21 @@ def find_parents(edges, lengths, reached, sources):
             excess = np.concatenate([-lengths[left], excess])
             best = np.argmin(excess)
             if best < len(left):
-                parents[left[best]] = left[best]
+                node = left[best]
+                parents[node] = node
             else:
                 edge = some[best - len(left)]
-                parents[heads[edge]] = tails[edge]
-            _walk(parents, tails[is_tight], heads[is_tight])
+                node = heads[edge]
+                parents[node] = tails[edge]
+            _add_reached(parents, graph, node)
     return parents
 
 
-def _walk(parents, tails, heads):
-    """Add to the trees what a breadth-first walk of these edges reaches from them."""
-    while True:
-        is_new = (parents[tails] >= 0) & (parents[heads] < 0)
-        if not is_new.any():
-            return
-        parents[heads[is_new]] = tails[is_new]
+def _add_reached(parents, graph, start):
+    """Add to the trees the nodes that are not in one and that a search from `start` reaches."""
+    before = breadth_first_order(graph, start)[1][: len(parents)]
+    is_new = (before >= 0) & (parents < 0)
+    parents[is_new] = before[is_new]
 
 
 def in_tree_order(parents):
