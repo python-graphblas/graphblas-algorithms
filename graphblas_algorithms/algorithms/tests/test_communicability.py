@@ -148,8 +148,16 @@ def test_a_large_clique_with_a_long_tail():
     """On the way to them, the numbers for its far end are less than a float can hold."""
     size, tail = 200, 160
     G = ga.Graph.from_dense(nx.to_numpy_array(nx.lollipop_graph(size, tail)), missing_value=0)
-    # The numbers of walks from the far end to one node of the clique, the one with the tail, and
-    # each of the tail, times 2**4000 over the factorial of their length
+    result = ga.communicability(G).to_dense()[-1, size - 2 :]
+    np.testing.assert_allclose(result, _from_the_far_end(size, tail), rtol=1e-10)
+
+
+def _from_the_far_end(size, tail):
+    """The exact numbers between the end of a clique's tail and all kinds of nodes.
+
+    These are one node of the clique, the one with the tail, and each of the tail.
+    """
+    # Those of walks, times 2**4000 over the factorial of their length
     walks = np.zeros(tail + 2, object)
     walks[-1] = 2**4000
     total = 0 * walks
@@ -159,8 +167,21 @@ def test_a_large_clique_with_a_long_tail():
         step[0] += (size - 2) * walks[0]
         step[1] += (size - 2) * walks[0]
         walks = step // k
-    result = ga.communicability(G).to_dense()[-1, size - 2 :]
-    np.testing.assert_allclose(result, (total / 2**4000).astype(float), rtol=1e-10)
+    return (total / 2**4000).astype(float)
+
+
+def test_what_a_float_holds_with_fewer_digits():
+    """Numbers below 2.2e-308 would be off by up to 3 percent here, so there are none."""
+    G = ga.Graph.from_networkx(nx.path_graph(178))
+    result = ga.communicability(G)
+    rows, cols, _ = result.to_coo(values=False)
+    assert np.abs(rows.astype(int) - cols.astype(int)).max() == 170
+    expected = _from_the_far_end(2, 176)
+    assert 0 < expected[0] < 2.2e-308
+    expected[expected < 1e-307] = 0
+    np.testing.assert_allclose(result.to_dense(0)[-1], expected, rtol=1e-12)
+    with pytest.raises(ValueError, match="160 edges apart"):
+        ga.communicability_betweenness_centrality(G)
 
 
 def test_betweenness_of_large_cliques_far_apart():

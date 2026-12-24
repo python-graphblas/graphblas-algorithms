@@ -48,7 +48,9 @@ def exponential(G):
     level, _ = walk(G, np.unique(weak_labels(G)).astype(np.uint64))
     X = _exponential(G, 1, 2 * level.reduce(monoid.max).get(0))
     X /= 2
-    return X + X.T  # exactly symmetric
+    X = X + X.T  # exactly symmetric
+    X[X < 1e-307] = 0  # where a float has fewer digits
+    return X
 
 
 def diagonal_of_exponential(G, *, minus=0):
