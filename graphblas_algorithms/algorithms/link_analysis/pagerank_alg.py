@@ -399,7 +399,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     scale = A.reduce_rowwise(monoid.plus).new(float)
     scale << alpha / scale
     A << scale * A
-    p *= 1 - alpha
+    p *= 1.0 - alpha
     if personalization is None:
         # Add a scalar everywhere, which makes A dense
         A(binary.plus)[:, :] = p

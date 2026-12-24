@@ -12,6 +12,7 @@ from graphblas.semiring import (
 )
 
 from ..classes import Graph
+from ._chunks import check_dense
 from ._helpers import as_graph, as_undirected_graph, check_not_negative, new_sparse
 from ._spectral import in_parts, smallest, usable_weights
 from .components import is_connected
@@ -88,6 +89,7 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
         raise ValueError("step_weights must be finite")
     check_not_negative(G)
     n = len(G)
+    check_dense(n, dim, 12)  # three of 4 bytes at a time
     result = Matrix("FP32", n, dim, name="fast_random_projection")
     result[:, :] = 0
     equal_weights = G.get_property("iso_value")

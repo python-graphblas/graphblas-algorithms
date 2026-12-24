@@ -3,7 +3,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import _elimination, resistance
+from graphblas_algorithms.algorithms import _chunks, _elimination, resistance
 from graphblas_algorithms.algorithms._elimination import Factors
 from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure
 
@@ -127,7 +127,7 @@ def test_one_number_for_small_graphs():
 
 
 def test_a_dense_matrix_that_does_not_fit(monkeypatch):
-    monkeypatch.setattr(resistance, "_memory", lambda: 8 * 100**2)
+    monkeypatch.setattr(_chunks, "_memory", lambda: 8 * 100**2)
     for n, fits in [(100, True), (101, False)]:
         G = ga.Graph.from_coo(range(n - 1), range(1, n))
         for func in [
@@ -138,7 +138,7 @@ def test_a_dense_matrix_that_does_not_fit(monkeypatch):
             if fits:
                 func(G)
             else:
-                with pytest.raises(MemoryError, match="A dense matrix for 101 nodes"):
+                with pytest.raises(MemoryError, match="A dense matrix of 101 by 101"):
                     func(G)
 
 

@@ -82,7 +82,7 @@ CALLS = {
     "k_core": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 9}, {"k": -1}, {"k": 1.5}],
     "k_shell": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 2.0}, {"k": 1.5}, {"k": -1}],
     "k_crust": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
-    "k_corona": [{"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
+    "k_corona": [{"k": None}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
     "k_truss": [{"k": 0}, {"k": 2}, {"k": 2.5}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": np.inf}],
 }
 _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
@@ -167,18 +167,17 @@ def test_weights_do_not_change_core_numbers():
 @pytest.mark.parametrize("shape", ["nested cores", "power law", "directed, reciprocal edges"])
 @pytest.mark.parametrize("k", [None, 1, 1.5, 2])
 def test_precomputed_core_numbers_are_read(name, shape, k):
-    if name == "k_corona" and k is None:
-        k = 3
     func = getattr(nx, name)
     G = SHAPES[shape]()
     H = native(G)
     expected = _outcome(func, G, k)
     assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
     assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected
-    # The caller's numbers are used as given, and a node without one is left out. But in `k_corona`
-    # NetworkX looks up every neighbor. The largest may be of a node that is not in `G`.
+    # The caller's numbers are used as given, and a node without one is left out. The largest may be
+    # of a node that is not in `G`. But in `k_corona` NetworkX looks up that one and every neighbor.
     nodes = list(G)[name != "k_corona" :]
-    other = {"elsewhere": 3.5} | {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
+    other = {"elsewhere": 3.5 if name != "k_corona" else 0.5}
+    other |= {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
     assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
 
 
