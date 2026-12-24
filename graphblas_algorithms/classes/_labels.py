@@ -135,8 +135,10 @@ def label_array(labels, name):
     check_not_masked(labels, name)
     if hasattr(labels, "__array__"):  # also a pandas Series, whose items are slow to iterate over
         array = np.asarray(labels)
-        if array.dtype.kind not in "mM":  # for dates, the items as they are
-            return array.copy() if array.dtype.kind in "iu" else array.astype(object)
+        kind = array.dtype.kind
+        if kind not in "mM":  # for dates, the items as they are
+            # A copy, in the byte order of this machine, as pandas takes no other
+            return array.astype(array.dtype.newbyteorder("=") if kind in "iu" else object)
     labels = list(labels)
     return np.fromiter(labels, object, len(labels))
 

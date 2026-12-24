@@ -1308,6 +1308,25 @@ def test_integers_beside_one_of_2_63_are_uint64(cls):
     assert cls.from_edges("ab", "bc", [2.0**63, 5]).matrix.dtype == float
 
 
+@pytest.mark.parametrize("order", ["<", ">"])
+@each_class
+def test_either_order_of_bytes(cls, order):
+    """A FITS file has big-endian numbers, which pandas refuses."""
+    one, other = np.array([5, 6], order + "i4"), np.array([6, 7], order + "u2")
+    values = np.array([1.5, 2.5], order + "f8")
+    expected = cls.from_edges([5, 6], [6, 7], [1.5, 2.5])
+    for G in [
+        cls.from_edges(one, other, values),
+        cls.from_edges(one, other, values, nodes=np.array([5, 6, 7], order + "i8")),
+        cls.from_coo([0, 1], [1, 2], values, id_to_key=np.array([5, 6, 7], order + "i8")),
+        cls.from_edges([5], [6], [1.5]).with_edges(one[1:], other[1:], values[1:]),
+    ]:
+        assert nx.utils.graphs_equal(G.to_networkx(), expected.to_networkx())
+        assert set(map(type, G)) == {int}
+        v = G.list_to_vector(one, values=values)
+        assert G.vector_to_dict(v) == {5: 1.5, 6: 2.5}
+
+
 @each_class
 def test_groups_named_by_integers_of_2_63(cls):
     """As floats, the first two are one number, and so were one group."""
@@ -1439,9 +1458,29 @@ def test_with_matrix(cls):
         assert G.with_matrix(G.matrix.T)["b"]["a"] == {"miles": 2}
 
 
+@each_class
+def test_subgraph_of_takes_what_fits(cls):
+    A = Matrix.from_coo([0, 1], [1, 0], [5, 5])
+    for G, names in [(cls.from_edges("ab", "bc"), "abc"), (cls.from_coo([0, 1], [1, 2]), range(3))]:
+        for rows in [[2, 0], (2, 0), np.array([2, 0]), np.array([2, 0], ">u2")]:
+            assert list(G.subgraph_of(A, rows)) == [names[2], names[0]]
+        assert len(G.subgraph_of(Matrix(int, 0, 0), [])) == 0
+        for rows in [[0, 0], [-3, 0], [-1, 0], [0, 3], [3, 1], np.array([2, 2], np.uint64)]:
+            with pytest.raises(ValueError, match=r"indices (has a row more than once|go from)"):
+                G.subgraph_of(A, rows)
+        for mask in [[True, False], np.array([True, False]), Vector.from_coo([0, 1], True)]:
+            with pytest.raises(TypeError, match=r"flatnonzero|to_coo"):
+                G.subgraph_of(A, mask)
+        for B, rows in [(A, None), (A, [1]), (A, [0, 1, 2]), (Matrix(int, 2, 3), [0, 1])]:
+            n = 3 if rows is None else len(rows)
+            message = f"There are {n} nodes, and the matrix is {B.nrows} x {B.ncols}"
+            with pytest.raises(ValueError, match=message):
+                G.subgraph_of(B, rows)
+
+
 def test_with_matrix_refuses_another_size():
     G = Graph.from_coo([0, 1], [1, 2], [2, 4])
-    with pytest.raises(ValueError, match="The graph has 3 nodes, and the matrix is 2 x 2"):
+    with pytest.raises(ValueError, match="There are 3 nodes, and the matrix is 2 x 2"):
         G.with_matrix(Matrix(float, 2, 2))
     with pytest.raises(ValueError, match="must be symmetric"):
         G.with_matrix(select.triu(G.matrix))

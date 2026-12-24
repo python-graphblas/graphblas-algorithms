@@ -52,4 +52,4 @@ def _subgraph_near(G, node, distances, center):
         del distances[G._key_to_id[node]]
     indices, _ = distances.to_coo(values=False)
     A = G._A[indices, indices].new(name="ego")
-    return G.subgraph_of(A, indices.tolist())
+    return G.subgraph_of(A, indices)

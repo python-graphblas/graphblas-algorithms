@@ -24,7 +24,7 @@ from ._labels import (
 )
 from ._networkx import import_networkx
 from ._properties import ALIASES, compute_property, rowwise
-from ._values import AUTO, as_integers, check_symmetric, edge_values
+from ._values import AUTO, as_integers, as_stored, check_symmetric, edge_values
 
 # The methods of a NetworkX graph that change it
 _CHANGES = {
@@ -311,6 +311,8 @@ class Graph:
             check_pairs(nodes=nodes, values=values)
             if isinstance(values, (list, tuple)):
                 values = as_integers(np.array(values), values)
+            elif hasattr(values, "__array__"):
+                values = as_stored(np.asarray(values))
         return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
     def list_to_mask(self, nodes):
@@ -452,12 +454,27 @@ class Graph:
     def subgraph_of(self, A, indices=None, *, weight=AUTO, cls=None):
         """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
 
+        `indices` is a list or an array of different row numbers of this graph, and `A` has a row
+        and a column for each. For an undirected graph it must be symmetric, which only
+        `with_matrix` checks.
+
         `weight` is what the values of `A` are, by default what this graph's are. The result is a
         `cls`, by default what this graph is.
         """
         key_to_id = self._key_to_id
         if indices is not None:
-            key_to_id = {key: i for i, key in enumerate(self.list_to_keys(indices))}
+            rows = np.asarray(indices)
+            if rows.size and not 0 <= rows.min() <= rows.max() < len(self):
+                raise ValueError(
+                    f"indices go from {rows.min()} to {rows.max()}, and the graph has "
+                    f"{len(self)} nodes, whose rows begin at 0"
+                )
+            key_to_id = {key: i for i, key in enumerate(self.list_to_keys(rows))}
+            if len(key_to_id) < len(rows):
+                raise ValueError("indices has a row more than once, and each is one node")
+        n = len(key_to_id)
+        if A.shape != (n, n):
+            raise ValueError(f"There are {n} nodes, and the matrix is {A.nrows} x {A.ncols}")
         rv = (cls or self)._of(A, self._weight if weight is AUTO else weight, key_to_id)
         rv.graph.update(self.graph)
         rv._node_attrs = {
@@ -581,7 +598,7 @@ class Graph:
                 NetworkXError = TypeError
             raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
-        return self.subgraph_of(self._A[rows, rows].new(), ids)
+        return self.subgraph_of(self._A[rows, rows].new(), rows)
 
     edge_subgraph = _from_networkx("edge_subgraph")
 
@@ -641,9 +658,6 @@ class Graph:
         for every edge, True or False, and each entry is an edge.
         """
         G = type(self)(A.new() if hasattr(A, "new") else A)  # an expression, or `A.T`
-        n = len(G)
-        if n != len(self):
-            raise ValueError(f"The graph has {len(self)} nodes, and the matrix is {n} x {n}")
         weight = None if G._weight is None else self._weight or G._weight
         return self.subgraph_of(G._A, weight=weight)
 

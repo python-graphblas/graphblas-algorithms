@@ -225,7 +225,7 @@ def project_ids(G, ids, method, others=(), *, top_k=None):
             P << binary.first(P | select.colgt(P, len(ids) - 1).new().T)
     return G.subgraph_of(
         P,
-        ids_and_others.tolist(),
+        ids_and_others,
         weight=None if method is None else "weight",
         cls=None if top_k is None else DiGraph,
     )
