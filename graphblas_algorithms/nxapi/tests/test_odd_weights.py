@@ -8,8 +8,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.tests._approx import outcome
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import native
 
 NAN, INF = float("nan"), float("inf")
 
@@ -26,7 +25,7 @@ def test_bellman_ford_and_floyd_warshall(weights, cls):
         for u, v in rng.integers(0, 12, (18, 2)).tolist():
             if u != v:
                 G.add_edge(u, v, weight=weights[rng.integers(len(weights))])
-        H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
+        H = native(G, weight="weight")
         lengths = dict(nx.all_pairs_bellman_ford_path_length(G))
         assert dict(nx.all_pairs_bellman_ford_path_length(H)) == lengths
         everywhere = {u: {v: lengths[u].get(v, INF) for v in G} for u in G}

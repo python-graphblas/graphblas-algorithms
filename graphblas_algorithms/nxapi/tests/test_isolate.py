@@ -10,6 +10,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.tests._approx import outcome
+from graphblas_algorithms.tests._graphs import native
 
 GRAPHS = {
     "null graph": nx.Graph,
@@ -39,7 +40,7 @@ def test_isolates_is_an_iterator():
 def test_isolates_have_no_edge_in_or_out(cls):
     G = cls([(0, 1), (3, 3)])
     G.add_nodes_from([2, 4])
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    H = native(G)
     assert [node for node in G if ga.is_isolate(H, node)] == [2, 4]
     assert H.vector_to_set(ga.isolates(H)) == {2, 4}
     assert ga.number_of_isolates(H) == 2

@@ -53,8 +53,8 @@ def test_normalized_where_no_swap_is_possible(G):
         (nx.complete_graph(3), {}, "fewer than four nodes"),
         (nx.empty_graph(4), {}, "fewer than 2 edges"),
         (nx.path_graph(4), {"Q": -1}, "Number of swaps"),
-        # Few graphs join the only two nodes of degree 3
-        (nx.Graph([*nx.cycle_graph(90).edges, (0, 45)]), {"seed": 1}, "failed at degree 2"),
+        # One in 19 of the random graphs joins the only two nodes of degree 3, as `seed=1` does
+        (nx.Graph([*nx.cycle_graph(90).edges, (0, 45)]), {"seed": 2}, "failed at degree 2"),
     ],
 )
 def test_normalized_errors(G, kwargs, match):

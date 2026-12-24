@@ -138,7 +138,8 @@ def test_the_default_r_is_of_the_whole_graph_and_counts_edges():
     degrees = np.array([3, 1, 1, 3])  # a self-loop has two ends
     r = (degrees**2).sum() / degrees.sum() - 1
     for nodes in [None, [0, 1]]:
-        assert bethe_hessian_matrix(G, nodes).isclose(bethe_hessian_matrix(G, nodes, r=r))
+        expected = bethe_hessian_matrix(G, nodes, r=r).to_dense(0)
+        assert bethe_hessian_matrix(G, nodes).to_dense(0) == pytest.approx(expected)
     small = bethe_hessian_matrix(G, r=np.uint8(20))  # its negative and its square do not fit
     assert small.isequal(bethe_hessian_matrix(G, r=20.0))
 
@@ -186,6 +187,9 @@ def test_complex_weights_do_not_become_real():
         with pytest.raises(TypeError, match="not complex"):
             adjacency_matrix(G, dtype=dtype)
         assert adjacency_matrix(G, weighted=False, dtype=dtype).nvals == 6
+    got = adjacency_matrix(G, dtype="FC32")
+    assert got.dtype == dtypes.FC32
+    assert got.get(1, 0) == 1 + 2j
     with pytest.raises(TypeError, match="not complex"):
         ga.number_of_spanning_trees(G, weighted=True)
     assert ga.number_of_spanning_trees(G) == pytest.approx(3)

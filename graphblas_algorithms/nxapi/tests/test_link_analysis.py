@@ -312,7 +312,6 @@ def _weighted_with_a_dangling_node():
 )
 @pytest.mark.parametrize("weight", ["weight", None], ids=["weighted", "unweighted"])
 @pytest.mark.parametrize("warm", [False, True], ids=["cold", "warm"])
-@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 def test_pagerank_reads_the_weights_this_call_asked_for(make, weight, warm):
     """`weight=None` is unweighted even after a weighted call left its conversion on the graph."""
     G = make()

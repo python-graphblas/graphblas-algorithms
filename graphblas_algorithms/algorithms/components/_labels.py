@@ -110,8 +110,10 @@ def spanning_walk(indptr, indices):
     each component.
     """
     count, number = connected_components(scipy_graph(indptr, indices), directed=False)
+    # GraphBLAS gives uint64, which NumPy would make float64 with a Python int or an int64 array.
     joined = scipy_graph(
-        np.append(indptr, len(indices) + count), np.append(indices, smallest_ids(count, number))
+        np.append(indptr.astype(np.int64), len(indices) + count),
+        np.append(indices.astype(np.int64), smallest_ids(count, number)),
     )
     return breadth_first_order(joined, len(indptr) - 1)
 

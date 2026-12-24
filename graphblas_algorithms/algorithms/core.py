@@ -1,5 +1,7 @@
+import math
+
 import numpy as np
-from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring, unary
+from graphblas import Matrix, Vector, agg, binary, monoid, select, semiring, unary
 
 from ._helpers import (
     as_graph,
@@ -170,6 +172,27 @@ def k_corona(G, k, core=None):
     return _induced(G, ids[(numbers == k) & (neighbors[ids] == k)])
 
 
+def _edges_in_triangles(S):
+    """How many triangles each edge is in; one that is in none is left out."""
+    L = select.tril(S).new()
+    half = Matrix(np.int64, S.nrows, S.ncols)
+    half(L.S, **axb_options(L.S, "dot")) << semiring.plus_pair[np.int64](S @ S.T)
+    return as_sparse(binary.any(half | half.T).new())
+
+
+def _subtract_lost(triangles, weak, left):
+    """Take from `left`, the `triangles` of the edges that stay, those that go with `weak` edges.
+
+    A triangle is lost with one weak edge or two, so count on each edge left the triangles whose
+    second edge is weak, and those whose third edge is weak but not the second.
+    """
+    plus_pair = semiring.plus_pair[np.int64]
+    second = plus_pair(weak @ triangles).new(mask=left.S, **axb_options(left.S))
+    third = plus_pair(weak @ left).new(mask=left.S, **axb_options(left.S))
+    left(binary.minus) << binary.plus(second | third.T)
+    return left
+
+
 def k_truss(G, k):
     """The largest subgraph of an undirected graph with every edge in `k - 2` triangles or more.
 
@@ -178,20 +201,28 @@ def k_truss(G, k):
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     G = as_undirected_graph(G)
-    A = S = offdiag_as_stored(G)
-    if k > 2:  # NetworkX, too, takes a smaller k, which leaves every edge
-        plus_pair = semiring.plus_pair["int32"]
-        C = Matrix("int32", S.nrows, S.ncols)
-        edges = None
-        while S.nvals != edges:
-            edges = S.nvals
-            C(S.S, replace, **axb_options(S.S, "dot")) << plus_pair(S @ S.T)
-            C << select.value(k - 2 <= C)
-            S = C
-    ids, _ = S.reduce_rowwise(monoid.any).to_coo(values=False)
-    # The weights of `G`: what the loop leaves are numbers of triangles
-    truss = A[ids, ids].new(mask=S[ids, ids].new().S, name="k_truss")
-    return G.subgraph_of(truss, ids.tolist())
+    S = left = offdiag_as_stored(G)
+    nodes = np.arange(len(G))
+    if k > 2:
+        least = math.ceil(min(k, len(G) + 2)) - 2
+        degrees = G.get_property("degrees-").to_dense(0)
+        # An edge in `least` triangles joins nodes with more neighbors than that. Leave out the
+        # others only if they have an eighth of the edges: else it takes longer than it saves.
+        while degrees[enough := np.flatnonzero(degrees > least)].sum() < S.nvals * 7 / 8:
+            nodes = nodes[enough]
+            S = S[enough, enough].new()
+            degrees = S.reduce_rowwise(agg.count).new().to_dense(0)
+        triangles = _edges_in_triangles(S)
+        while 0 < (left := new_sparse(select.valuege(triangles, least))).nvals < triangles.nvals:
+            if left.nvals < triangles.nvals * 3 / 4:  # Quicker to count again
+                triangles = _edges_in_triangles(left)
+            else:
+                weak = select.valuelt(triangles, least).new()
+                triangles = _subtract_lost(triangles, weak, left)
+    ids, _ = left.reduce_rowwise(monoid.any).to_coo(values=False)
+    # The weights of `G`: `left` has numbers of triangles
+    truss = S[ids, ids].new(mask=left[ids, ids].new().S, name="k_truss")
+    return G.subgraph_of(truss, nodes[ids].tolist())
 
 
 def truss_number(G):
@@ -215,7 +246,6 @@ def truss_number(G):
     """
     G = as_undirected_graph(G)
     n = len(G)
-    plus_pair = semiring.plus_pair[np.int64]
     triangles = as_sparse(edge_triangles(G))  # of the edges that are left
     k = 2
     numbers = []
@@ -225,12 +255,7 @@ def truss_number(G):
         rows, cols, _ = weak.to_coo(values=False)
         numbers.append((rows, cols, np.full(rows.size, k)))
         left = new_sparse(select.valuegt(triangles, k - 2))
-        # A triangle is lost with one weak edge or two, so count on each edge left the triangles
-        # whose second edge is weak, and those whose third edge is weak but not the second.
-        second = plus_pair(weak @ triangles).new(mask=left.S, **axb_options(left.S))
-        third = plus_pair(weak @ left).new(mask=left.S, **axb_options(left.S))
-        left(binary.minus) << binary.plus(second | third.T)
-        triangles = left
+        triangles = _subtract_lost(triangles, weak, left)
     if not numbers:
         return Matrix(np.int64, n, n, name="truss_number")
     return Matrix.from_coo(

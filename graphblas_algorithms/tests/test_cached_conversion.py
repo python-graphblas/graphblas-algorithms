@@ -11,7 +11,6 @@ over a wrapper's arguments to read.
 import inspect
 import math
 import random
-import warnings
 
 import networkx as nx
 import numpy as np
@@ -20,24 +19,21 @@ from graphblas import Matrix, dtypes
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._values import drop_unrequested_values
+from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph, to_undirected_graph
 from graphblas_algorithms.interface import _READ_LESS, Dispatcher
+from graphblas_algorithms.nxapi._utils import convert_only
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
-from graphblas_algorithms.tests._approx import approx
-from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
+from graphblas_algorithms.tests._approx import approx, outcome
+from graphblas_algorithms.tests._dispatched import (
+    CALLS,
+    call_args,
+    dispatcher_functions,
+    make_graph,
+)
 
 # `edge_boundary` says "no edge data" with `data`, not with `weight`.
 _NO_DATA_ARGS = {"edge_boundary": ([0, 1], [2, 3], False)}
-
-
-@pytest.fixture(autouse=True)
-def _quiet_cache_warning():
-    """NetworkX warns whenever a cached conversion is used, and using one is the point here."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore", message="Note: conversions to backend graphs are saved to cache"
-        )
-        yield
 
 
 def _registered(name):
@@ -213,6 +209,97 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     assert got == approx(expected, rel=1e-8)
 
 
+# `descendants_at_distance` takes a number, and the others leave weighted graphs to NetworkX.
+_READ_NO_ATTRIBUTE = {
+    "descendants_at_distance",
+    "global_reaching_centrality",
+    "local_reaching_centrality",
+    "newman_betweenness_centrality",
+}
+_NAMES_AN_ATTRIBUTE = [
+    (name, parameter)
+    for name in sorted(dispatcher_functions())
+    for parameter in inspect.signature(_registered(name).orig_func).parameters
+    if parameter in {"weight", "distance", "capacity"} and name not in _READ_NO_ATTRIBUTE
+]
+_GIVEN_TOO = {
+    "eigenvector_centrality": {"max_iter": 1000},
+    "katz_centrality": {"alpha": 0.001},
+    "number_of_spanning_trees": {"root": 0},
+}
+
+
+# On the graphs of `CALLS` the answers of these are the same for all positive weights
+_ON_A_RING = {"fast_label_propagation_communities", "local_bridges"}
+_ON_NEGATIVE_WEIGHTS = {"is_negatively_weighted", "negative_edge_cycle"}
+
+
+def _without_ties():
+    G = nx.Graph()
+    G.add_nodes_from(range(6))  # the order of the nodes decides which edge gets which weight
+    G.add_edges_from([(0, 1), (0, 4), (0, 5), (1, 2), (2, 5), (3, 5)])
+    return G, ()
+
+
+# On the graphs of `CALLS` these have ties to break, and each may break them either way: in an
+# eigenvector, or between two paths or centers as near. Here nothing ties, weighted or not.
+_WITHOUT_TIES = {
+    "spectral_bisection": _without_ties,
+    "spectral_ordering": _without_ties,
+    "steiner_tree": lambda: (nx.cycle_graph(5), ([0, 2],)),
+    "voronoi_cells": lambda: (nx.cycle_graph(8), ([0, 3],)),
+}
+
+
+def _without_the_name(answer):
+    """Some answers have edges with their data, and so with the name of the attribute."""
+    if isinstance(answer, dict):
+        return {
+            "cost" if key == "weight" else key: _without_the_name(val)
+            for key, val in answer.items()
+        }
+    if isinstance(answer, list | tuple):
+        return type(answer)(map(_without_the_name, answer))
+    return answer
+
+
+def _told_to_read(attribute, name, parameter, cls, *, has):
+    """What `name` says of a `cls` if `parameter` names `attribute`, and the edges have `has`."""
+    G, args = call_args(*CALLS[name])
+    if name in _ON_A_RING:
+        G = nx.cycle_graph(9)
+    elif name in _WITHOUT_TIES:
+        G, args = _WITHOUT_TIES[name]()
+    parameters = list(inspect.signature(_registered(name).orig_func).parameters)
+    args = [G, *args[: parameters.index(parameter) - 1]]  # a few of `CALLS` give it by position
+    sign = -1 if name in _ON_NEGATIVE_WEIGHTS else 1
+    for k, H in enumerate(args):
+        if isinstance(H, nx.Graph):
+            args[k] = H = cls(H)
+            H.add_edges_from([(min(H), node) for node in list(nx.isolates(H))])
+            for i, (*_, data) in enumerate(H.edges(data=True)):
+                data.clear()
+                data[has] = sign * 2.0 ** ((2 * i + 2) % 7)
+    kwargs = {parameter: attribute} | _GIVEN_TOO.get(name, {})
+    if "seed" in parameters:
+        kwargs["seed"] = random.Random(0)
+    return _without_the_name(_comparable(_registered(name)(*args, **kwargs, backend="graphblas")))
+
+
+@pytest.mark.parametrize(("name", "parameter"), _NAMES_AN_ATTRIBUTE)
+def test_a_call_reads_the_attribute_it_names(name, parameter):
+    """The same numbers give the same answer, called `weight` or not, and another if not read."""
+    for cls in (nx.Graph, nx.DiGraph):
+        try:
+            expected = _told_to_read("weight", name, parameter, cls, has="weight")
+        except (NotImplementedError, nx.NetworkXNotImplemented, nx.NetworkXError):
+            assert cls is not type(make_graph(CALLS[name][0]))  # it may refuse the other kind
+            continue
+        assert _told_to_read("cost", name, parameter, cls, has="cost") == approx(expected)
+        unread = outcome(_told_to_read, "absent", name, parameter, cls, has="cost")
+        assert unread != approx(expected)
+
+
 @pytest.mark.parametrize(
     "view",
     [nx.subgraph_view, lambda G: G.subgraph([0, 1, 2]), lambda G: G.reverse(copy=False)],
@@ -243,22 +330,27 @@ def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
 
 
 def _helper_calls():
-    """Every `nxapi` function: the helpers it converts with, and which pass `PRESERVE`.
+    """The `nxapi` functions that convert with a helper, and the names of those passing `PRESERVE`.
 
     Read from the source, since a runtime probe would have to guess each wrapper's arguments.
     A local bound to the sentinel counts as the sentinel.
     """
     import ast
     import pathlib
+    import sys
 
     import graphblas_algorithms.nxapi as nxapi_pkg
 
-    helpers = {"convert_only", "to_graph", "to_undirected_graph", "to_directed_graph"}
-    helpers |= {func.__name__ for func in dispatcher_functions().values()}  # which convert, too
-    calls, preserving = {}, set()
-    for path in sorted(pathlib.Path(nxapi_pkg.__file__).parent.rglob("*.py")):
-        if "tests" in path.parts:
+    helpers = {convert_only, to_graph, to_undirected_graph, to_directed_graph}
+    helpers |= set(dispatcher_functions().values())  # which convert, too
+    converting, preserving = set(), set()
+    root = pathlib.Path(nxapi_pkg.__file__).parent
+    for path in sorted(root.rglob("*.py")):
+        if "tests" in path.parts or path.stem == "__init__":
             continue
+        # What a name stands for: two modules can have a `degree_centrality`, or a `reverse`
+        module = ".".join([nxapi_pkg.__name__, *path.relative_to(root).with_suffix("").parts])
+        names = vars(sys.modules[module])
         for node in ast.walk(ast.parse(path.read_text(), str(path))):
             if not isinstance(node, ast.FunctionDef) or node.name.startswith("_"):
                 continue
@@ -270,26 +362,28 @@ def _helper_calls():
                 ):
                     sentinel.update(t.id for t in statement.targets if isinstance(t, ast.Name))
             for call in ast.walk(node):
-                if not isinstance(call, ast.Call) or getattr(call.func, "id", None) not in helpers:
+                if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
                     continue
-                calls.setdefault(node.name, set()).add(call.func.id)
+                if names.get(call.func.id) not in helpers:
+                    continue
+                converting.add(names.get(node.name))
                 for keyword in call.keywords:
                     if keyword.arg == "weight" and any(
                         isinstance(inner, ast.Name) and inner.id in sentinel
                         for inner in ast.walk(keyword.value)
                     ):
                         preserving.add(node.name)
-    return calls, preserving
+    return converting, preserving
 
 
 def test_every_dispatched_wrapper_converts_through_one_of_the_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
-    calls, _ = _helper_calls()
+    converting, _ = _helper_calls()
     only_nodes = {"get_node_attributes", "remove_node_attributes", "set_node_attributes"}
     escapes = sorted(
         name
         for name, func in dispatcher_functions().items()
-        if not calls.get(func.__name__) and name not in only_nodes | {"is_weighted"}
+        if func not in converting and name not in only_nodes | {"is_weighted"}
     )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 

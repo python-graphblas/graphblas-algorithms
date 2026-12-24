@@ -4,6 +4,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._graphs import native
 
 
 def _graph(directed, weight):
@@ -19,8 +20,7 @@ def _graph(directed, weight):
 
 
 def _ours(G, weight):
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
-    H = cls.from_networkx(G, weight=weight, node_attrs=True)
+    H = native(G, weight=weight, node_attrs=True)
     H.graph.update(G.graph)
     return H
 

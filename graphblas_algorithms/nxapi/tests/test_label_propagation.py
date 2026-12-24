@@ -4,7 +4,6 @@ import pytest
 
 import graphblas_algorithms as ga
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 NAMES = [
     "asyn_lpa_communities",
     "fast_label_propagation_communities",

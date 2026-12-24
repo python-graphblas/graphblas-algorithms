@@ -388,6 +388,35 @@ def _as_networkx(value):
     return Dispatcher.convert_to_nx(value)
 
 
+class _RandomStateOfWindows(np.random.RandomState):
+    """Its `randint` makes C's long by default, which has 32 bits on Windows."""
+
+    def randint(self, low, high=None, size=None, dtype=np.int32):
+        return super().randint(low, high, size, dtype)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        n
+        for n, f in sorted(dispatcher_functions().items())
+        if "seed" in inspect.signature(f).parameters
+    ],
+)
+def test_a_seed_of_numpy_as_on_windows(name):
+    """NetworkX makes a RandomState of any seed for some functions, and a caller may give one."""
+    parameters = inspect.signature(dispatcher_functions()[name]).parameters
+    # Without a sample of `k`, some do not use the seed. The others are for speed.
+    kwargs = {k: v for k, v in {"k": 2, "niter": 1, "nrand": 1}.items() if k in parameters}
+    seed = _RandomStateOfWindows(0)
+    before = seed.get_state()[2]
+    G = nx.circulant_graph(12, [1, 2])
+    result = _registered_algorithms[name](G, **kwargs, seed=seed, backend="graphblas")
+    if isinstance(result, Iterator):
+        list(result)
+    assert seed.get_state()[2] != before, "the seed was not used"
+
+
 @pytest.mark.parametrize("name", sorted(dispatcher_functions()))
 def test_no_graphblas_object_or_numpy_scalar_escapes(name):
     """NetworkX hands the backend's answer to the caller as it is, converting only graphs."""
@@ -419,6 +448,12 @@ def _declared_extra(name):
     return {line.split(":")[0].strip() for line in lines}
 
 
+_OTHER_DEFAULT = {
+    "boruvka_mst_edges": "keys",  # for multigraphs, and True since NetworkX 3.7
+    "group_closeness_centrality": "wf_improved",  # None tells that NetworkX does not have it
+}
+
+
 def test_signatures_match_nx():
     """The wrappers take the arguments NetworkX documents, on the version that is installed.
 
@@ -440,9 +475,8 @@ def test_signatures_match_nx():
             if pname in nx_params or not (pname in allowed or (name, pname) in _NOT_EXTRA)
         ]
         theirs = [(pname, p.kind, p.default) for pname, p in nx_params.items()]
-        if name == "boruvka_mst_edges":
-            # `keys` is for multigraphs, and its default became True in NetworkX 3.7
-            ours, theirs = ([p for p in params if p[0] != "keys"] for params in (ours, theirs))
+        if other := _OTHER_DEFAULT.get(name):
+            ours, theirs = ([p for p in params if p[0] != other] for params in (ours, theirs))
         if ours != theirs:
             mismatches.append(f"  {name}:\n    networkx: {theirs}\n    ours:     {ours}")
     assert not mismatches, "Signatures differ from NetworkX:\n" + "\n".join(mismatches)

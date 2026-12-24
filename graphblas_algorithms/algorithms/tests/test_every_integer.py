@@ -1,0 +1,85 @@
+"""Every function with integers that 64 or 8 bits cannot add: the right value, or OverflowError.
+
+The functions and their arguments are those of `test_every_function`, so a new one is tested here
+from the start. The exact limits are in `nxapi/tests/test_overflow.py`.
+"""
+
+import numpy as np
+import pytest
+from graphblas import Matrix, Vector
+
+from graphblas_algorithms import DiGraph, Graph
+
+from . import test_every_function as every
+from .test_every_function import FUNCTIONS, outcome
+
+SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (3, 4), (4, 5)]
+DAG = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (4, 5), (0, 3)]
+WEIGHTS = {
+    "sums": np.array([2**62, 2**61, 2**62 - 2**20]),
+    "squares": np.array([3 * 2**31, 2**32, 2**33]),
+    "differences": np.array([2**62, -(2**62) + 2**20, -(2**61)]),
+    "unsigned": np.array([2**63, 2**61, 2**62], np.uint64),
+    "bytes": np.array([200, 255, 180], np.uint8),
+}
+# A wheel, whose hub has more neighbors than 8 bits count
+SIZE = 141
+RIM = np.arange(1, SIZE)
+WHEEL = [*((0, i) for i in RIM), *zip(RIM, np.roll(RIM, 1), strict=True)]
+
+# `sigma` reads no weights, and searches from every node of 11 graphs
+SMALL = [name for name in FUNCTIONS if name != "sigma"]
+# The paths of all pairs, and 20,000 nodes, take seconds to compare
+DEAR = {"all_pairs_lengths_and_paths", "all_pairs_shortest_path", "lexicographic_product"}
+
+
+def answer(name, cls, edges, weights):
+    rows, cols = np.transpose(edges)
+    G = cls.from_coo(rows, cols, np.resize(weights, len(rows)))
+    try:
+        return outcome(name, G, "must not be negative", "must be positive and finite")
+    except NotImplementedError as exc:
+        return str(exc)
+
+
+@pytest.mark.parametrize("weights", WEIGHTS.values(), ids=WEIGHTS)
+@pytest.mark.parametrize("name", SMALL)
+def test_as_with_floats(name, weights):
+    for cls, edges in [(Graph, SQUARE), (DiGraph, SQUARE), (DiGraph, DAG)]:
+        try:
+            got = answer(name, cls, edges, weights)
+        except OverflowError:
+            assert weights.dtype != np.uint8
+            continue
+        assert got == answer(name, cls, edges, weights.astype(float))
+
+
+@pytest.fixture
+def larger_arguments(monkeypatch):
+    """The arguments of `test_every_function` with a place for each node, for `SIZE` nodes."""
+    rows = np.arange(SIZE)
+    pairs = Matrix.from_coo([0, 1], [1, 0], True, nrows=SIZE, ncols=SIZE)
+    other = Matrix.from_coo([0, 1, 4], [1, 4, 0], [3.0, 1.0, 2.0], nrows=SIZE, ncols=SIZE)
+    numbers = Vector.from_dense(rows % 3)
+    communities = Matrix.from_coo(rows, rows % 2, True)
+    arguments = {
+        "S": Vector.from_coo([0, 1], True, size=SIZE),
+        **dict.fromkeys(["cover", "matching", "within"], pairs),
+        **dict.fromkeys(["G2", "H"], other),
+        **dict.fromkeys(["groups", "labels", "values"], numbers),
+    }
+    for name, value in arguments.items():
+        monkeypatch.setitem(every.ARGUMENTS, name, value)
+    monkeypatch.setitem(every.PARTITION, "S", communities)
+    forest = {"groups": communities.T.new()}
+    monkeypatch.setitem(every.SPECIAL, "minimum_spanning_forest_per_group", forest)
+
+
+@pytest.mark.usefixtures("larger_arguments")
+@pytest.mark.filterwarnings("ignore:overflow encountered in det")  # so many spanning trees
+@pytest.mark.parametrize("name", [name for name in SMALL if name not in DEAR])
+def test_a_count_past_8_bits(name):
+    weights = np.array([100, 127, 90], np.int8)
+    for cls in [Graph, DiGraph]:
+        got = answer(name, cls, WHEEL, weights)
+        assert got == answer(name, cls, WHEEL, weights.astype(int))

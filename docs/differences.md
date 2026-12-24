@@ -164,6 +164,13 @@ numbers come back as Python ones:
 OutEdgeDataView([(0, 1, 1.0), (1, 2, 2.5)])
 ```
 
+## One node in place of a list
+
+NetworkX reads a string as a list of its letters, so `nx.node_expansion(G, "ab")` is about the nodes "a" and "b". Here
+that raises `TypeError` if "ab" is a node too, and so does a tuple that is a node. For one node, give `["ab"]`. The same
+goes for `nx.constraint`, `nx.effective_size`, the degree centralities of a group, the betweenness centralities of a
+subset, `nx.to_numpy_array` and `nx.to_pandas_adjacency`.
+
 ## What is not supported
 
 - Multigraphs.

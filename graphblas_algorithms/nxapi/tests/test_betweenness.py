@@ -8,8 +8,7 @@ import pytest
 
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.classes.digraph import to_graph
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import plus_nodes
 
 
 def assert_matches(got, want, rtol=1e-12):
@@ -20,11 +19,6 @@ def assert_matches(got, want, rtol=1e-12):
     # `not <=` so that a NaN, which `max` can skip, is a disagreement.
     off = {k: (got[k], want[k]) for k in want if not abs(got[k] - want[k]) <= rtol * scale}
     assert not off, f"{len(off)} of {len(want)} differ: {dict(list(off.items())[:5])}"
-
-
-def plus_node(G, node):
-    G.add_node(node)
-    return G
 
 
 GRAPHS = {
@@ -43,7 +37,7 @@ GRAPHS = {
     "krackhardt kite": nx.krackhardt_kite_graph,
     "florentine": nx.florentine_families_graph,
     "disconnected": lambda: nx.Graph([(0, 1), (1, 2), (3, 4), (4, 5)]),
-    "isolated node": lambda: plus_node(nx.path_graph(3), 9),
+    "isolated node": lambda: plus_nodes(nx.path_graph(3), 9),
     "self-loops": lambda: nx.Graph([(0, 0), (0, 1), (1, 1), (1, 2), (2, 3)]),
     "string labels": lambda: nx.Graph([("z", "m"), ("z", "a"), ("m", "q"), ("a", "q")]),
     "directed path": lambda: nx.path_graph(4, create_using=nx.DiGraph),

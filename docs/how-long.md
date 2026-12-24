@@ -19,7 +19,7 @@ have very many. Only the paths use weights, and where it says so:
 | `ga.pagerank`, `ga.component_labels`                       | 0.03                        | 0.03   |
 | `ga.core_number`, `ga.clustering`                          | 0.07                        | 0.4    |
 | `ga.approximate_harmonic_centrality`                       | 6                           | 0.5    |
-| `ga.k_truss(G, 4)`                                         | 0.01                        | 1.2    |
+| `ga.k_truss(G, 4)`                                         | 0.01                        | 0.2    |
 | `ga.local_cluster` around one node                         | 0.01                        | 0.003  |
 | `ga.label_propagation`                                     | 0.3                         | 2      |
 | `ga.eigenvector_centrality`, `ga.hits`                     | No answer after 1,000 steps | 3      |

@@ -1,7 +1,6 @@
 """Tests for the NetworkX backend protocol methods in `graphblas_algorithms.interface`."""
 
 import inspect
-import warnings
 from decimal import Decimal
 
 import networkx as nx
@@ -78,7 +77,6 @@ def test_networkx_answers_a_weight_a_matrix_cannot_hold(value, backend_priority)
         assert nx.volume(G, [0, 1], weight="weight") == expected
 
 
-@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 def test_edges_without_the_attribute_that_a_call_reads():
     """They count as NetworkX says for that call, or the graph is refused."""
     G = nx.DiGraph([("s", "a", {"w": 3, "c": "x"}), ("a", "t", {}), ("s", "t", {"w": 5})])
@@ -465,15 +463,13 @@ def test_node_attributes_are_kept(name):
 @pytest.mark.parametrize("name", sorted(KEEPS_NO_DATA))
 def test_a_name_whose_result_has_no_data_answers_any_graph(name):
     expected = _registered_algorithms[name](*operands(name, every_kind_of_data), backend="networkx")
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="Note: conversions to backend graphs")
-        for warm in (False, True):
-            args = operands(name, every_kind_of_data)
-            if warm:
-                for graph in (arg for arg in args if isinstance(arg, nx.Graph)):
-                    nx.pagerank(graph, backend="graphblas")
-            got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args, backend="graphblas"))
-            assert nx.utils.graphs_equal(got, expected)
+    for warm in (False, True):
+        args = operands(name, every_kind_of_data)
+        if warm:
+            for graph in (arg for arg in args if isinstance(arg, nx.Graph)):
+                nx.pagerank(graph, backend="graphblas")
+        got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args, backend="graphblas"))
+        assert nx.utils.graphs_equal(got, expected)
 
 
 def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():

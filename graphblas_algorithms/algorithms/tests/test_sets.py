@@ -108,6 +108,10 @@ def test_communities_larger_than_their_dtype_can_count():
     S = Matrix.from_dense(np.ones((300, 1), np.uint8))
     assert ga.algorithms.is_partition(G, S)
     assert ga.algorithms.partition_quality(G, S) == pytest.approx((1, 299 / (300 * 299 / 2)))
+    # No partition, but the squares of the sums are past 2**63
+    S = Matrix.from_dense(np.full((300, 1), 2**31))
+    want = ga.algorithms.partition_quality(G, S.dup(float))
+    assert ga.algorithms.partition_quality(G, S) == pytest.approx(want)
 
 
 @pytest.mark.parametrize("name", ONE_SET | TWO_SETS)

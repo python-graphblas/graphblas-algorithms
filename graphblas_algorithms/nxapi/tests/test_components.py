@@ -4,10 +4,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.components import _labels
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import SMALL_DIGRAPHS, native
 
 UNDIRECTED = ["connected_components", "number_connected_components"]
 DIRECTED = ["weakly_connected_components", "number_weakly_connected_components"]
@@ -19,10 +17,6 @@ def drain(rv):
 
 def answer(name, G, **kwargs):
     return drain(getattr(nx, name)(G, **kwargs))
-
-
-def backend(G, **kwargs):
-    return (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, **kwargs)
 
 
 def shuffled(G, seed):
@@ -99,13 +93,13 @@ def graph_for(name, graph):
 @pytest.mark.parametrize(("name", "graph"), CASES)
 def test_matches_networkx_on_a_backend_graph(name, graph):
     G = graph_for(name, graph)
-    assert answer(name, backend(G)) == answer(name, G)
+    assert answer(name, native(G)) == answer(name, G)
 
 
 @pytest.mark.parametrize("name", UNDIRECTED + DIRECTED)
 def test_the_weights_of_a_weighted_backend_graph_are_not_read(name):
     G = graph_for(name, "zero and negative weights")
-    assert answer(name, backend(G, weight="weight")) == answer(name, G)
+    assert answer(name, native(G, weight="weight")) == answer(name, G)
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -135,7 +129,13 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
 
     monkeypatch.setattr(_labels, "_min_second", counting)
     path = nx.path_graph(2000, create_using=nx.DiGraph if directed else nx.Graph)
-    G = backend(shuffled(path, 3))
+    G = native(shuffled(path, 3))
     labels = _labels.weak_component_labels(G._A, directed=directed)
     assert (labels == 0).all()
     assert products <= 2 * np.log2(2000) * (2 if directed else 1)
+
+
+@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
+def test_is_weakly_connected(graph):
+    G = SMALL_DIGRAPHS[graph]()
+    assert nx.is_weakly_connected(G, backend="graphblas") == nx.is_weakly_connected(G)

@@ -6,8 +6,6 @@ import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.tests._approx import outcome
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 NAMES = ["is_tree", "is_forest", "is_arborescence", "is_branching"]
 
 

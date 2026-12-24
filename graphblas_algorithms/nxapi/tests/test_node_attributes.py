@@ -9,6 +9,7 @@ import pytest
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._graphs import native
 
 
 @pytest.fixture(params=[nx.Graph, nx.DiGraph])
@@ -17,7 +18,7 @@ def pair(request):
     G = request.param([(0, 1), (1, 2), ("a", 2)])
     G.add_node(0, color="red", tags=["x"])
     G.add_node("a", color=None)
-    return G, (DiGraph if G.is_directed() else Graph).from_networkx(G)
+    return G, native(G)
 
 
 CALLS = {

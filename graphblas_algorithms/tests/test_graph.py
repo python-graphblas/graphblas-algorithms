@@ -285,7 +285,7 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
 
 
 @pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
-@pytest.mark.parametrize("plus", [binary.plus, monoid.plus])
+@pytest.mark.parametrize("plus", [binary.plus, monoid.plus, "+", binary.plus["INT8"]])
 def test_small_types_add_up_too(dtype, plus):
     """Three times True gave 1, and 300 in 8 bits gave 44."""
     values = np.ones(301, dtype)
@@ -299,6 +299,47 @@ def test_small_types_add_up_too(dtype, plus):
         assert G["a"]["b"]["weight"] == want
     if dtype is not bool:
         assert G.matrix.dtype == dtype  # of the last one, `second`, which makes no new value
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(
+    ("values", "dup_op", "total"),
+    [
+        ([2**62, 2**62 - 1], "plus", 2**63 - 1),
+        ([2**62, 2**62], "plus", None),
+        ([-(2**62), -(2**62)], "plus", -(2**63)),
+        ([-(2**62), -(2**62), -1], "plus", None),
+        ([2**62, 2**62, -(2**62)], "plus", 2**62),  # though the first two do not fit
+        (np.array([2**63, 2**63 - 1], np.uint64), "plus", 2**64 - 1),
+        (np.array([2**63, 2**63], np.uint64), "plus", None),
+        ([2**31, 2**31], "times", 2**62),
+        ([2**32, 2**32], "times", None),
+        ([2.0**62, 2.0**62], "plus", 2.0**63),
+        (np.array([100, 100], np.int8), "plus", 200),
+    ],
+)
+def test_an_edge_given_twice_adds_up_or_raises(cls, values, dup_op, total):
+    """In 64 bits, 2**62 + 2**62 is -2**63."""
+    # "x" to "y" is given twice too, and "b" to "c" once
+    source, target = [*"xb", *"a" * len(values), "x"], [*"yc", *"b" * len(values), "y"]
+    values = np.array([1, 1, *values, 1], getattr(values, "dtype", None))
+    other = cls.from_edges("ab", "bc", values[:2])
+    for op in [getattr(binary, dup_op), getattr(monoid, dup_op), dup_op]:
+        for build in [cls.from_edges, other.with_edges]:
+            if total is None:
+                with pytest.raises(OverflowError, match=r"given more than once.* weights to float"):
+                    build(source, target, values, dup_op=op)
+            else:
+                G = build(source, target, values, dup_op=op)
+                assert G["a"]["b"]["weight"] == total
+
+
+@pytest.mark.parametrize("name", ["plus", "times"])
+def test_an_operator_of_ones_own_may_be_called_plus(name):
+    pytest.importorskip("numba", exc_type=ImportError)  # it refuses a NumPy that is too new
+    mean = binary.register_anonymous(lambda x, y: (x + y) // 2, name)
+    for op in [mean, mean["INT64"]]:
+        assert DiGraph.from_edges("aa", "bb", [10, 20], dup_op=op)["a"]["b"]["weight"] == 15
 
 
 def test_flags_and_bools_are_combined_as_they_are():
@@ -359,6 +400,28 @@ def test_undirected_graph_refuses_two_weights_for_one_edge(there, back):
         Graph(A)
     # Without weights only the structure matters.
     assert Graph(A, weight=None).number_of_edges() == 2
+
+
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+@pytest.mark.parametrize(
+    "values",
+    [
+        np.array(["a", "bb", "c"]),
+        np.array([(1, 2.0), (1, 2.5), (3, 4.0)], [("cost", int), ("length", float)]),
+        np.array([[1, 2, 3], [1, 2, 4], [5, 5, 5]]),
+        np.array([[1.5, 2, 3], [1.5, 2, 4], [5, 5, 5]]),
+    ],
+    ids=["strings", "records", "arrays of int", "arrays of float"],
+)
+def test_undirected_graph_whose_weights_are_not_numbers(values, stored):
+    A = Matrix.from_coo([0, 1, 2], [1, 0, 2], values[[0, 0, 2]])
+    A.ss.config["format"] = stored
+    assert Graph(A).matrix is A
+    A = Matrix.from_coo([0, 1, 2], [1, 0, 2], values)
+    A.ss.config["format"] = stored
+    with pytest.raises(ValueError, match=r"must be symmetric, but A\[0, 1\] is .* and A\[1, 0\]"):
+        Graph(A)
+    assert Graph(A, weight=None).matrix.to_coo()[2].tolist() == [1, 1, 1]
 
 
 @pytest.mark.parametrize("weight", ["weight", None])
@@ -511,7 +574,7 @@ def test_from_edges_combines_an_edge_given_twice(cls):
 
 @pytest.mark.usefixtures("numbering")
 @each_class
-@pytest.mark.parametrize("missing", [None, NAN, np.datetime64("NaT")])
+@pytest.mark.parametrize("missing", [None, NAN, np.datetime64("NaT", "ns")])
 def test_from_edges_refuses_a_missing_label(cls, missing):
     with pytest.raises(ValueError, match="target has no label at position 1"):
         cls.from_edges(["a", "b"], ["b", missing])
