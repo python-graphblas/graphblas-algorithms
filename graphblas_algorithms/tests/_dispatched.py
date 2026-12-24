@@ -145,6 +145,7 @@ CALLS = {
     "bipartite_betweenness_centrality": ("cycle", ([0, 2],)),
     "bipartite_closeness_centrality": ("cycle", ([0, 2],)),
     "bipartite_degree_centrality": ("cycle", ([0, 2],)),
+    "bipartite_min_edge_cover": ("cycle", ()),
     "birank": ("cycle", ([0, 2],)),
     "boundary_expansion": ("undirected", ([0, 1],)),
     "bridge_components": ("undirected", ()),
