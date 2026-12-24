@@ -26,9 +26,18 @@ def weak_component_labels(A, *, directed=False):
 
     SciPy's walk is quicker on small graphs, and on large ones it is mostly several times slower.
     """
+    n = A.nrows
+    if n > 2**16 and A.nvals < n // 2:
+        # Many nodes have no edge, so look only at the others.
+        rows, cols, _ = A.to_coo(values=False)
+        joined = np.zeros(n, bool)
+        joined[rows] = joined[cols] = True
+        ids = np.flatnonzero(joined)
+        labels = np.arange(n)
+        labels[ids] = ids[weak_component_labels(A[ids, ids].new(), directed=directed)]
+        return labels
     if A.nvals < _FEW_ENTRIES:
         return _walk(A, "weak")
-    n = A.nrows
     if directed:
         A = as_sparse(A)  # for the products by A.T, which are slow if `A` is a bitmap
     if gb.backend == "suitesparse" and A.ss.orientation == "columnwise":
@@ -36,13 +45,16 @@ def weak_component_labels(A, *, directed=False):
     # In each round a tree of nodes joins the least tree next to it, if that is less than itself,
     # and trees that then hang together become one. At first each node is a tree, and any neighbor
     # will do, which takes one entry of a row.
-    number, count = _numbered(_least_around(_any_second, A, np.arange(n), directed))
+    labels = _least_around(_any_second, A, np.arange(n), directed)
+    # This makes `labels` the roots, which is what they should be if no tree joins another later.
+    number, count = _numbered(labels)
     while count > 1:
         number = _largest_first(number, count)
         least = _least_around(_min_second, A, number, directed)
         ids = np.flatnonzero(least < number)
         if len(ids) == 0:
-            return smallest_ids(count, number)[number]
+            return smallest_ids(count, number)[number] if labels is None else labels
+        labels = None
         parent = np.arange(count)
         np.minimum.at(parent, number[ids], least[ids])
         # Numbered anew, so that the next round is as small as what is left
