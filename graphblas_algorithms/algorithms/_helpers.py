@@ -325,7 +325,7 @@ def as_memberships(G, S):
 def scipy_graph(indptr, indices):
     """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
     n = len(indptr) - 1
-    # SciPy takes no other type of index.
+    # Older releases of SciPy take no other type of index
     return csr_array(
         (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
     )

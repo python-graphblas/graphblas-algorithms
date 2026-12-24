@@ -5,6 +5,7 @@ import scipy as sp
 from graphblas import Matrix, Vector
 
 from ._helpers import as_graph, check_real
+from .components._labels import spanning_walk
 from .exceptions import Unbounded
 
 __all__ = ["maximum_flow", "minimum_cut"]
@@ -161,17 +162,8 @@ def _numbers_by_place(tails, heads, n):
     It is the order of a breadth-first search from a node of each component. SciPy's
     `reverse_cuthill_mckee` does as well, but its time grows with the square of a hub's edges.
     """
-    shape = n, n
-    edges = sp.sparse.csr_array((np.ones(len(tails), np.int8), (tails, heads)), shape=shape)
-    _, component = sp.sparse.csgraph.connected_components(edges, directed=False)
-    _, first = np.unique(component, return_index=True)
-    # A node besides those of the graph leads to the first of each component, so one search does
-    indptr = np.append(edges.indptr, edges.nnz + first.size)
-    indices = np.append(edges.indices, first)
-    edges = sp.sparse.csr_array((np.ones(indices.size, np.int8), indices, indptr), (n + 1, n + 1))
-    order = sp.sparse.csgraph.breadth_first_order(
-        edges, n, directed=False, return_predecessors=False
-    )
+    edges = sp.sparse.csr_array((np.ones(len(tails), np.int8), (tails, heads)), shape=(n, n))
+    order, _ = spanning_walk(edges.indptr, edges.indices, directed=False)
     number = np.empty(n, np.int64)
     number[order[1:]] = np.arange(n)
     return number

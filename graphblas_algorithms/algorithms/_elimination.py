@@ -79,21 +79,33 @@ class Factors:
     def make(self):
         """Make them if they are not made yet, and return whether that went well."""
         if self._made is None:
-            order = self._order[0]
-            H = (diags_array(self.diagonal[order]) - self.S[order][:, order]).tocsc()
-            options = {"SymmetricMode": True}
-            try:
-                factors = splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options)
-                self._made = order, factors.solve
-            except (RuntimeError, MemoryError):  # a pivot is 0, or there is too little memory
-                self.failed = True
+            self._made = factorize(diags_array(self.diagonal) - self.S, self._order[0])
+            self.failed = self._made is None
         return not self.failed
 
     def solve(self, b):
-        order, solve = self._made
-        x = np.empty_like(b)
-        x[order] = solve(b[order])
+        return self._made(b)
+
+
+def factorize(H, order):
+    """A function that solves `H @ x = b` for `x` by the factors of the SciPy array `H`, or None.
+
+    To keep them small, the pivots are those of the order, and not the largest. That loses digits
+    if the matrix is not positive definite.
+    """
+    H = H.tocsr()[order][:, order].tocsc()
+    options = {"SymmetricMode": True}
+    try:
+        factors = splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options)
+    except (RuntimeError, MemoryError):  # a pivot is 0, or there is too little memory
+        return None
+
+    def solve(b):
+        x = np.empty(b.shape)
+        x[order] = factors.solve(b[order])
         return x
+
+    return solve
 
 
 def order_that_fits(S):
