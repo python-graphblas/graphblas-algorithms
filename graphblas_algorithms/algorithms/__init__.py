@@ -4,6 +4,7 @@ from .bipartite import is_bipartite
 from .boundary import *
 from .centrality import *
 from .cluster import *
+from .communicability_alg import *
 from .community import *
 from .components import *
 from .connectivity import *

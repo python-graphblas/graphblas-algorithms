@@ -9,6 +9,7 @@ from ._utils import (
     needs_positive_weights,
     networkx_errors,
     should_run,
+    weights_of_0,
     without_zeros,
 )
 from .exception import NetworkXError
@@ -175,15 +176,8 @@ def effective_graph_resistance(G, weight=None, invert_weight=True):
     return algorithms.effective_graph_resistance(G, weighted=True, conductance=not invert_weight)
 
 
-def _weights_of_0(bound):
-    """Leave them to NetworkX, which has a number even if they alone hold the graph together."""
-    weight = bound["weight"]
-    if weight is not None and any(w == 0 for *_, w in bound["G"].edges(data=weight)):
-        return "an edge of weight 0 is as no edge here, and NetworkX may have another answer"
-    return None
-
-
-@should_run(_weights_of_0)
+# With them, NetworkX has a number even if they alone hold the graph together.
+@should_run(weights_of_0)
 @networkx_errors()
 def kemeny_constant(G, *, weight=None):
     G = without_zeros(to_undirected_graph(G, weight=weight))

@@ -1,11 +1,18 @@
 import numpy as np
-from graphblas import Vector, binary, dtypes, monoid, unary
+from graphblas import Vector, binary, dtypes, monoid, select, unary
 from graphblas.semiring import plus_times
 
+from ..algorithms._chunks import check_dense
 from ..algorithms._helpers import as_directed_graph, as_graph, float_type, no_negative_weights
+from ..algorithms._linear import solve
+from ..algorithms.components import is_strongly_connected
+from ..algorithms.dag import is_aperiodic
+from ..algorithms.exceptions import GraphBlasAlgorithmException
+from ..algorithms.link_analysis import google_matrix
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
+    "directed_laplacian_matrix",
     "laplacian_matrix",
     "magnetic_laplacian_matrix",
     "normalized_laplacian_matrix",
@@ -48,6 +55,108 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
             )
     d = A.reduce_rowwise(monoid.plus[dtypes.INT64]).new(name="d")
     return _laplacian(d, A, "laplacian_matrix")
+
+
+@no_negative_weights
+def directed_laplacian_matrix(
+    G, nodes=None, *, walk_type=None, alpha=0.95, normalized=True, weighted=True
+):
+    """The symmetric Laplacian of a directed graph, from where a random walk is in the long run.
+
+    `P` has the chance that the walk goes from the node of the row to that of the column in one
+    step, and the diagonal matrix `D` how often it is at each node. The result is
+    `D - (D @ P + P.T @ D) / 2` or, if `normalized`, `D**-0.5` times that times `D**-0.5` (Chung,
+    2005). The walk takes each outgoing edge as often as its weight says.
+
+    This is for small graphs, or for few `nodes`, as the result of a "pagerank" walk has all
+    `n**2` entries, and that is the walk if `G` is not strongly connected.
+
+    Parameters
+    ----------
+    G : DiGraph or Matrix
+        An undirected `Graph` raises TypeError.
+    nodes : list of labels or Vector, optional
+        The nodes to take, as in `adjacency_matrix`. Edges to other nodes are left out.
+    walk_type : {"random", "lazy", "pagerank"}, optional
+        "random" always takes an edge, and "lazy" stays where it is half of the time. The nodes
+        must be strongly connected for these two. "pagerank" is the walk of `google_matrix`, for any
+        graph. By default it is "pagerank" if `G` is not strongly connected, "random" if it is and
+        also `is_aperiodic`, and else "lazy".
+    alpha : float
+        How often the "pagerank" walk takes an edge. Otherwise it goes to a random node.
+    normalized : bool
+        Whether to divide each entry by the square roots of its two nodes' parts in `D`.
+    weighted : bool
+        Whether to use the weights, or 1 for every edge. A weight of 0 is as no edge.
+
+    Returns
+    -------
+    Matrix
+        Floats. A missing entry is 0.
+
+    Raises
+    ------
+    GraphBlasAlgorithmException
+        If the nodes are not strongly connected and `walk_type` needs that.
+    ValueError
+        If a weight is negative, or if a node is visited so rarely that a float cannot hold it.
+    """
+    G = as_directed_graph(G, weighted=weighted)
+    G = G.with_matrix(select.valuene(G._A, 0).new())
+    if walk_type is None:
+        if not is_strongly_connected(G):
+            walk_type = "pagerank"
+        else:
+            walk_type = "random" if is_aperiodic(G) else "lazy"
+    elif walk_type not in {"random", "lazy", "pagerank"}:
+        raise ValueError(f'walk_type must be "random", "lazy" or "pagerank"; got {walk_type!r}')
+    A = adjacency_matrix(G, nodes, weighted=weighted, dtype=float)
+    A.name = "directed_laplacian_matrix"
+    if A.nrows == 0:
+        return A
+    P = (unary.minv(row_sums(A)).new() * A).new()
+    if walk_type == "pagerank":
+        if not 0 < alpha < 1:
+            raise ValueError("alpha must be between 0 and 1")
+        check_dense(A.nrows, A.nrows, 52)  # as measured
+        # Each node gets the same from where the walk goes to a random node, whatever that is
+        into, start = (P.T * alpha).new(), np.ones(A.nrows)
+        P = google_matrix.unchecked(A, alpha=alpha, weighted=True)
+    else:
+        if A.nvals == 0 or not is_strongly_connected(A):
+            raise GraphBlasAlgorithmException(
+                f'A "{walk_type}" walk needs nodes that are strongly connected by edges whose '
+                'weight is not 0. `walk_type="pagerank"` is for any graph'
+            )
+        # How often the walk is at each node for each time at the first
+        into = select.rowgt(select.colgt(P.T.new(), 0).new(), 0).new()
+        start = P[0, :].new()
+        start[0] = 1
+        start = start.to_dense(0.0)
+    visits = solve(into, start)
+    if visits is None:
+        raise GraphBlasAlgorithmException(
+            "The walk takes too long to get around, and with so many nodes it would take too much "
+            'memory to find where it is in the long run. `walk_type="pagerank"` is easier'
+        )
+    visits /= visits.sum()
+    if not visits.min() > 0:  # or NaN
+        raise ValueError(
+            "How often the walk is at some node is no positive number: it is too small for a "
+            "float, or there are negative weights"
+        )
+    d = Vector.from_dense(visits)
+    if normalized:
+        root = unary.sqrt(d).new()
+        P = plus_times(P @ unary.minv(root).new().diag()).new()
+        flow = (root * P).new()
+        d << 1
+    else:
+        flow = (d * P).new()
+    # Exactly symmetric, as `a + b` is `b + a`
+    L = _laplacian(d, (binary.plus(flow | flow.T) / 2).new(), "directed_laplacian_matrix")
+    # A step that stays is as no step, so half of them only halve the result
+    return (L / 2).new(name=L.name) if walk_type == "lazy" else L
 
 
 def magnetic_laplacian_matrix(G, nodes=None, *, q=0.25, normalized=False, weighted=True):

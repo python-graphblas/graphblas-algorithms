@@ -52,6 +52,15 @@ def networkx_errors(no_path=None, *, dijkstra=False):
         raise NetworkXError(*e.args) from e
 
 
+@contextmanager
+def left_to_networkx(*errors):
+    """Where the library raises these, let NetworkX give what it has for its own graphs."""
+    try:
+        yield
+    except errors as e:
+        raise NotImplementedError(*e.args) from e
+
+
 def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):
     """Yield `(node, lengths)` for each node, by `distances` with these options.
 
@@ -189,6 +198,17 @@ def needs_positive_weights(bound, *, zero=False):
     except TypeError:  # complex numbers have no order
         usable = False
     return None if usable else "the weights must be positive and finite"
+
+
+def weights_of_0(bound):
+    """The `should_run` rule where an edge of weight 0 is one for NetworkX and none here, or back.
+
+    Some of its functions read the "weight" of an edge without a `weight` argument.
+    """
+    weight = bound.get("weight", "weight")
+    if weight is not None and any(w == 0 for *_, w in bound["G"].edges(data=weight)):
+        return "NetworkX may have another answer if an edge has the weight 0"
+    return None
 
 
 def without_zeros(G):
