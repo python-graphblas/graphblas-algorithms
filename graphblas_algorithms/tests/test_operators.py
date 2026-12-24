@@ -315,6 +315,7 @@ def test_an_edgeless_graph_does_not_turn_ints_to_floats(name, many, weighted_fir
     [
         ([BIG, 5], [-1, BIG], "INT64"),
         ([5, 2**63], [BIG, 1], "UINT64"),
+        ([5, BIG], [BIG, 1], "that of the first"),
         ([5, 2**63], [BIG, -1], None),
     ],
 )
@@ -359,6 +360,8 @@ def test_uint64_with_signed_integers_stays_exact(
         assert call(ga, graphs).matrix.dtype == float
         return
     got = call(ga, graphs)
+    if dtype == "that of the first":
+        dtype = graphs[0].matrix.dtype
     assert got.matrix.dtype == dtype
     want = call(nx, [G.to_networkx() for G in graphs])
     assert nx.utils.graphs_equal(got.to_networkx(), want)

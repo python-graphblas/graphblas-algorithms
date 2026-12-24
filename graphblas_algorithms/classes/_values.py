@@ -66,7 +66,8 @@ def joint_dtype(*parts):
     """The type that holds the numbers of all `parts`, Matrices or arrays that have some.
 
     GraphBLAS and NumPy take floats for uint64 with a signed type, and round what is above 2**53.
-    This takes int64 or uint64, whichever holds the numbers, or raises OverflowError.
+    This takes int64 or uint64, whichever holds the numbers, or raises OverflowError. If both do,
+    the first part decides, so that a graph that is counted on keeps its type.
     """
     found = [dtypes.lookup_dtype(part.dtype) for part in parts]
     unsigned = [part for part, t in zip(parts, found, strict=True) if t == dtypes.UINT64]
@@ -74,9 +75,9 @@ def joint_dtype(*parts):
     if not unsigned or not signed or not {t.np_type.kind for t in found} <= {*"iu"}:
         return reduce(dtypes.unify, found)
     most = max(_extreme(part, "max") for part in unsigned)
-    if most < 2**63:
-        return dtypes.INT64
     least = min(_extreme(part, "min") for part in signed)
+    if most < 2**63 and (least < 0 or found[0].np_type.kind == "i"):
+        return dtypes.INT64
     if least >= 0:
         return dtypes.UINT64
     raise OverflowError(
