@@ -109,20 +109,24 @@ def new_sparse(expr, dtype=None, *, name=None):
 
 
 def by_degree(A):
-    """The undirected graph `A` for counting triangles if a few nodes have many edges, else None.
+    """The undirected graph `A` for counting triangles if it has many edges at few nodes, else None.
 
     `A` has no self-loops. Returns its lower triangle with the nodes in a new order, those with the
     most edges first, and the row number in `A` of each. No row of the triangle then has more than
-    `sqrt(A.nvals)` entries, and those that are read most are close together. A count takes about a
-    third of the time, and the first one or two make up for the sorting. On other graphs, and on
-    small ones, that gains nothing.
+    `sqrt(A.nvals)` entries, and those that are read most are close together. To sort takes about as
+    long as a count.
     """
     if A.nvals < 20_000:
         return None
     nodes, degrees = A.reduce_rowwise(agg.count).new().to_coo()
-    degrees = degrees.astype(float)
-    # How many times the mean degree of a node is that at the ends of the edges
-    if degrees @ degrees * degrees.size / degrees.sum() ** 2 < 3:
+    degrees = degrees.astype(np.int64)
+    # Half of the nodes have at most `middle` edges, and half of the edges end at a node with at most
+    # `at_ends`. A few nodes with very many edges do not count for much: SuiteSparse searches their
+    # rows instead of reading them.
+    counts = np.bincount(degrees)
+    middle = np.searchsorted(np.cumsum(counts), degrees.size / 2)
+    at_ends = np.searchsorted(np.cumsum(counts * np.arange(counts.size)), A.nvals / 2)
+    if at_ends <= 2 * max(middle, 4):
         return None
     order = nodes[np.argsort(-degrees, kind="stable")]
     return select.tril(A[order, order].new(), -1).new(name="by_degree"), order
