@@ -99,6 +99,7 @@ CALLS = {
     "current_flow_closeness_centrality": ("cycle", ()),
     "edge_current_flow_betweenness_centrality": ("cycle", ()),
     "laplacian_spectrum": ("undirected", ()),
+    "magnetic_spectrum": ("directed", ()),
     "modularity_spectrum": ("undirected", ()),
     "normalized_laplacian_spectrum": ("undirected", ()),
     "all_pairs_all_shortest_paths": ("undirected", ()),

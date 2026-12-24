@@ -438,6 +438,10 @@ def test_with_edges_adds_up_in_integers(cls):
         H = H.with_edges([source], [target], dup_op="plus").with_edges(["c"], ["d"], [1])
         assert H.matrix.dtype == np.uint64
     assert H["a"]["b"]["weight"] == 2**63
+    # Also for an edge that it does not have yet
+    H = cls.from_edges("a", "b", [1])
+    H = H.with_edges(["c", "c"], ["d", "d"], np.uint64([2, 5]), dup_op="minus")
+    assert H["c"]["d"]["weight"] == -3
     # What counts is the result: 5 - 1 is no negative number
     H = cls.from_edges("ab", "bc", np.uint64([2**63, 5]))
     assert H.with_edges(["b"], ["c"], [-1], dup_op="plus")["b"]["c"]["weight"] == 4
@@ -1275,6 +1279,28 @@ def test_no_integer_is_rounded(cls, values):
     for column in [values, np.array(values, object)]:
         with pytest.raises(ValueError, match="which would be rounded"):
             cls.from_coo([0, 1], [1, 2], column)
+
+
+@each_class
+def test_integers_beside_one_of_2_63_are_uint64(cls):
+    """NumPy makes floats of such a list, which `from_edges` refused and `from_networkx` rounded."""
+    N = nx.DiGraph if cls is DiGraph else nx.Graph
+    for values in [[2**63, BIG], [np.int64(BIG), 2**64 - 1], [True, 2**63]]:
+        M = N([("a", "b", {"weight": values[0]}), ("b", "c", {"weight": values[1]})])
+        multi = (nx.MultiDiGraph if cls is DiGraph else nx.MultiGraph)(M)
+        for G in [
+            cls.from_edges("ab", "bc", values),
+            cls.from_edges("ab", "bc", np.array(values, object)),
+            cls.from_networkx(M),
+            cls.from_networkx(multi, dup_op="plus"),
+        ]:
+            assert [G["a"]["b"]["weight"], G["b"]["c"]["weight"]] == values
+            assert G.matrix.dtype == np.uint64
+        assert cls.from_networkx(M, dtype=float).matrix.dtype == float
+    # Nothing holds these, or they are floats
+    M = N([("a", "b", {"weight": 2**63}), ("b", "c", {"weight": -1})])
+    assert cls.from_networkx(M).matrix.dtype == float
+    assert cls.from_edges("ab", "bc", [2.0**63, 5]).matrix.dtype == float
 
 
 @each_class
