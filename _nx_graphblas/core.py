@@ -176,6 +176,10 @@ _ADDITIONAL_DOCS = {
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_NEGATIVE, _ONE_PATH),
+    "bipartite_min_edge_cover": (
+        "``matching_algorithm`` can only be ``hopcroft_karp_matching`` or ``eppstein_matching``. "
+        "Among several smallest covers, the one returned may differ from NetworkX's."
+    ),
     "bridges": _ORDER,
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",

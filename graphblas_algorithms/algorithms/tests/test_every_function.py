@@ -90,6 +90,7 @@ MESSAGES = [
     "Expected a directed graph",
     "`root` must be provided",
     "`bipartite.maximum_matching` finds the most pairs",
+    "`isolates` finds what to leave out",
 ]
 
 
