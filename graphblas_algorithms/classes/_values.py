@@ -1,7 +1,7 @@
 """The values of a graph's matrix: which it may hold, and which a call sees."""
 
 import numpy as np
-from graphblas import Matrix, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, binary, dtypes, monoid, select
 
 
 class _Sentinel:
@@ -29,7 +29,9 @@ def edge_values(A, weight):
     if weight is AUTO:
         weight = None if A.dtype == dtypes.BOOL else "weight"
     if weight is None and not _holds_ones(A):
-        A = unary.one(A).new(dtypes.INT64)
+        structure = A.S
+        A = Matrix(dtypes.INT64, A.nrows, A.ncols)
+        A(structure) << 1  # `unary.one` needs numba for strings and records
     elif A.dtype == dtypes.BOOL:
         # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
         A = A.dup(dtypes.INT64)
@@ -75,12 +77,16 @@ TWO_WEIGHTS = (
 
 def check_symmetric(A, *, values):
     """Raise ValueError unless `A` is symmetric; without `values`, only its structure must be."""
-    if values:
+    if values and not A.dtype._is_udt:
         same = binary.eq(A & A.T).new()
         if same.nvals == A.nvals and same.reduce_scalar(monoid.land).get(True):
             return
-    elif binary.pair(A & A.T).new().nvals == A.nvals:
-        return
+        apart = select.valueeq(same, False).new()
+    else:
+        apart = binary.pair(A & A.T).new()
+        if apart.nvals == A.nvals and not values:
+            return
+        # GraphBLAS compares strings and records only with numba, so NumPy does it below
     T = A.T.new()
     lone = A.dup(mask=~T.S)
     if lone.nvals:
@@ -88,18 +94,19 @@ def check_symmetric(A, *, values):
         i, j = rows[0], cols[0]
         found = f"A[{i}, {j}] is an edge and A[{j}, {i}] is not"
     else:
-        apart = select.valueeq(same, False).new()
         rows, cols, ours = A.dup(mask=apart.S).to_coo(sort=True)
         theirs = T.dup(mask=apart.S).to_coo(rows=False, columns=False, sort=True)[2]
-        k = 0
         if ours.dtype.kind in "fc":
             # The product of the same numbers in another order can differ in the last digits, and
             # a NaN is not equal to itself.
             rtol = 1e-5 if np.finfo(ours.dtype).eps > 1e-10 else 1e-12  # 32 or 64 bits
             wrong = ~np.isclose(ours, theirs, rtol=rtol, atol=0, equal_nan=True)
-            if not wrong.any():
-                return
-            k = wrong.argmax()
+        else:
+            wrong = ours != theirs
+        wrong = np.nonzero(wrong)[0]  # the edges, also if each value is an array
+        if not wrong.size:
+            return
+        k = wrong[0]
         i, j = rows[k], cols[k]
         found = f"A[{i}, {j}] is {ours[k]} and A[{j}, {i}] is {theirs[k]}"
     raise ValueError(

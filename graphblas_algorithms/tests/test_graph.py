@@ -336,6 +336,7 @@ def test_an_edge_given_twice_adds_up_or_raises(cls, values, dup_op, total):
 
 @pytest.mark.parametrize("name", ["plus", "times"])
 def test_an_operator_of_ones_own_may_be_called_plus(name):
+    pytest.importorskip("numba", exc_type=ImportError)  # it refuses a NumPy that is too new
     mean = binary.register_anonymous(lambda x, y: (x + y) // 2, name)
     for op in [mean, mean["INT64"]]:
         assert DiGraph.from_edges("aa", "bb", [10, 20], dup_op=op)["a"]["b"]["weight"] == 15
@@ -399,6 +400,28 @@ def test_undirected_graph_refuses_two_weights_for_one_edge(there, back):
         Graph(A)
     # Without weights only the structure matters.
     assert Graph(A, weight=None).number_of_edges() == 2
+
+
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+@pytest.mark.parametrize(
+    "values",
+    [
+        np.array(["a", "bb", "c"]),
+        np.array([(1, 2.0), (1, 2.5), (3, 4.0)], [("cost", int), ("length", float)]),
+        np.array([[1, 2, 3], [1, 2, 4], [5, 5, 5]]),
+        np.array([[1.5, 2, 3], [1.5, 2, 4], [5, 5, 5]]),
+    ],
+    ids=["strings", "records", "arrays of int", "arrays of float"],
+)
+def test_undirected_graph_whose_weights_are_not_numbers(values, stored):
+    A = Matrix.from_coo([0, 1, 2], [1, 0, 2], values[[0, 0, 2]])
+    A.ss.config["format"] = stored
+    assert Graph(A).matrix is A
+    A = Matrix.from_coo([0, 1, 2], [1, 0, 2], values)
+    A.ss.config["format"] = stored
+    with pytest.raises(ValueError, match=r"must be symmetric, but A\[0, 1\] is .* and A\[1, 0\]"):
+        Graph(A)
+    assert Graph(A, weight=None).matrix.to_coo()[2].tolist() == [1, 1, 1]
 
 
 @pytest.mark.parametrize("weight", ["weight", None])
