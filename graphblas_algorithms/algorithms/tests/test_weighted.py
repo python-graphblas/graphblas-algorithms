@@ -76,6 +76,7 @@ STRENGTHS = {
     "katz_centrality",
     "laplacian_centrality",
     "local_cluster",
+    "local_constraint",
     "pagerank",
     "personalized_pagerank",
     "simrank_similarity",
