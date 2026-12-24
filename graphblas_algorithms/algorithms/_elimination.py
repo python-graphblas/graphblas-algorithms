@@ -16,6 +16,7 @@ from scipy.sparse.linalg import splu
 _MOST_FILL, _MOST_WORK = 6e7, 3e10
 _SMALL_PART = 100  # nodes that are not worth another cut
 _FRONT = 0.5  # the most separating nodes for each on the smaller side of a cut
+_MANY = 1000  # neighbors
 _MOST_ROUNDS = 40  # of cutting each part; good cuts take a million nodes apart in about 20
 
 
@@ -214,7 +215,13 @@ def _fronts(rows, cols, n):
     ids = here
     if n > 0:
         T = csr_array((np.ones(len(rows), bool), cols, indptr), shape=(n, n))
-        ids = reverse_cuthill_mckee(T, symmetric_mode=True)
+        if degree.max() > _MANY:
+            # SciPy sorts the neighbors of a node by degree. If they are not in that order already,
+            # its time grows with the square of their number: some seconds for 200,000.
+            ids = np.argsort(degree, kind="stable")
+            T = T[ids][:, ids]
+            T.sort_indices()
+        ids = ids[reverse_cuthill_mckee(T, symmetric_mode=True)]
     place = np.empty(n, np.int32)
     place[ids] = here
     first = place.copy()
@@ -233,19 +240,18 @@ def _part(stays, rows, cols):
 
 
 def find_hubs(degree):
-    """The few nodes with so many neighbors that they are better last.
+    """The few nodes with an edge to so many of the others that they are better last.
 
     Then each column has one entry more for each of them. Elsewhere in the order of Cuthill and
-    McKee, most of a hub's neighbors would be in the front together, and to sort them by degree
-    takes the square of their number. In a clique there are as many such nodes as neighbors, and
-    they stay.
+    McKee, most of a hub's neighbors would be in the front together. A node with many neighbors in
+    one part of the graph is no hub, as it costs nothing in the other parts if it has its place in
+    this one. Nor are the nodes of a clique, of which there are as many as each has neighbors.
     """
     n = len(degree)
-    most = 4 * n**0.5
-    if n == 0 or degree.max() <= most:
+    if n == 0 or degree.max() <= n / 10:
         return np.empty(0, int)
     peers = (np.sort(degree)[::-1] > np.arange(n)).sum()  # so many have at least that degree
-    return np.flatnonzero(degree > max(most, 4 * peers))
+    return np.flatnonzero(degree > max(n / 10, 4 * peers))
 
 
 def find_leaves(S):

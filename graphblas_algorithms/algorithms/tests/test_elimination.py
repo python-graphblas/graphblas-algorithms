@@ -106,15 +106,40 @@ def test_the_factors_of_grids_and_trees_are_small():
 
 
 def test_what_a_hub_is():
-    """A node with far more neighbors than all but a few others have, and so none in a clique."""
-    hubs = start(_with_hub(_random(2000, 1500), 0.3))[1]
+    """A node with an edge to a tenth of the others, unless many have so many, as in a clique."""
+    hubs = start(_with_hub(_with_hub(_random(2000, 1500), 0.3), 0.05))[1]
     assert hubs.tolist() == [2000]
-    clique, path = np.triu_indices(300, 1), np.arange(299, 3000)
-    clique_and_path = _symmetric(np.r_[clique[0], path], np.r_[clique[1], path + 1], 3001)
-    # A front of 40 nodes costs less than one entry more in each of 1000 columns
-    small = _with_hub(GRAPHS["cycle"], 0.04)
-    for S in [clique_and_path, small, _grid(40), _tree(2000), csr_array((0, 0))]:
+    clique, path = np.triu_indices(300, 1), np.arange(299, 2000)
+    clique_and_path = _symmetric(np.r_[clique[0], path], np.r_[clique[1], path + 1], 2001)
+    for S in [clique_and_path, _with_hub(_grid(40), 0.09), _tree(2000), csr_array((0, 0))]:
         assert start(S)[1].size == 0
+
+
+def test_hubs_that_each_have_a_place():
+    """They cost little there, and would cost much if each had an entry in every column."""
+    n, num = 20_000, 50
+    i = np.arange(n)
+    S = _symmetric(np.r_[i[1:], i], np.r_[i[:-1], n + i * num // n], n + num)
+    order, fill, work = dissect(*start(S), inf)
+    assert fill < 5 * n
+
+
+def test_the_order_of_many_neighbors(monkeypatch):
+    """SciPy takes the square of their number, unless they are sorted by degree."""
+    find, seen = _elimination.reverse_cuthill_mckee, []
+    monkeypatch.setattr(
+        _elimination, "reverse_cuthill_mckee", lambda T, **kw: seen.append(T) or find(T, **kw)
+    )
+    S = _with_hub(_with_hub(_grid(150), 0.09), 0.08)  # the first has 2000 neighbors
+    order, fill, work = by_rows(*start(S))
+    assert np.array_equal(np.sort(order), np.arange(S.shape[0]))
+    monkeypatch.setattr(_elimination, "_MANY", inf)
+    assert fill == pytest.approx(by_rows(*start(S))[1], rel=0.1)  # the order is as good
+    T, _unsorted = seen
+    degree = np.diff(T.indptr)
+    assert degree[-1] > 1000
+    assert (np.diff(degree) >= 0).all()
+    assert (np.diff(T.indices[T.indptr[-2] :]) > 0).all()
 
 
 @pytest.mark.parametrize("name", GRAPHS)
