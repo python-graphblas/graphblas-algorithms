@@ -84,7 +84,7 @@ A result with a number for each node is a Vector, in which a 0 may be left out. 
 array with all of them, like igraph's list, and `G.vector_to_dict` puts the names to it. In `ga.distances`, no entry
 means that there is no way.
 
-A graph never changes: `G.without_nodes(S)` returns a new one.
+No call in the table changes `G`. Where igraph's `delete_vertices` changes `g`, `G.without_nodes(S)` returns a new graph.
 
 ## What else differs
 
