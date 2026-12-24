@@ -52,7 +52,8 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 
 Later calls on the same graph are often a little faster, as it
 [remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
-undirected graphs, take about as long as before.
+undirected graphs, take about as long as before for all nodes. For a few nodes only the edges around them are read:
+`nx.triangles(G, nodes)` for 100 nodes of a graph with 500,000 edges takes 1 millisecond instead of 140.
 
 ## What can break your code
 
