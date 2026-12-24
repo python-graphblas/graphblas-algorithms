@@ -1,4 +1,4 @@
-"""Largest matchings, smallest vertex covers, and assignments at the least cost."""
+"""Largest matchings, smallest covers, and assignments at the least cost."""
 
 import numpy as np
 from graphblas import Vector
@@ -11,7 +11,12 @@ from ..exceptions import NotBipartite
 from ..flow import _check_edge_count, _numbers_by_place
 from .basic import _two_coloring
 
-__all__ = ["maximum_matching", "minimum_vertex_cover", "minimum_weight_full_matching"]
+__all__ = [
+    "maximum_matching",
+    "minimum_edge_cover",
+    "minimum_vertex_cover",
+    "minimum_weight_full_matching",
+]
 
 
 def maximum_matching(G, nodes=None):
@@ -49,6 +54,41 @@ def maximum_matching(G, nodes=None):
     G = as_graph(G)
     top, bottom, _, is_top = edges_across(G, nodes)
     return _as_vector(_largest_matching(top, bottom, is_top), "maximum_matching")
+
+
+def minimum_edge_cover(G):
+    """The fewest edges of a bipartite graph such that every node is an end of one of them.
+
+    The result is a Vector with the row number of a neighbor at each node: the edges are those
+    from the nodes to these. There are as many as nodes less the pairs of a `maximum_matching`, and
+    other covers may be as small. Weights and directions do not matter. ValueError is raised if a
+    node has no edge, and NotBipartite if the graph does not have two sides.
+
+    Examples
+    --------
+    Everybody is to meet somebody from the other team whom they know. In how few meetings?
+
+    >>> import graphblas_algorithms as ga
+    >>> red, blue = ["ann", "ann", "ann", "bob", "cat"], ["dan", "eve", "fay", "fay", "fay"]
+    >>> G = ga.Graph.from_edges(red, blue)
+    >>> meets = G.vector_to_dict(ga.bipartite.minimum_edge_cover(G), values_are_keys=True)
+    >>> sorted({tuple(sorted(pair)) for pair in meets.items()})
+    [('ann', 'dan'), ('ann', 'eve'), ('bob', 'fay'), ('cat', 'fay')]
+    """
+    G = as_graph(G)
+    top, bottom, _, is_top = edges_across(G)
+    mate = _largest_matching(top, bottom, is_top)
+    # A node without a partner gets any edge. That leads to one with a partner, or the two would be
+    # one more pair.
+    end = np.full(len(G), -1)
+    end[top], end[bottom] = bottom, top
+    end = np.where(mate >= 0, mate, end)
+    if (end < 0).any():
+        (node,) = G.list_to_keys([end.argmin()])
+        raise ValueError(
+            f"{node!r} has no edge, so no edges cover all nodes. `isolates` finds what to leave out"
+        )
+    return _as_vector(end, "minimum_edge_cover")
 
 
 def minimum_vertex_cover(G, nodes=None):

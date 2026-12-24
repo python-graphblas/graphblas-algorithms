@@ -488,3 +488,43 @@ def test_a_long_path_can_be_matched():
     matching = bipartite.maximum_matching(G)
     assert [matching[u] for u in names[::2]] == names[1::2]
     assert len(bipartite.to_vertex_cover(G, matching)) == n // 2
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_min_edge_cover(seed):
+    G, _ = _two_sides(seed)
+    G.remove_nodes_from(list(nx.isolates(G)))
+    H = native(G, weight=None)
+    ends = H.vector_to_dict(ga.bipartite.minimum_edge_cover(H), values_are_keys=True)
+    assert ends.keys() == set(G)  # which NetworkX refuses if the graph is in pieces
+    assert all(G.has_edge(u, v) for u, v in ends.items())
+    n_pairs = ga.bipartite.maximum_matching(H).nvals / 2
+    assert len({frozenset(pair) for pair in ends.items()}) == len(G) - n_pairs
+    try:
+        expected = bipartite.min_edge_cover(G, backend="networkx")
+    except nx.AmbiguousSolution:
+        with pytest.raises(nx.AmbiguousSolution):
+            bipartite.min_edge_cover(H)
+        return
+    for algorithm in [None, bipartite.maximum_matching, bipartite.eppstein_matching]:
+        cover = bipartite.min_edge_cover(H, algorithm)
+        assert len(cover) == len(expected)
+        assert all(G.has_edge(u, v) and (v, u) in cover for u, v in cover)
+        assert {u for u, _ in cover} == set(G)
+
+
+def test_min_edge_cover_refuses_what_networkx_does():
+    for G, error, message in [
+        (nx.Graph({0: [1], 2: []}), nx.NetworkXException, "no edge cover exists"),
+        (nx.Graph([(0, 1), (2, 3)]), nx.AmbiguousSolution, "Disconnected"),
+        (nx.cycle_graph(3), nx.NetworkXError, "not bipartite"),
+        (nx.Graph([(0, 0)]), nx.NetworkXError, "not bipartite"),
+        (nx.DiGraph([(0, 1)]), nx.NetworkXNotImplemented, "directed"),
+    ]:
+        for H, kwargs in [(G, {"backend": "networkx"}), (native(G), {})]:
+            with pytest.raises(error, match=message):
+                bipartite.min_edge_cover(H, **kwargs)
+    with pytest.raises(NotImplementedError):
+        bipartite.min_edge_cover(native(nx.path_graph(2)), nx.max_weight_matching)
+    with pytest.raises(ValueError, match="'c' has no edge"):
+        ga.bipartite.minimum_edge_cover(ga.Graph.from_edges(["a"], ["b"], nodes=["a", "b", "c"]))
