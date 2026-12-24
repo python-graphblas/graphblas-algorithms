@@ -11,7 +11,7 @@ from graphblas import Matrix, Vector
 from graphblas_algorithms import DiGraph, Graph
 
 from . import test_every_function as every
-from .test_every_function import FUNCTIONS, outcome
+from .test_every_function import FUNCTIONS, PARTITION, SPECIAL, outcome, parameters, plain
 
 SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (3, 4), (4, 5)]
 DAG = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (4, 5), (0, 3)]
@@ -83,3 +83,38 @@ def test_a_count_past_8_bits(name):
     for cls in [Graph, DiGraph]:
         got = answer(name, cls, WHEEL, weights)
         assert got == answer(name, cls, WHEEL, weights.astype(int))
+
+
+# The labels of `classify_nodes` are the columns of its result
+TAKE_GROUPS = [
+    (name, p.name)
+    for name in FUNCTIONS
+    for p in parameters(name)[1]
+    if name != "classify_nodes"
+    and (p.name in {"groups", "labels"} or SPECIAL.get(name, {}).get(p.name) is PARTITION["S"])
+]
+
+
+def less(x, start):
+    """`x` with `start` taken off the numbers that are as large, which are names of groups."""
+    if isinstance(x, list | tuple):
+        return [less(part, start) for part in x]
+    return x - start if isinstance(x, int) and x >= start else x
+
+
+@pytest.mark.parametrize("weights", [None, [1.5, 2.5], np.array([1, 2], np.uint64)], ids=type)
+@pytest.mark.parametrize("start", [np.int64(2**53), np.uint64(2**63)], ids=type)
+@pytest.mark.parametrize(("name", "parameter"), TAKE_GROUPS)
+def test_groups_named_by_large_integers(name, parameter, start, weights):
+    """As floats, the first two are one number, and so would be one group."""
+    small = np.array([0, 1, 0, 1, 2, 2], start.dtype)
+    rows, cols = np.transpose(SQUARE)
+    values = None if weights is None else np.resize(weights, len(rows))
+    undirected_only = name in {"minimum_spanning_forest_per_group", "overlapping_modularity"}
+    for cls in [Graph] if undirected_only else [Graph, DiGraph]:
+        G = cls.from_coo(rows, cols, values)
+        got, expected = (
+            plain(FUNCTIONS[name](G, **{parameter: Vector.from_dense(groups)}))
+            for groups in [small + start, small]
+        )
+        assert less(got, int(start)) == less(expected, int(start))
