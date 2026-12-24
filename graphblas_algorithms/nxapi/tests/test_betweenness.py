@@ -46,6 +46,10 @@ GRAPHS = {
     "directed self-loops": lambda: nx.DiGraph([(0, 0), (0, 1), (1, 2), (2, 2), (2, 0)]),
     "directed disconnected": lambda: nx.DiGraph([(0, 1), (2, 3), (3, 4)]),
     "asymmetric": lambda: nx.DiGraph([("a", "b"), ("a", "c"), ("b", "c"), ("c", "d"), ("d", "a")]),
+    "directed, deep": lambda: nx.DiGraph(
+        (u, v) if i % 2 else (v, u)
+        for i, (u, v) in enumerate(sorted(nx.les_miserables_graph().edges))
+    ),
 }
 
 
