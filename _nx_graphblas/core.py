@@ -371,6 +371,7 @@ _ADDITIONAL_DOCS = {
     "steiner_tree": _join(
         _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
     ),
+    "stoer_wagner": _join(_ONE_CUT, "``heap`` makes no difference."),
     "strongly_connected_components": _ORDER,
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,

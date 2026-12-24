@@ -427,6 +427,7 @@ CALLS = {
     "single_target_shortest_path": ("undirected", (0,)),
     "single_target_shortest_path_length": ("undirected", (0,)),
     "spectral_bisection": ("cycle", ()),
+    "stoer_wagner": ("cycle", ()),
     "spectral_ordering": ("undirected", ()),
     "square_clustering": ("undirected", ()),
     "steiner_tree": ("cycle", ([0, 2],)),

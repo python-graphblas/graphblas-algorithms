@@ -23,6 +23,7 @@ second each can carry, its capacity. Water runs one way in a `ga.DiGraph`, and e
 | Which edges hold it back, or cut the two apart at least cost   | `ga.minimum_cut(pipes, "spring", "town")`                                      |
 | How many edges or nodes must fail before two nodes are cut off | `ga.edge_connectivity(G, "ann", "dan")`, `ga.node_connectivity`                |
 | How many must fail before any node is cut off from another     | `ga.edge_connectivity(G)`, `ga.node_connectivity(G)`                           |
+| Where a network falls in two at least cost                     | `ga.global_minimum_cut(G)`, for a `ga.Graph`                                   |
 | Which single edges (bridges) or nodes cut others off if lost   | `G.matrix_to_dicts(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
 | How much crosses a border that you know                        | `ga.cut_size(pipes, inside, weighted=True)`                                    |
 
