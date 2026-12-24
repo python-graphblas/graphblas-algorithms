@@ -5,7 +5,7 @@ description: "The functions of the Python library graphblas_algorithms by topic:
 
 # API reference
 
-The functions of the library, `import graphblas_algorithms as ga`, some 280 of them. If you call algorithms
+The functions of the library, `import graphblas_algorithms as ga`, almost 300 of them. If you call algorithms
 through NetworkX, you want
 [NetworkX's reference](https://networkx.org/documentation/stable/reference/index.html) instead, and the notes
 under [Algorithms](../algorithms.md).
