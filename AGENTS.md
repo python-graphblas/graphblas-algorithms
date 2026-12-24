@@ -233,11 +233,18 @@ own matrix. Use `.dup()`.
   long; the properties are sparse. For a dense matrix of your own there are `new_sparse` and `as_sparse`
   in `algorithms/_helpers.py`. Use `G._A` where no value is read, as in `any_pair` with a mask, for one
   product and for sums of rows: the sparse copy takes longer to make than these.
+- `to_coo` gives the entries row by row only if the matrix is stored that way. A caller's may be stored by
+  column, as one of a SciPy `csc_array` is, and `gb.ss.config["format"]` can make every new one so. Where
+  their order matters, write `rowwise(A).to_coo()`, with `rowwise` from `algorithms/_helpers.py`. `to_csr`
+  needs no such care.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`. `test_every_integer.py` compares
   every function's answer for large and for 8-bit weights with that for floats.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,
   or on a matrix with one row per source, split with `normalize_chunksize` from `algorithms/_chunks.py`.
+- `Vector.from_coo` can put values at the wrong ids if there are many, in two or more sorted pieces. For
+  ids that may not ascend, such as those of a list of nodes, use `vector_from_ids` from
+  `classes/_labels.py`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
   masked `x(mask) << x - delta` costs the size of `x` every time. Where `x` has no entry, the
   accumulator stores `delta` as it is.

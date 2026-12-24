@@ -11,8 +11,14 @@ from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
-from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
+from graphblas_algorithms.classes._properties import (  # noqa: F401
+    as_sparse,
+    check_real,
+    new_sparse,
+    rowwise,
+)
 from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
+from graphblas_algorithms.classes.graph import _way_in
 
 _ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
@@ -28,7 +34,8 @@ def as_graph(G, *, weighted=True):
     if output_type(G) is Matrix:
         G = DiGraph(G)
     elif not isinstance(G, Graph):
-        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
+        way = _way_in(Graph if hasattr(G, "is_directed") else DiGraph, G)
+        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; {way}")
     return G if weighted else drop_unrequested_values(G, None)
 
 
@@ -266,22 +273,23 @@ def _rows(G, nodes):
     return G._key_to_id[nodes]
 
 
-def as_set(G, S, name="S"):
+def as_set(G, S, name="S", *, many=False):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
-    other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
+    other value, a distance of 0 for one, is for a node in it. With `many`, `S` may also be a Matrix
+    with a row for each set, for a function that has an answer for each and not one for them all.
     """
     if S is None:
         return S
-    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+    if output_type(S) not in ({Vector, Matrix, TransposedMatrix} if many else {Vector}):
         raise TypeError(
             f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
         )
     check_size(G, S, name)
-    if S.dtype != dtypes.BOOL:
-        return S
-    return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+    if S.dtype == dtypes.BOOL:
+        return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+    return S.new() if output_type(S) is TransposedMatrix else S
 
 
 def as_memberships(G, S):

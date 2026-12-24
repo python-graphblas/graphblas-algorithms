@@ -1,7 +1,7 @@
 import numpy as np
-from graphblas import Vector
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._labels import vector_from_ids
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .mixing import (  # noqa: F401 (NetworkX's module has the last two too)
@@ -35,7 +35,7 @@ def numeric_assortativity_coefficient(G, attribute, nodes=None):
     values = np.array([column[node] for node in counted])
     if values.dtype.kind not in "biuf":
         raise TypeError(f"The values of {attribute!r} must be bools, floats or 64-bit integers")
-    values = Vector.from_coo(G.list_to_ids(counted), values, size=len(G))
+    values = vector_from_ids(G.list_to_ids(counted), values, size=len(G))
     return algorithms.numeric_assortativity_coefficient(G, values, nodes)
 
 

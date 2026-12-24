@@ -20,6 +20,8 @@ import functools
 
 import graphblas as gb
 from graphblas import Matrix, binary, monoid, op, select
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
 
 ALIASES = {
     "degrees+": "count_rowwise+",
@@ -104,6 +106,20 @@ def new_sparse(expr, dtype=None, *, name=None):
         C.ss.config["sparsity_control"] = _SPARSE
     C << expr
     return C
+
+
+def rowwise(A):
+    """`A`, or a copy of it stored by row, so that `to_coo` gives one row after the other.
+
+    From a Matrix stored by column, or from `A.T`, it gives one column after the other. A SciPy
+    `csc_array` makes such a Matrix, and with `gb.ss.config["format"] = "by_col"` every new one is.
+    """
+    if output_type(A) is TransposedMatrix:
+        A = A.new()
+    if gb.backend == "suitesparse" and A.ss.orientation != "rowwise":
+        A = A.dup(name=A.name)
+        A.ss.config["format"] = "by_row"
+    return A
 
 
 def _iso_value(G):

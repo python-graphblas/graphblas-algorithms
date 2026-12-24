@@ -1,11 +1,12 @@
 from functools import partial
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
 from graphblas import Matrix, Vector
 
-from graphblas_algorithms import Graph
+from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.algorithms import link_prediction
 
 KERNELS = [
@@ -51,6 +52,31 @@ def test_one_node_against_many_is_the_same_as_pairs(name):
         pairs = kernel(G, np.full(len(v), u), v)
         np.testing.assert_allclose(row, pairs, rtol=1e-12)
         assert row.dtype == pairs.dtype
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("density", [0.02, 0.1, 0.5, 1])
+@pytest.mark.parametrize("n_pairs", [10, 1000])
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+def test_many_pairs_of_a_dense_graph(cls, density, n_pairs, stored, monkeypatch):
+    monkeypatch.setitem(gb.ss.config, "format", stored)
+    rng = np.random.default_rng(5)
+    n = 60
+    dense = rng.random((n, n)) < density  # with self-loops
+    if cls is Graph:
+        dense |= dense.T
+    G = cls(Matrix.from_dense(np.where(dense, 2.5, 0), missing_value=0))
+    u, v = rng.integers(0, n, (2, n_pairs))
+    either = (dense[u] | dense[v]).sum(axis=1)
+    apart = dense & ~np.eye(n, dtype=bool)
+    both = (apart[u] & apart[v]).sum(axis=1)
+    scores = link_prediction.jaccard_coefficient(G, u, v)
+    np.testing.assert_allclose(scores, both / np.maximum(either, 1), rtol=1e-15)
+    for groups in [np.zeros(n, int), np.arange(n) % 2]:  # if dense, the first gives a bitmap
+        within = link_prediction.edges_within(G, Vector.from_dense(groups))
+        near = apart & (groups[:, None] == groups)
+        scores = link_prediction.cn_soundarajan_hopcroft(G, u, v, within)
+        np.testing.assert_array_equal(scores, both + (near[u] & near[v]).sum(axis=1))
 
 
 def test_repeated_and_reversed_pairs_are_scored_once_and_placed_back():

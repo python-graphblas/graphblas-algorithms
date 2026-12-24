@@ -1,7 +1,7 @@
 import numpy as np
 from graphblas import select
 
-from .._helpers import as_undirected_graph
+from .._helpers import as_undirected_graph, rowwise
 from ..shortest_paths._lengths import add_weights, without_nan
 from ..shortest_paths.nearest import _roots, nearest_and_parents
 from .mst import _forest, _symmetric
@@ -60,13 +60,11 @@ def steiner_tree(G, terminals, *, weighted=True):
     distance = distance.to_dense(fill_value=np.inf, dtype=float)
     # Each node is in the area of a terminal, the nearest. An edge between two areas is part of a
     # way between their terminals, and the best of these ways make a spanning tree of the areas.
-    rows, cols, weights = select.triu(H._A).new().to_coo()
+    rows, cols, weights = rowwise(select.triu(H._A).new()).to_coo()
     between = np.flatnonzero(root[rows] != root[cols])
     rows, cols = rows[between].astype(np.int64), cols[between].astype(np.int64)
     length = add_weights(add_weights(distance[rows], weights[between]), distance[cols])
-    order = np.argsort(length, kind="stable")
-    rows, cols = rows[order], cols[order]
-    chosen = _forest(root[rows], root[cols], np.arange(len(rows)), n)
+    chosen = _forest(root[rows], root[cols], length, n)
     rows, cols = rows[chosen], cols[chosen]
     # Go up from both ends to the terminals. Each step doubles how far up a node looks.
     on_the_way = np.zeros(n + 1, bool)

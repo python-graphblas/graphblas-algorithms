@@ -7,7 +7,7 @@ from itertools import count
 
 import numpy as np
 from graphblas import Vector, dtypes, select
-from graphblas.core.utils import output_type
+from graphblas.core.utils import output_type, values_to_numpy_buffer
 
 
 class NodeKeyError(KeyError):
@@ -230,6 +230,29 @@ def ids_of(key_to_id, nodes):
         if ids is not None and len(ids) == len(nodes):
             return ids
     return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
+
+
+def vector_from_ids(ids, values=True, dtype=None, *, size, name=None):
+    """`Vector.from_coo`, for ids that may not ascend.
+
+    SuiteSparse:GraphBLAS sorts them only if it finds an id that is too small or a repeat, and each
+    thread looks at a slice of the ids. For the id before its slice, it looks where another thread
+    may not have written yet. So it can miss what is wrong only at the start of a slice, and then
+    values are at the wrong ids. Two sorted lists of the same length, one after the other, are such
+    ids. What is wrong inside of a slice it always finds, so this puts the first two out of order.
+
+    This can be `Vector.from_coo` again when the oldest python-graphblas we allow has the repair.
+    """
+    ids = np.asarray(ids, np.uint64)
+    if not (ids[1:] > ids[:-1]).all() and ids[0] <= ids[1]:
+        if np.ndim(values) == 0:  # an id may be there twice
+            ids = np.concatenate([[ids.max(), ids.min()], ids])
+        else:
+            # As `from_coo` makes an array of them; their type can depend on how that is done
+            values, dtype = values_to_numpy_buffer(values, dtype, copy=True, subarray_after=1)
+            ids = ids.copy()
+            ids[:2], values[:2] = ids[1::-1], values[1::-1]
+    return Vector.from_coo(ids, values, dtype, size=size, name=name)
 
 
 def check_many(key_to_id, nodes):

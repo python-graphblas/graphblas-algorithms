@@ -16,10 +16,20 @@ __all__ = [
 ]
 
 
-def _eigenvalues(solve, A):
-    if A.nrows == 0:  # SciPy 1.13 fails on it
-        return np.empty(0, float if solve is sp.linalg.eigvalsh else complex)
-    return solve(A.to_dense(0, float_type(A)))  # SciPy solves for FP32 or INT8 in FP32
+def _dense(A):
+    return A.to_dense(0, float_type(A))  # SciPy solves for FP32 or INT8 in FP32
+
+
+def _eigenvalues(A):
+    """Of an array that is taken to be symmetric, or Hermitian: only its lower triangle is read."""
+    return sp.linalg.eigvalsh(A) if len(A) else np.empty(0)  # SciPy 1.13 fails without rows
+
+
+def _eigenvalues_of_any(A):
+    """As complex numbers. For a symmetric array it takes a fraction of the time."""
+    if len(A) == 0 or sp.linalg.ishermitian(A):  # to the last bit
+        return _eigenvalues(A).astype(complex)
+    return sp.linalg.eigvals(A)
 
 
 def adjacency_spectrum(G, *, weighted=True):
@@ -28,7 +38,7 @@ def adjacency_spectrum(G, *, weighted=True):
     The matrix is made dense and the solver takes cubic time, so this is for small graphs, of a few
     thousand nodes at most.
     """
-    return _eigenvalues(sp.linalg.eigvals, adjacency_matrix(G, weighted=weighted))
+    return _eigenvalues_of_any(_dense(adjacency_matrix(G, weighted=weighted)))
 
 
 def laplacian_spectrum(G, *, weighted=True):
@@ -39,7 +49,7 @@ def laplacian_spectrum(G, *, weighted=True):
     for small graphs.
     """
     A = adjacency_matrix(G, weighted=weighted)
-    return _eigenvalues(sp.linalg.eigvalsh, _laplacian(row_sums(A), A, "laplacian"))
+    return _eigenvalues(_dense(_laplacian(row_sums(A), A, "laplacian")))
 
 
 @no_negative_weights
@@ -49,9 +59,7 @@ def normalized_laplacian_spectrum(G, *, weighted=True):
     Only the lower triangle is read, as in `laplacian_spectrum`. Like `adjacency_spectrum`, it is
     for small graphs.
     """
-    return _eigenvalues(
-        sp.linalg.eigvalsh, normalized_laplacian_matrix.unchecked(G, weighted=weighted)
-    )
+    return _eigenvalues(_dense(normalized_laplacian_matrix.unchecked(G, weighted=weighted)))
 
 
 @no_negative_weights
@@ -61,7 +69,7 @@ def modularity_spectrum(G, *, weighted=True):
     SciPy raises ValueError where the matrix is not finite. Like `adjacency_spectrum`, it is for
     small graphs.
     """
-    return _eigenvalues(sp.linalg.eigvals, modularity_matrix.unchecked(G, weighted=weighted))
+    return _eigenvalues_of_any(_dense(modularity_matrix.unchecked(G, weighted=weighted)))
 
 
 @no_negative_weights
@@ -70,6 +78,4 @@ def bethe_hessian_spectrum(G, *, r=None, weighted=True):
 
     Like `adjacency_spectrum`, it is for small graphs.
     """
-    return _eigenvalues(
-        sp.linalg.eigvalsh, bethe_hessian_matrix.unchecked(G, r=r, weighted=weighted)
-    )
+    return _eigenvalues(_dense(bethe_hessian_matrix.unchecked(G, r=r, weighted=weighted)))

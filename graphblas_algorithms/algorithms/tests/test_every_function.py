@@ -8,11 +8,13 @@ import contextlib
 import inspect
 import re
 
+import graphblas as gb
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector
+from graphblas import Matrix, Vector, binary
 
 from graphblas_algorithms import DiGraph, Graph, algorithms, generators, linalg
+from graphblas_algorithms.algorithms._helpers import rowwise
 from graphblas_algorithms.algorithms.exceptions import GraphBlasAlgorithmException
 from graphblas_algorithms.tests._approx import Unordered
 
@@ -40,7 +42,7 @@ ARGUMENTS = {
     "node2": 3,
     "nodes": [0, 1],
     "pairs": [(0, 3)],
-    "seeds": [0],
+    "seeds": [0, 4],
     "size": 3,
     "source": 0,
     "sources": [0],
@@ -118,6 +120,7 @@ def plain(x):
         return type(x).__name__, list(x), plain(x.matrix.dup(name="matrix"))
     if isinstance(x, Vector | Matrix):
         assert not re.match("[A-Za-z](_|$)", x.name), x.name
+        x = rowwise(x) if isinstance(x, Matrix) else x
         return x.shape, [plain(part) for part in x.to_coo()]
     if isinstance(x, dict):
         return {key: plain(value) for key, value in x.items()}
@@ -298,6 +301,31 @@ def test_a_matrix_is_a_directed_graph(name, edges):
     expected = outcome(name, DiGraph(A))
     assert outcome(name, A) == expected
     assert outcome(name, A.T.new().T) == expected
+
+
+# Without many equal weights, the order of the entries would seldom matter
+MANY = ([4, 0, 2, 5, 1, 3, 0, 2, 4, 1], [5, 3, 1, 2, 4, 0, 5, 4, 0, 0])
+
+
+@pytest.mark.parametrize(
+    "weights", [np.arange(10) % 3 + 1.0, np.ones(10, bool)], ids=["weights", "none"]
+)
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_a_matrix_stored_by_column(name, cls, weights, monkeypatch):
+    """As one of a SciPy `csc_array` is, and with an option of SuiteSparse every new one."""
+    if name == "fast_random_projection":
+        pytest.skip("adds random numbers in FP32, and what is left near 0 depends on their order")
+    rows, cols = MANY
+    A = Matrix.from_coo(rows, cols, weights, nrows=N, ncols=N)
+    if cls is Graph:
+        A = binary.max(A | A.T).new()
+    expected = outcome(name, cls(A))
+    C = A.dup()
+    C.ss.config["format"] = "by_col"
+    assert outcome(name, cls(C)) == expected
+    monkeypatch.setitem(gb.ss.config, "format", "by_col")
+    assert outcome(name, cls(A)) == expected
 
 
 SYMMETRIC = (

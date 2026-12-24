@@ -4,7 +4,7 @@ from typing import NamedTuple
 import numpy as np
 from graphblas import Matrix, Vector, monoid, select
 
-from .._helpers import as_undirected_graph, check_not_negative
+from .._helpers import as_undirected_graph, check_not_negative, rowwise
 from ..link_analysis._push import push, seed_columns
 
 __all__ = ["local_cluster"]
@@ -99,7 +99,7 @@ def local_cluster(G, seeds, size, *, weighted=True):
         raise ValueError("The weights and their sum must be finite")
 
     # A rank to start with, in edges, so that every seed gets past its own neighbors
-    row, seed, _ = P.to_coo(values=False)
+    row, seed, _ = rowwise(P).to_coo(values=False)
     row = row.astype(np.int64)  # older versions of NumPy need it for `bincount`
     own = np.bincount(row, volumes[seed], minlength=k) / per_node
     start = _REACH * (1 - _ALPHA) * (A.nvals / max(np.count_nonzero(links), 1) + 1) * (size + own)
@@ -113,7 +113,7 @@ def local_cluster(G, seeds, size, *, weighted=True):
         rows = slice(first, first + step)
         ranks = push(G, P[rows, :].new(), 1.0, _ALPHA, Vector.from_dense(start[rows]))
         # An edge of weight 0 leads to a rank of 0
-        row, ids, rank = select.valuegt(ranks, 0).new().to_coo()
+        row, ids, rank = rowwise(select.valuegt(ranks, 0).new()).to_coo()
         ends = np.searchsorted(row, np.arange(ranks.nrows + 1))
         for i in range(ranks.nrows):
             found = slice(ends[i], ends[i + 1])

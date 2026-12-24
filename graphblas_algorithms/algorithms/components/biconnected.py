@@ -8,9 +8,11 @@ leaves it. Every step is a pass over arrays, and the passes grow with the logari
 from collections import namedtuple
 
 import numpy as np
-from graphblas import Matrix, Vector
+from graphblas import Matrix
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import connected_components
+
+from graphblas_algorithms.classes._labels import vector_from_ids
 
 from .._helpers import as_undirected_graph
 from ._labels import spanning_walk
@@ -122,7 +124,7 @@ def articulation_points(G):
     first = f.parent[up] == 0
     block[up[first]] = block[below[first]]
     cut = up[block[below] != block[up]]
-    return Vector.from_coo(f.ids[cut], True, size=len(G), name="articulation_points")
+    return vector_from_ids(f.ids[cut], size=len(G), name="articulation_points")
 
 
 def biconnected_components(G):
