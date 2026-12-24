@@ -187,7 +187,7 @@ Vectors are indexed by row number. These translate:
 
 `vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
 nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`. `vector_to_set` names each node with a
-value, even False or 0.
+value, even 0. In a Vector of bools, False means that the node is not in the set, as wherever a function takes one.
 
 A name that is not in the graph raises `KeyError`, but `dict_to_vector` leaves it out.
 

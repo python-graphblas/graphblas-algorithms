@@ -66,6 +66,15 @@ bob    0.141
 dtype: float64
 ```
 
+To pick nodes by a condition, compare the vector with a number. The result is a set of nodes, which other functions take,
+such as `G.subgraph`:
+
+```pycon
+>>> near = ga.closeness_centrality(G) > 0.5
+>>> sorted(G.vector_to_set(near))
+['ann', 'dan']
+```
+
 `ga.voterank` gives a list of names, best first. `ga.articulation_points` gives a set:
 `G.vector_to_set(ga.articulation_points(G))`. To see how much one of them cuts off, or several at once,
 [leave them out](change.md#in-a-loop) and look at the parts. For a large graph, take the

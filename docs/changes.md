@@ -119,7 +119,7 @@ These are gone or have another name:
 | `mask=` in `G.vector_to_dict` and `G.vector_to_nodemap`                                                            | `nodes=` in `G.vector_to_dict`, a list of the nodes                      |
 | `G.matrix_to_nodenodemap`, `G.matrix_to_vectornodemap`                                                             | `G.matrix_to_dicts`                                                      |
 | `use_row_index=` and `use_column_index=` in `G.matrix_to_dicts`                                                    | Gone. For row numbers, use `A.to_dicts()`                                |
-| `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
+| `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`, without the nodes whose value is False                |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 | `graphblas_algorithms.utils`, and helpers in `graphblas_algorithms.nxapi`: `to_graph`, `not_implemented_for`       | Gone. Use `Graph.from_networkx`, `networkx.utils.not_implemented_for`    |
 
