@@ -314,9 +314,10 @@ class Graph:
     def to_edges(self):
         """The edges in three arrays, `source, target, values`, as `from_edges` takes them.
 
-        The first two hold labels. An undirected edge is there once. `values` is None for a graph
-        without weights. The arrays leave out the nodes without edges, so to make the same graph
-        again, use `from_edges(*G.to_edges(), nodes=list(G))`.
+        The first two hold labels. An undirected edge is there once, as `source` the node that comes
+        first in `list(G)`. `values` is None for a graph without weights. The arrays leave out the
+        nodes without edges, so to make the same graph again, use
+        `from_edges(*G.to_edges(), nodes=list(G))`.
 
         For row numbers in place of labels, use `G.matrix.to_coo()`.
         """

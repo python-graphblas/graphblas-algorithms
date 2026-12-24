@@ -27,7 +27,7 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
   lengths, and `"plus"` adds them up, as for amounts. Without it, such an edge is an error, unless its values
   are the same. Everything in `gb.binary` works, by name or as `gb.binary.min`.
 - With a `dup_op` and no `values`, each edge that you give counts 1, and the graph has weights: `"plus"` counts how often
-  an edge is given. With bools it counts how often it is given as True.
+  an edge is given. With bools it counts how often it is given as True, which can be 0.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
@@ -121,9 +121,9 @@ NetworkX graph.
 OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 ```
 
-`G.to_edges()` has each edge of a `ga.Graph` once, and leaves out the nodes without edges. So
-`ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same graph again. If the graph has no weights,
-`values` is `None`.
+`G.to_edges()` has each edge of a `ga.Graph` once. `source` is the node that comes first in `list(G)`, whichever way you
+gave the edge. Nodes without edges are left out, so `ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same
+graph again. If the graph has no weights, `values` is `None`.
 
 `G.nodes`, `G.edges`, `G.degree`, `G.neighbors(u)` and others like them need NetworkX installed.
 `list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.

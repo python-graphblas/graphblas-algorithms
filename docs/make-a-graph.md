@@ -201,8 +201,13 @@ Real data makes a wrong graph in a few ways, most of them without an error:
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
   differ, unless you say what to do. `dup_op="min"` keeps the smallest, as for lengths and times, and
   `dup_op="plus"` adds them up, as for amounts. Without values, repeated rows are one edge, and `dup_op="plus"` counts
-  them, such as payments. For ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or
-  the stars are added up.
+  them, such as payments. Paths read sums and counts as lengths, unless you say `weighted=False`. For ratings, keep
+  the last with `df.drop_duplicates(["source", "target"], keep="last")`, or the stars are added up.
+- **True or False**, such as whether a login worked. `dup_op="plus"` counts the True, and a pair that has only False stays,
+  as an edge of weight 0. Keep the rows that you want first, `df[df["worked"]]`.
+- **Times.** Paths do not know when an edge happened, and may go on from a timestamp of Wednesday to one of Tuesday. If
+  that matters, make a graph for each period, such as a day, all with the same `nodes`. Start the search in each,
+  `ga.distance_from(day, reached)`, from all that was reached before.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as
   `<NA>` or `None`, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is
