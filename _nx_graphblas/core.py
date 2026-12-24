@@ -87,8 +87,8 @@ _EIGENVALUES = (
     "The eigenvalues may be in a different order from NetworkX's. ``.real.max()`` is the largest."
 )
 _TOO_MANY_WALKS = (
-    "If the numbers of walks are too large for a float, as nodes have some 700 neighbors or more, "
-    "this raises ``OverflowError``."
+    "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 "
+    "neighbors or more, are not supported."
 )
 _STRONG_NODES = (
     "With the ``walk_type`` ``random`` or ``lazy``, this raises an error if the nodes are not "
@@ -200,7 +200,7 @@ _ADDITIONAL_DOCS = {
     "communicability_betweenness_centrality": _join(
         "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``.",
         "Nodes some 160 edges apart or more are not supported.",
-        _TOO_MANY_WALKS,
+        "If nodes have some 700 neighbors or more, this may raise ``OverflowError``.",
     ),
     "communicability_exp": _TOO_MANY_WALKS,
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
@@ -389,8 +389,8 @@ _ADDITIONAL_DOCS = {
         _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
     ),
     "strongly_connected_components": _ORDER,
-    "subgraph_centrality": _TOO_MANY_WALKS,
-    "subgraph_centrality_exp": _TOO_MANY_WALKS,
+    "subgraph_centrality": f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.",
+    "subgraph_centrality_exp": f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.",
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,
     "to_edgelist": _join(_EDGE_DATA, _ORDER),

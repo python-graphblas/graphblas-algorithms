@@ -52,6 +52,15 @@ def networkx_errors(no_path=None, *, dijkstra=False):
         raise NetworkXError(*e.args) from e
 
 
+@contextmanager
+def left_to_networkx(error):
+    """Where the library raises `error`, let NetworkX give the answer it has for its own graphs."""
+    try:
+        yield
+    except error as e:
+        raise NotImplementedError(*e.args) from e
+
+
 def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):
     """Yield `(node, lengths)` for each node, by `distances` with these options.
 

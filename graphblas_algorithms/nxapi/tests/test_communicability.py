@@ -97,6 +97,22 @@ def test_nodes_that_are_far_apart():
         assert BETWEENNESS(G)[100] == pytest.approx(0.5, rel=0.1)
 
 
+def test_numbers_that_are_too_large_for_a_float():
+    G = nx.complete_graph(720)
+    H = ga.Graph.from_networkx(G)
+    for func in [nx.communicability, nx.subgraph_centrality]:
+        with pytest.raises(NotImplementedError):
+            func(H)
+        with nx.config.backend_priority(algos=["graphblas"]):
+            result = func(G)
+        assert (result if func is nx.subgraph_centrality else result[0])[1] == np.inf
+    assert nx.estrada_index(H) == np.inf
+    result = nx.subgraph_centrality(H, normalized=True)
+    assert result[0] == pytest.approx(1 / 720)
+    with pytest.raises(OverflowError):  # NetworkX has NaN, after a long time
+        BETWEENNESS(H)
+
+
 LAPLACIANS = [nx.directed_laplacian_matrix, nx.directed_combinatorial_laplacian_matrix]
 
 
