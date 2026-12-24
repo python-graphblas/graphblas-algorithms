@@ -5,7 +5,7 @@ import os
 import graphblas as gb
 import numpy as np
 import pytest
-from graphblas import Matrix, binary
+from graphblas import Matrix, Vector, binary
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.classes._labels import vector_from_ids
@@ -70,3 +70,11 @@ def test_smaller_slices():
         for _ in range(20):
             _, values = vector_from_ids(ids, 3 * ids, size=len(ids)).to_coo()
             assert np.array_equal(values, 3 * expected)
+
+
+def test_the_type_does_not_depend_on_the_order():
+    """The oldest python-graphblas we allow makes int64 of a list of int32, but not of an array."""
+    values = [np.int32(5), np.int32(6), np.int32(7)]
+    for ids in [[0, 1, 2], [0, 2, 1], [2, 1, 0]]:
+        v = vector_from_ids(ids, values, size=3)
+        assert v.isequal(Vector.from_coo(ids, values, size=3), check_dtype=True)

@@ -7,7 +7,7 @@ from itertools import count
 
 import numpy as np
 from graphblas import Vector, dtypes, select
-from graphblas.core.utils import output_type
+from graphblas.core.utils import output_type, values_to_numpy_buffer
 
 
 class NodeKeyError(KeyError):
@@ -248,7 +248,9 @@ def vector_from_ids(ids, values=True, dtype=None, *, size, name=None):
         if np.ndim(values) == 0:  # an id may be there twice
             ids = np.concatenate([[ids.max(), ids.min()], ids])
         else:
-            ids, values = ids.copy(), np.array(values)
+            # As `from_coo` makes an array of them; their type can depend on how that is done
+            values, dtype = values_to_numpy_buffer(values, dtype, copy=True, subarray_after=1)
+            ids = ids.copy()
             ids[:2], values[:2] = ids[1::-1], values[1::-1]
     return Vector.from_coo(ids, values, dtype, size=size, name=name)
 
