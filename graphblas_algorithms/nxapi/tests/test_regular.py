@@ -6,6 +6,7 @@ from graphblas_algorithms.tests._graphs import plus_nodes
 UNEVEN = [(0, 1), (0, 2), (0, 3), (1, 0), (1, 2), (1, 3), (2, 0), (3, 1)]
 UNDIRECTED = {
     "one node": lambda: nx.empty_graph(1),
+    "one node with a self-loop": lambda: nx.Graph([(0, 0)]),
     "isolated nodes": lambda: nx.empty_graph(3),
     "an edge and an isolated node": lambda: plus_nodes(nx.Graph([(0, 1)]), 2),
     "triangle": lambda: nx.Graph([(0, 1), (1, 2), (2, 0)]),
@@ -17,6 +18,7 @@ UNDIRECTED = {
 }
 DIRECTED = {
     "one node, directed": lambda: nx.empty_graph(1, nx.DiGraph),
+    "one node with a self-loop, directed": lambda: nx.DiGraph([(0, 0)]),
     "isolated nodes, directed": lambda: nx.empty_graph(2, nx.DiGraph),
     "directed cycle": lambda: nx.DiGraph([(0, 1), (1, 2), (2, 0)]),
     "directed path": lambda: nx.DiGraph([(0, 1), (1, 2)]),
