@@ -1,8 +1,9 @@
-from functools import reduce
 from itertools import accumulate, chain, repeat
 
 import numpy as np
-from graphblas import Matrix, binary, dtypes
+from graphblas import Matrix, binary
+
+from graphblas_algorithms.classes._values import joint_dtype
 
 from .._helpers import as_graph
 from .binary import (
@@ -35,13 +36,13 @@ def _merged(graphs, places, key_to_id, *, name):
     weight = _shared_weight(graphs, name)
     matrices = [_weighed(G, graphs, weight) for G in graphs]
     # A matrix with no entries has no say: it is often FP64, and would make floats of ints
-    seen = [A.dtype for A in matrices if A.nvals] or [matrices[0].dtype]
-    if len({t.np_type.base.kind in "biufc" for t in seen}) > 1:
+    seen = [A for A in matrices if A.nvals] or matrices[:1]
+    if len({A.dtype.np_type.base.kind in "biufc" for A in seen}) > 1:
         # `unify` would turn the number 5 into the string "5"
         raise TypeError(
-            f"{name}: no type holds both {' and '.join(sorted({t.name for t in seen}))}"
+            f"{name}: no type holds both {' and '.join(sorted({A.dtype.name for A in seen}))}"
         )
-    dtype = reduce(dtypes.unify, seen)
+    dtype = joint_dtype(*seen)
     # Of the entries for one edge the last one is kept, as NetworkX keeps the last graph's
     # value. A bare graph's edges go first: NetworkX's update with no data changes nothing.
     order = sorted(range(len(graphs)), key=lambda i: graphs[i]._weight is not None)

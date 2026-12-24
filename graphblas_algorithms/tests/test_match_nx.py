@@ -196,6 +196,7 @@ _ADDED_IN = {
     "butterflies": "3.7",
     "floyd_warshall_tree": "3.7",
     "is_cover": "3.7",
+    "magnetic_laplacian_matrix": "3.7",
     "overlapping_modularity": "3.7",
 }
 
