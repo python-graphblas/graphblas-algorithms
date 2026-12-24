@@ -17,7 +17,8 @@ __all__ = [
 
 def condensation(G, scc=None):
     G = to_directed_graph(G)
-    members = dict(enumerate(algorithms.strongly_connected_components(G) if scc is None else scc))
+    scc = algorithms.strongly_connected_components(G) if scc is None else map(set, scc)
+    members = dict(enumerate(scc))
     mapping = {node: i for i, component in members.items() for node in component}
     number = np.array([mapping[node] for node in G], np.int64)
     rv = DiGraph(_condensed(G, number), weight=None)

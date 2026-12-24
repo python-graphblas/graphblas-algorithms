@@ -207,7 +207,7 @@ def test_nodes_are_labels_or_a_vector_by_row(name, parameter, cls):
     except (GraphBlasAlgorithmException, TypeError) as exc:
         pytest.skip(str(exc))  # the other kind of graph has an answer
     rows = np.array([1, 3])
-    assert answer(np.array([0, 2])) == answer({0, 2}) == expected
+    assert answer(np.array([0, 2])) == answer({0, 2}) == answer(iter([0, 2])) == expected
     assert answer(Vector.from_coo(rows, True, size=N)) == expected
     assert answer(Vector.from_dense(np.isin(np.arange(N), rows))) == expected
     assert answer(Vector.from_coo(rows, 0, size=N)) == expected  # such as distances
@@ -264,7 +264,8 @@ def test_pairs_need_an_order(name, ends):
         assert name not in SPECIAL
         pytest.skip("takes one pair")
     pairs = dict(zip(u, v, strict=True))
-    assert answer(np.array(u), tuple(v)) == answer(pairs.keys(), pairs.values()) == expected
+    assert answer(np.array(u), tuple(v)) == answer(iter(u), iter(v)) == expected
+    assert answer(pairs.keys(), pairs.values()) == expected
     message = f"{ends[0]} and {ends[1]} are read as pairs, in order: give lists"
     for unordered in (set, frozenset, G.list_to_vector):
         for pair in [(unordered(u), v), (u, unordered(v)), (unordered(u), unordered(v))]:

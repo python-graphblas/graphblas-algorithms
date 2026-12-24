@@ -11,6 +11,7 @@ def to_dict_of_lists(G, nodelist=None):
     G = to_graph(G)
     if nodelist is None:
         return {node: list(neighbors) for node, neighbors in G.adjacency()}
+    nodelist = list(nodelist)  # an iterator can be read once
     nodes = set(nodelist)
     return {node: [nbr for nbr in G.neighbors(node) if nbr in nodes] for node in nodelist}
 

@@ -1,6 +1,7 @@
 import random
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
@@ -16,6 +17,13 @@ def test_a_maximal_independent_set_with_the_nodes_asked_for():
             assert G.subgraph(chosen).size() == 0
             assert all(v in chosen or not chosen.isdisjoint(G[v]) for v in G)
         assert "c" in nx.maximal_independent_set(H, ["c"], seed=seed)
+
+
+def test_the_node_0_in_an_array():
+    """`if nodes` is false for it."""
+    G = ga.Graph.from_networkx(nx.path_graph(2))
+    for seed in range(5):
+        assert nx.maximal_independent_set(G, np.array([0]), seed=seed) == {0}
 
 
 def test_errors():

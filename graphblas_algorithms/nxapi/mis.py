@@ -10,7 +10,7 @@ __all__ = ["maximal_independent_set"]
 
 def maximal_independent_set(G, nodes=None, seed=None):
     G = to_undirected_graph(G)
-    nodes = set(nodes or ())
+    nodes = set() if nodes is None else set(nodes)
     if not all(node in G for node in nodes):
         raise NetworkXUnfeasible(f"{nodes} is not a subset of the nodes of G")
     try:
