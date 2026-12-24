@@ -317,7 +317,7 @@ def test_groups_that_hang_by_a_thread(size, weights, normalized, monkeypatch):
 
 
 def test_many_vectors_beside_a_tiny_value(monkeypatch):
-    """To find all values again would take many times what the dense solve did, and much memory."""
+    """Only the tiny ones and some more are found again, and in parts, or it takes much memory."""
     monkeypatch.setattr(_spectral, "_AT_ONCE", 2**16)
     size = 250
     A, small = _cube(size, [1e-8])
@@ -331,11 +331,25 @@ def test_many_vectors_beside_a_tiny_value(monkeypatch):
         assert tracemalloc.get_traced_memory()[1] < 2**25
     finally:
         tracemalloc.stop()
-    assert len(nums) == 1
-    assert nums[0] < 100
+    assert nums == [51]
     assert (np.diff(values) >= 0).all()
     expected = np.r_[small, np.full(size - 1, size), np.full(size - 1, size + 2e-8)]
     assert values == pytest.approx(expected / (size - 1 + 1e-8), rel=1e-10)
+
+
+@pytest.mark.parametrize("k", [1, 119, 359])
+@pytest.mark.parametrize("weight", [1e-10, 1e-12, 1e-16])
+def test_many_tiny_values(weight, k):
+    """From each node of a complete graph hangs a pair of nodes."""
+    size = 120
+    A = np.zeros((3 * size,) * 2)
+    A[:size, :size] = 1 - np.eye(size)
+    here = np.arange(size)
+    A[here, here + size] = A[here + size, here] = weight
+    A[here + size, here + 2 * size] = A[here + 2 * size, here + size] = 1
+    values = ga.spectral_embedding(_graph(A), k, seed=0)[0].to_dense()
+    # Those vectors are constant on each pair, whose degrees add up to 2, and 0 on other nodes
+    assert values[: size - 1] == pytest.approx(weight / 2, rel=1e-7)
 
 
 @pytest.mark.parametrize("normalized", [False, True])
