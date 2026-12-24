@@ -1,7 +1,7 @@
 """The `x` with `x = A @ x + b`, such as what all walks in a graph bring to each node."""
 
 import numpy as np
-from graphblas import Vector, binary, monoid, select, unary
+from graphblas import Vector, agg, binary, select, unary
 from graphblas.io import to_scipy_sparse
 from graphblas.semiring import plus_times
 from scipy.sparse import eye_array
@@ -40,6 +40,7 @@ def multiply(A, x):
     return plus_times(A @ Vector.from_dense(x)).new().to_dense(0, float)
 
 
+@np.errstate(all="ignore")  # the numbers may grow without end, and then the check fails
 def _refined(approximate, A, b):
     """The sum of `approximate(b)` and of the same for what it leaves, until only rounding is left.
 
@@ -47,8 +48,9 @@ def _refined(approximate, A, b):
     """
     if approximate is None:
         return None
-    rows = unary.abs(A).new().reduce_rowwise(monoid.plus).new()
-    largest = 1 + rows.reduce(monoid.max).get(0)
+    sizes = unary.abs(A).new()
+    # What rounding may leave of the terms at a node, of which there may be many
+    unit = np.finfo(float).eps * (50 + A.reduce_rowwise(agg.count).new().to_dense(0))
     x, rest = np.zeros(len(b)), b
     for _ in range(4):
         more = approximate(rest)
@@ -56,7 +58,10 @@ def _refined(approximate, A, b):
             break
         x = x + more
         rest = b - x + multiply(A, x)
-        if np.abs(rest).max() <= 1e-14 * (np.abs(b).max() + largest * np.abs(x).max()):
+        # Each node has its own terms: heavy edges elsewhere must not hide what is wrong here. But
+        # numbers far below the largest may be less exact, as the smallest floats are.
+        terms = np.abs(b) + np.abs(x) + multiply(sizes, np.abs(x))
+        if (np.abs(rest) <= unit * (terms + 1e-10 * terms.max())).all():
             return x
     return None
 
@@ -65,10 +70,13 @@ def _by_products(A):
     """It takes few if the eigenvalues of `A` are below 1, or few of them are not."""
     n = A.nrows
     H = LinearOperator((n, n), matvec=lambda x: x - multiply(A, x), dtype=float)
+    anywhere = np.random.default_rng(0).random(n)
 
     def approximate(b):
-        size = np.abs(b).max()  # SciPy gives up on small numbers
-        x, failed = bicgstab(H, b / size, rtol=1e-10, maxiter=_MOST_STEPS)
+        size = np.abs(b).max() or 1.0  # SciPy gives up on small numbers
+        # It also does if no walk leads back to where `b` is not 0, unless it starts with a guess
+        guess = None if b.all() else anywhere
+        x, failed = bicgstab(H, b / size, x0=guess, rtol=1e-10, maxiter=_MOST_STEPS)
         return None if failed else x * size
 
     return approximate
