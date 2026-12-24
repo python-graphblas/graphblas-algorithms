@@ -81,7 +81,7 @@ def test_no_search_from_a_source_that_counts_0(monkeypatch):
     searched = []
     forward = betweenness._forward
     monkeypatch.setattr(
-        betweenness, "_forward", lambda A, ids: searched.extend(ids) or forward(A, ids)
+        betweenness, "_forward", lambda A, ids, *_: searched.extend(ids) or forward(A, ids, *_)
     )
     G = ga.Graph.from_networkx(nx.path_graph(5))
     ga.betweenness_centrality(G, source_values=Vector.from_coo([1, 3], [0, 2], size=5))
@@ -154,6 +154,27 @@ def test_more_paths_than_a_float_can_hold(kind, first):
         want << binary.plus(want | want.T)
     got = ga.edge_betweenness_centrality(G, [0])
     assert got.isclose(want, rel_tol=1e-12, abs_tol=1e-200)
+
+
+@pytest.mark.parametrize("func", [ga.betweenness_centrality, ga.edge_betweenness_centrality])
+@pytest.mark.parametrize("turned", [False, True])
+def test_many_paths_from_a_source_of_large_value(func, turned):
+    """Beside 1,700 diamonds, the counts of a level are 2**1700 apart, which is just not too much.
+
+    Then the value must not be divided by the smallest.
+    """
+    k = 1700
+    top = 3 * np.arange(k)
+    path = np.r_[0, np.arange(3 * k + 1, 5 * k), 3 * k]
+    tails = np.r_[top, top, top + 1, top + 2, path[:-1]]
+    heads = np.r_[top + 1, top + 2, top + 3, top + 3, path[1:]]
+    G = ga.DiGraph.from_edges(tails, heads, nodes=np.arange(5 * k))
+    # With one target it walks from there, and each node that it reaches has a large value
+    ends = {"targets": [3 * k]} if turned else {"sources": [0]}
+    ones = Vector.from_scalar(1.0, len(G))
+    got = func(G, **ends, source_values=binary.times(ones, 1e60).new())
+    want = func(G, **ends, source_values=ones)
+    assert binary.truediv(got, 1e60).new().isclose(want, rel_tol=1e-12, abs_tol=1e-200)
 
 
 def test_more_paths_than_a_float_can_hold_through_wide_layers():

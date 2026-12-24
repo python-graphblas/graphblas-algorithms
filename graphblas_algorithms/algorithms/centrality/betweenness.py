@@ -90,7 +90,7 @@ def betweenness_centrality(
     A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
     result = Vector.from_scalar(0.0, n, name="betweenness_centrality")
     for batch in split_by_memory(ids, n, chunksize, _BYTES_PER_PAIR):
-        if (counted := _forward(A, batch)) is None:
+        if (counted := _forward(A, batch, starts, ends)) is None:
             more = _by_bands(G, A, batch, chunksize, starts, ends, endpoints=endpoints)
             result(binary.plus) << more
             continue
@@ -137,7 +137,7 @@ def edge_betweenness_centrality(
         A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
         result = Matrix(float, n, n, name="edge_betweenness_centrality")
         for batch in split_by_memory(ids, n, chunksize, _EDGE_BYTES_PER_PAIR):
-            if (counted := _forward(A, batch)) is None:
+            if (counted := _forward(A, batch, starts, ends)) is None:
                 result(binary.plus) << _by_bands(G, A, batch, chunksize, starts, ends, edges=True)
                 continue
             sigma, levels, scales = counted
@@ -184,11 +184,12 @@ def _searches(G, sources, targets, source_values, *, weighted):
     return source_ids, values, at_target, False
 
 
-def _forward(A, batch):
+def _forward(A, batch, starts, ends):
     """`(sigma, levels, scales)`: the shortest-path counts from each source, all and by level.
 
     Where they get too large for a float, `scales` has a power of 2 for the level, by which it and
-    all below it are multiplied. Returns None if the smallest count would then be too small.
+    all below it are multiplied. Returns None if the smallest count would then be too small to
+    divide the values of `_searches` by it.
     """
     # Floats, as NetworkX counts: on a 40 x 40 grid the counts pass 2**63.
     level = _sources(batch, A.ncols)
@@ -198,18 +199,21 @@ def _forward(A, batch):
     sigma.ss.config["bitmap_switch"] = 0.01
     levels, scales = [], {}
     bits = 0  # the largest count is at most 2**bits
+    more_bits = np.log2(A.ncols)  # as a count is at most the sum of all on the level above
     while True:
         level = plus_first[float](level @ A).new(mask=~sigma.S)
         if level.nvals == 0:
             return sigma, levels, scales
-        bits += np.log2(A.ncols)  # as a count is at most the sum of all on the level above
+        bits += more_bits
         if bits > _BAND:
             bits = np.log2(level.reduce_scalar(monoid.max).get())
             if bits > 0.9 * _BAND:  # with some room, so that not every level is multiplied
                 scales[len(levels)] = scale = 2.0 ** np.floor(0.9 * _BAND - bits)
                 level << binary.times(level, scale)
                 bits = 0.9 * _BAND
-                if level.reduce_scalar(monoid.min).get() < 2.0**-_BAND:
+                values = [unary.abs(v).new() for v in (starts, ends) if v is not None]
+                largest = np.prod([v.reduce(monoid.max).get() for v in values])
+                if level.reduce_scalar(monoid.min).get() < 2.0**-_BAND * max(1, largest):
                     return None
         levels.append(level)
         sigma(binary.plus) << level
