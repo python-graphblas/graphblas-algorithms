@@ -266,7 +266,9 @@ def edges_within(G, groups):
     A = G.get_property("offdiag")
     check_argument(G, groups, "groups")
     D = groups.diag()
-    same = binary.eq(any_first(D @ A) & any_second(A @ D)).new()
+    # In their own type: with that of the weights, it can be floats, which round large integers
+    dtype = groups.dtype
+    same = binary.eq(any_first[dtype](D @ A) & any_second[dtype](A @ D)).new()
     return same.select("==", True).new(name="edges_within")
 
 

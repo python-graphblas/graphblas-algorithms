@@ -1312,6 +1312,9 @@ def test_groups_named_by_integers_of_2_63(cls):
     assert labels.isequal(G.list_to_vector(list(groups), values=list(groups.values())))
     assert set(ga.contract(G, labels)) == {*groups.values()}
     assert G.vector_to_dict(labels) == groups
+    small = G.dict_to_vector({"a": 2**53, "b": 2**53 + 1, "c": 5})
+    for H in [G, cls.from_edges("ab", "bc", [1.5, 2.5])]:
+        assert ga.edges_within(H, labels).nvals == ga.edges_within(H, small).nvals == 0
 
 
 @each_class
