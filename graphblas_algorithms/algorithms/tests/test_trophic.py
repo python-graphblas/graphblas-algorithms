@@ -97,6 +97,21 @@ def test_weights_that_are_no_share(weight, error):
         func(G, weighted=False)
 
 
+@pytest.mark.parametrize("small", [0, 500])
+def test_weights_too_far_apart(small, monkeypatch):
+    """Two that eat each other, and very little of a plant, are some 2 * weight levels above it."""
+    monkeypatch.setattr(_linear, "_SMALL", small)
+    for weight in [1e6, 1e12, 1e14, 1e15, 1e16, 1e20]:
+        G = ga.DiGraph.from_edges("acd", "cdc", [1, weight, weight])
+        if weight < 1e13:
+            expected = [1, 2 * weight + 2, 2 * weight + 3]
+            assert ga.trophic_levels(G).to_dense() == pytest.approx(expected, rel=1e-3)
+        else:
+            for func in [ga.trophic_levels, ga.trophic_differences]:
+                with pytest.raises(ValueError, match="orders of magnitude"):
+                    func(G)
+
+
 def test_too_much_work(monkeypatch):
     monkeypatch.setattr(trophic, "solve", lambda *args, **kwargs: None)
     with pytest.raises(GraphBlasAlgorithmException, match="too much memory"):

@@ -7,6 +7,7 @@ from .._bfs import walk
 from .._helpers import as_directed_graph, check_real, no_negative_weights
 from .._linear import solve
 from ..exceptions import EmptyGraphError, GraphBlasAlgorithmException, NoPath
+from ..resistance import _TOO_FAR_APART
 
 __all__ = ["trophic_differences", "trophic_incoherence_parameter", "trophic_levels"]
 
@@ -38,6 +39,9 @@ def trophic_levels(G, *, weighted=True):
     NoPath
         If no path leads to some node from one without incoming edges, as in a cycle of nodes that
         eat only each other. Their levels would have no end.
+    ValueError
+        If the weights differ by so many orders of magnitude that rounding would leave fewer than
+        three digits: nodes that eat almost only each other have very high levels.
 
     Examples
     --------
@@ -60,11 +64,17 @@ def trophic_levels(G, *, weighted=True):
             f"No path leads to {len(missing)} of the nodes, such as {name!r}, from a node without "
             "incoming edges, where the levels start. Leave them out, or add what they live on"
         )
-    levels = solve(shares, np.ones(len(G)))
+    try:
+        levels = solve(shares, np.ones(len(G)))
+    except np.linalg.LinAlgError:  # which is a ValueError
+        raise np.linalg.LinAlgError(_TOO_FAR_APART) from None
     if levels is None:
         raise GraphBlasAlgorithmException(
             "The paths are too long and there are too many: this would take too much memory"
         )
+    # What the rounding of a share does to the levels grows with the greatest of them
+    if not np.abs(levels).max(initial=0) * np.finfo(float).eps <= 1e-3:  # or if it is NaN
+        raise ValueError(_TOO_FAR_APART)
     return Vector.from_dense(levels, name="trophic_levels")
 
 
@@ -107,7 +117,7 @@ def trophic_differences(G, *, weighted=True):
 
     Raises
     ------
-    NoPath
+    NoPath, ValueError
         As `trophic_levels` does.
     """
     G = as_directed_graph(G, weighted=weighted)
@@ -142,7 +152,7 @@ def trophic_incoherence_parameter(G, *, weighted=True, cannibalism=False):
     ------
     EmptyGraphError
         If there is no edge to count.
-    NoPath
+    NoPath, ValueError
         As `trophic_levels` does.
     """
     G = as_directed_graph(G, weighted=weighted)
