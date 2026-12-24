@@ -3,6 +3,8 @@ import math
 import numpy as np
 from graphblas import Matrix, Vector, agg, binary, monoid, select, semiring, unary
 
+from graphblas_algorithms.classes._labels import vector_from_ids
+
 from ._helpers import (
     as_graph,
     as_sparse,
@@ -80,7 +82,7 @@ def _peel(G):
                     if G.is_directed():
                         indices = np.repeat(indices, times)
             if indices is None or ends[-1] > many:
-                peeled = Vector.from_coo(ids, True, size=n)
+                peeled = vector_from_ids(ids, size=n)
                 ids, lost = semiring.plus_second(peeled @ S).new().to_coo()
                 still = degrees[ids] > k
                 ids = ids[still]
