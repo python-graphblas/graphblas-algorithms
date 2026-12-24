@@ -233,6 +233,10 @@ own matrix. Use `.dup()`.
   long; the properties are sparse. For a dense matrix of your own there are `new_sparse` and `as_sparse`
   in `algorithms/_helpers.py`. Use `G._A` where no value is read, as in `any_pair` with a mask, for one
   product and for sums of rows: the sparse copy takes longer to make than these.
+- `to_coo` gives the entries row by row only if the matrix is stored that way. A caller's may be stored by
+  column, as one of a SciPy `csc_array` is, and `gb.ss.config["format"]` can make every new one so. Where
+  their order matters, write `rowwise(A).to_coo()`, with `rowwise` from `algorithms/_helpers.py`. `to_csr`
+  needs no such care.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`. `test_every_integer.py` compares
   every function's answer for large and for 8-bit weights with that for floats.

@@ -64,13 +64,13 @@ def test_matrices_for_products_are_sparse(cls, loops, share):
     np.fill_diagonal(M, loops)
     A = Matrix.from_dense(M.astype(float), missing_value=0.0)
     stored = A.ss.format
-    is_sparse = stored.startswith(("csr", "hyper"))
+    is_sparse = stored.startswith(("csr", "csc", "hyper"))
     assert is_sparse == (share == 0.05)  # else this tests nothing
     G = cls(A)
     assert (G.get_property("A") is A) == is_sparse
     for name, expected in [("A", M), ("AT", M), ("offdiag", M & ~np.eye(n, dtype=bool))]:
         B = G.get_property(name)
-        assert B.ss.format.startswith(("csr", "hyper")), name
+        assert B.ss.format.startswith(("csr", "csc", "hyper")), name
         assert (B.to_dense(0.0) == expected).all(), name
     assert G.matrix is A
     assert A.ss.format == stored
@@ -128,5 +128,5 @@ def test_new_sparse():
     for expr in [A.T, binary.plus(A & A.T), unary.sqrt(A)]:
         C = new_sparse(expr, "FP32", name="C")
         assert C.isequal(expr.new("FP32"), check_dtype=True)
-        assert C.ss.format == "csr"
+        assert C.ss.format in {"csr", "csc"}
         assert C.name == "C"

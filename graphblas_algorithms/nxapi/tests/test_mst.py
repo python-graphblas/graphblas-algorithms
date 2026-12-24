@@ -196,12 +196,15 @@ def test_small_and_large_groups_together():
     row = np.repeat(np.arange(len(groups)), list(map(len, groups)))
     B = Matrix.from_coo(row, np.concatenate(groups).astype(int), True, nrows=7, ncols=700)
     H = ga.Graph.from_networkx(G, weight="weight")
-    group, node, parent = ga.algorithms.minimum_spanning_forest_per_group(H, B).to_coo()
+    forests = ga.algorithms.minimum_spanning_forest_per_group(H, B)
+    group, node, parent = forests.to_coo()
     for i, nodes in enumerate(groups):
         edges = (group == i) & (node != parent)
         ours = {frozenset(edge) for edge in zip(node[edges], parent[edges], strict=True)}
         expected = nx.minimum_spanning_edges(G.subgraph(nodes), data=False)
         assert ours == {frozenset(edge) for edge in expected}
+    transposed = B.T.new(int).T  # its entries come one column after the other
+    assert ga.algorithms.minimum_spanning_forest_per_group(H, transposed).isequal(forests)
 
 
 def test_no_groups():

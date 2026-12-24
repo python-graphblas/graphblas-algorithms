@@ -54,6 +54,16 @@ def test_relabel_nodes(pair, mapping):
     assert_same(H, G)
 
 
+def test_the_last_edge_gives_the_weight_however_the_matrix_is_stored():
+    G = nx.DiGraph()
+    G.add_nodes_from(range(4))
+    G.add_weighted_edges_from([(0, 3, 5), (1, 2, 7)])
+    H = native(G, weight="weight")
+    H.matrix.ss.config["format"] = "by_col"  # as one of a SciPy `csc_array` is
+    mapping = {0: "x", 1: "x", 2: "y", 3: "y"}
+    assert_same(relabel_nodes(H, mapping), nx.relabel_nodes(G, mapping))
+
+
 @pytest.mark.parametrize("label_attribute", [None, "was", "color"])
 @pytest.mark.parametrize("first_label", [0, 3])
 @pytest.mark.parametrize(

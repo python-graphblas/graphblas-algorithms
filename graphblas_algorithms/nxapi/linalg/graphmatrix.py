@@ -3,7 +3,7 @@ import numpy as np
 from scipy.sparse import csc_array
 
 from graphblas_algorithms import linalg
-from graphblas_algorithms.algorithms._helpers import check_real
+from graphblas_algorithms.algorithms._helpers import check_real, rowwise
 from graphblas_algorithms.classes._values import check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
@@ -38,7 +38,7 @@ def incidence_matrix(G, nodelist=None, edgelist=None, oriented=False, weight=Non
         return nx.incidence_matrix.orig_func(G, nodelist, edgelist, oriented, weight, dtype=dtype)
     # In the order of `G.edges`
     A = G.matrix if G.is_directed() else G.get_property("U+")
-    tails, heads, weights = A.to_coo(sort=True)
+    tails, heads, weights = rowwise(A).to_coo()
     columns = np.flatnonzero(tails != heads)  # that of a self-loop is empty
     tails, heads, weights = tails[columns], heads[columns], weights[columns]
     shape = (len(G), A.nvals)

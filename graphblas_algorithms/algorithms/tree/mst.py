@@ -12,6 +12,7 @@ from .._helpers import (
     axb_options,
     check_argument,
     check_real,
+    rowwise,
 )
 from ..components._labels import spanning_walk
 
@@ -85,7 +86,7 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
         groups = as_memberships(G, groups).T.new()
     check_argument(G, groups, "groups", Matrix)
     A = _symmetric(n, *_edges(G, ignore_nan))
-    group, node, _ = as_set(G, groups).to_coo(values=False)
+    group, node, _ = rowwise(as_set(G, groups)).to_coo(values=False)
     group, node = group.astype(np.int64), node.astype(np.int64)
     # Each node of each group is a member, a node of one graph in which the groups are apart.
     members = Matrix.from_coo(group, node, np.arange(len(node)), nrows=groups.nrows, ncols=n)
@@ -101,14 +102,14 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
         count = hi - lo
         ids = node[lo:hi]
         if alone[start]:
-            us, vs, cost = select.triu(A[ids, ids].new()).new().to_coo()
+            us, vs, cost = rowwise(select.triu(A[ids, ids].new()).new()).to_coo()
             us, vs = us.astype(np.int64), vs.astype(np.int64)
         else:
             peers = members[group[lo:hi], :].new()
             picks = Matrix.from_coo(np.arange(count), ids, True, nrows=count, ncols=n)
             costs = any_second(picks @ A).new(mask=peers.S, **axb_options(peers.S))
-            us, _, cost = costs.to_coo()
-            vs = peers.dup(mask=costs.S).to_coo()[2] - lo
+            us, _, cost = rowwise(costs).to_coo()
+            vs = rowwise(peers.dup(mask=costs.S)).to_coo()[2] - lo
             once = us < vs
             us, vs, cost = us[once].astype(np.int64), vs[once], cost[once]
         chosen = _forest(us, vs, cost, count)
@@ -142,7 +143,7 @@ def _spanning_forest(G, rows, cols, cost):
 def _edges(G, ignore_nan):
     """The two ends of each edge but self-loops, in node order, and its weight."""
     check_real(G._A, "The edge weights")
-    rows, cols, weights = select.triu(G._A).new().to_coo()
+    rows, cols, weights = rowwise(select.triu(G._A).new()).to_coo()
     keep = rows != cols
     if weights.dtype.kind == "f" and (nan := np.isnan(weights)).any():
         if not ignore_nan:

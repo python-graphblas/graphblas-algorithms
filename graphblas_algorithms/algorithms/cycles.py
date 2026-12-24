@@ -6,7 +6,7 @@ from graphblas import Matrix, binary, dtypes, monoid, select
 from graphblas.semiring import plus_pair
 
 from ._bfs import check_direction, walk
-from ._helpers import as_graph, as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph, rowwise
 from .cluster import total_triangles
 from .components import _labels
 from .traversal.depth_first_search import _walk_all
@@ -110,7 +110,7 @@ def cycle_basis(G, root=None):
         roots[roots == labels[G._key_to_id[root]]] = G._key_to_id[root]
     level, _ = walk(G, roots)
     depth = level.to_dense()
-    tails, heads, _ = select.triu(A).new().to_coo(values=False)
+    tails, heads, _ = rowwise(select.triu(A).new()).to_coo(values=False)
     parent = _parents(depth, tails, heads)
     # A self-loop is never in the forest, though a root is its own parent.
     out = (tails == heads) | (parent[tails] != heads) & (parent[heads] != tails)
@@ -212,11 +212,11 @@ def _cycle_off_a_tree(G, ids):
     parent[nodes] = parents
     if G.is_directed():
         there_and_back = select.triu(binary.pair(G._A & G.get_property("AT")).new(), 1)
-        tails, heads, _ = there_and_back.new().to_coo(values=False)
+        tails, heads, _ = rowwise(there_and_back.new()).to_coo(values=False)
         found = np.flatnonzero(place[tails] >= 0)
         if len(found) > 0:
             return [int(tails[found[0]]), int(heads[found[0]])]
-    tails, heads, _ = U._A.to_coo(values=False)
+    tails, heads, _ = rowwise(U._A).to_coo(values=False)
     closes = (tails == heads) | ((place[tails] > place[heads]) & (parent[tails] != heads))
     found = np.flatnonzero(closes & (place[tails] >= 0))
     if len(found) == 0:
@@ -236,7 +236,7 @@ def _cycle_in_a_strong_component(A, level, direction):
     of it, or to itself if it has a self-loop. So following such edges comes back to a node.
     """
     labels = _labels.strong_component_labels(A)
-    tails, heads, _ = A.to_coo(values=False)
+    tails, heads, _ = rowwise(A).to_coo(values=False)
     inside = (labels[tails] == labels[heads]) & (level[tails] >= 0)
     tails, heads = tails[inside], heads[inside]
     if len(tails) == 0:
