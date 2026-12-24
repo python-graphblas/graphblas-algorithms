@@ -8,7 +8,7 @@ from scipy.sparse.csgraph import breadth_first_order, maximum_flow
 
 from .._helpers import as_graph, check_real
 from ..exceptions import NotBipartite
-from ..flow import _check_edge_count
+from ..flow import _check_edge_count, _numbers_by_place
 from .basic import _two_coloring
 
 __all__ = ["maximum_matching", "minimum_vertex_cover", "minimum_weight_full_matching"]
@@ -171,12 +171,15 @@ def _largest_matching(top, bottom, is_top):
     """
     n = is_top.size
     source, target = n, n + 1
-    first, last = np.flatnonzero(is_top), np.flatnonzero(~is_top)
-    rows = np.concatenate([top, np.full(first.size, source), last])
-    cols = np.concatenate([bottom, first, np.full(last.size, target)])
+    number = _numbers_by_place(top, bottom, n)
+    node = np.empty(n, np.int64)
+    node[number] = np.arange(n)
+    first, last = number[is_top], number[~is_top]
+    rows = np.concatenate([number[top], np.full(first.size, source), last])
+    cols = np.concatenate([number[bottom], first, np.full(last.size, target)])
     flow = maximum_flow(_network(rows, cols, n + 2), source, target).flow.tocoo()
     pairs = (flow.data > 0) & (flow.row < n) & (flow.col < n)
-    top, bottom = flow.row[pairs], flow.col[pairs]
+    top, bottom = node[flow.row[pairs]], node[flow.col[pairs]]
     mate = np.full(n, -1)
     mate[top], mate[bottom] = bottom, top
     return mate
