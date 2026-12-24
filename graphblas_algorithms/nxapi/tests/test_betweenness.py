@@ -191,9 +191,9 @@ def batches(monkeypatch):
     widths = []
     real = betweenness._forward
 
-    def spy(A, batch):
+    def spy(A, batch, *args):
         widths.append(len(batch))
-        return real(A, batch)
+        return real(A, batch, *args)
 
     monkeypatch.setattr(betweenness, "_forward", spy)
     return widths
