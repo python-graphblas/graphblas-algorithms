@@ -79,6 +79,12 @@ def test_many_pairs_of_a_dense_graph(cls, density, n_pairs, stored, monkeypatch)
         np.testing.assert_array_equal(scores, both + (near[u] & near[v]).sum(axis=1))
 
 
+@pytest.mark.parametrize("delta", [0, -1, np.nan])
+def test_delta_is_above_0(delta):
+    with pytest.raises(ValueError, match=f"delta must be above 0; got {delta}"):
+        link_prediction.within_inter_cluster(_graph(), 0, 1, WITHIN, delta)
+
+
 def test_repeated_and_reversed_pairs_are_scored_once_and_placed_back():
     G = _graph()
     u = _ids([2, 0, 2, 3, 0, 5, 2])

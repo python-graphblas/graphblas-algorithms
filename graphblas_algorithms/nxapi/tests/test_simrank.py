@@ -1,4 +1,5 @@
 import networkx as nx
+import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
@@ -60,6 +61,7 @@ def test_errors_match_networkx():
         theirs, ours = outcome(G, **kwargs), outcome(G, **kwargs, backend="graphblas")
         assert isinstance(theirs, nx.NetworkXException)
         assert (type(ours), str(ours)) == (type(theirs), str(theirs))
+    assert isinstance(outcome(G, max_iterations=np.uint8(0), backend="graphblas"), Exception)
     assert_same(
         outcome(G, max_iterations=converged, backend="graphblas"),
         outcome(G, max_iterations=converged),

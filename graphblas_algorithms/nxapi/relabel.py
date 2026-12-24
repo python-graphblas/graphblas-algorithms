@@ -1,3 +1,5 @@
+from operator import index
+
 import numpy as np
 from graphblas import binary
 
@@ -41,6 +43,7 @@ def relabel_nodes(G, mapping, copy=True):
 
 def convert_node_labels_to_integers(G, first_label=0, ordering="default", label_attribute=None):
     G = to_graph(G, weight=PRESERVE)
+    first_label = index(first_label)  # `np.int8(127) + 8` is below 0
     numbers = range(first_label, first_label + len(G))
     if ordering == "default":
         labels = numbers if first_label else IdLabels(len(G))

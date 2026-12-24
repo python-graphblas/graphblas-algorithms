@@ -1,6 +1,7 @@
 import math
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
@@ -75,6 +76,12 @@ def test_convert_node_labels_to_integers(pair, first_label, ordering, label_attr
     got = convert_node_labels_to_integers(H, *args)
     assert_same(got, nx.convert_node_labels_to_integers(G, *args))
     assert_same(H, G)
+
+
+def test_first_label_of_8_bits(pair):
+    for number in [np.int8(127), np.uint8(255)]:  # NumPy adds 4 to them in 8 bits
+        labels = list(convert_node_labels_to_integers(pair[1], number))
+        assert labels == [int(number) + i for i in range(4)]
 
 
 def test_the_result_has_a_matrix_of_its_own(pair):

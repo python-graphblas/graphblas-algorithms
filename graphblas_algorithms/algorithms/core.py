@@ -180,6 +180,12 @@ def _induced(G, ids):
     return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
 
 
+def _largest(numbers):
+    if len(numbers) == 0:
+        raise ValueError("Without nodes there is no largest core number. Give a `k`")
+    return numbers.max().item()
+
+
 def _compared(G, core, compare, k, less=0):
     """The subgraph of nodes whose core number compares so with `k`.
 
@@ -187,10 +193,7 @@ def _compared(G, core, compare, k, less=0):
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
-    if k is None:
-        if len(numbers) == 0:
-            raise ValueError("Without nodes there is no largest core number. Give a `k`")
-        k = numbers.max().item() - less
+    k = _largest(numbers) - less if k is None else k
     return _induced(G, ids[compare(numbers, k)])
 
 
@@ -227,8 +230,10 @@ def k_crust(G, k=None, core=None):
     return _compared(G, core, np.less_equal, k, less=1)
 
 
-def k_corona(G, k, core=None):
+def k_corona(G, k=None, core=None):
     """The subgraph of nodes with core number `k` and exactly `k` neighbors in the k-core.
+
+    By default `k` is the largest core number.
 
     In a directed graph a node's neighbors are its successors. A self-loop makes a node its own
     neighbor here, though not for its core number. Row `i` of the subgraph's matrix is node
@@ -239,6 +244,7 @@ def k_corona(G, k, core=None):
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
+    k = _largest(numbers) if k is None else k
     inside = Vector.from_coo(ids[numbers >= k], True, size=len(G))
     neighbors = semiring.plus_pair(G._A @ inside).new().to_dense(fill_value=0)
     return _induced(G, ids[(numbers == k) & (neighbors[ids] == k)])

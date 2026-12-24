@@ -1,3 +1,5 @@
+from operator import index
+
 from graphblas import binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair
 
@@ -191,7 +193,7 @@ def edge_expansion(G, S, T=None, *, weighted=False, s_size=None, t_size=None):
         t_size = S.size - S.nvals if T is None else T.nvals
         if t_size == 0 < S.size and T is None:
             raise ZeroDivisionError(_NO_OTHER_SIDE)
-    return num_cut_edges / min(s_size, t_size)
+    return num_cut_edges / min(index(s_size), index(t_size))
 
 
 def mixing_expansion(G, S, T=None, *, weighted=False):
@@ -216,7 +218,7 @@ def node_expansion(G, S, *, s_size=None):
     G = as_graph(G)
     S = as_set(G, S)
     neighborhood = any_pair(S @ G._A)
-    return neighborhood.nvals / (S.nvals if s_size is None else s_size)
+    return neighborhood.nvals / (S.nvals if s_size is None else index(s_size))
 
 
 def boundary_expansion(G, S, *, s_size=None):
@@ -228,4 +230,4 @@ def boundary_expansion(G, S, *, s_size=None):
     G = as_graph(G)
     S = as_set(G, S)
     result = node_boundary(G, S)
-    return result.nvals / (S.nvals if s_size is None else s_size)
+    return result.nvals / (S.nvals if s_size is None else index(s_size))

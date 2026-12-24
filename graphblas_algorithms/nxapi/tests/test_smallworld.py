@@ -1,6 +1,7 @@
 import math
 
 import networkx as nx
+import numpy as np
 import pytest
 
 from graphblas_algorithms import Graph
@@ -92,3 +93,9 @@ def test_the_same_errors(func, G):
 def test_niter_is_a_whole_number(func, niter):
     with pytest.raises(TypeError, match="cannot be interpreted as an integer"):
         func(nx.cycle_graph(6), niter, backend="graphblas")
+
+
+def test_twice_niter_past_8_bits():
+    G = Graph.from_networkx(nx.random_labeled_tree(40, seed=1))
+    R, S = (nx.random_reference(G, niter, seed=1) for niter in [200, np.uint8(200)])
+    assert R.matrix.isequal(S.matrix)

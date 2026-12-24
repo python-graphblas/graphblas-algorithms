@@ -254,7 +254,7 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
         return shared
     distances = _pair_distances(G, u, v)
     with np.errstate(divide="ignore", invalid="ignore"):
-        return alpha * shared + (1 - alpha) * len(G) / distances
+        return alpha * shared + (1.0 - alpha) * len(G) / distances
 
 
 def edges_within(G, groups):
@@ -305,8 +305,10 @@ def within_inter_cluster(G, u, v, within, delta=0.001):
     """The common neighbors in the same community as both, over the others plus `delta`.
 
     In a directed graph the neighbors are the successors. `u` and `v` are as for
-    `jaccard_coefficient`, and `within` is `edges_within` of the communities.
+    `jaccard_coefficient`, and `within` is `edges_within` of the communities. `delta` is above 0.
     """
+    if not delta > 0:
+        raise ValueError(f"delta must be above 0; got {delta}")
     _check_within(G, within)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)
