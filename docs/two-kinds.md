@@ -223,6 +223,8 @@ If your names are not pairs, swap the two where the first is not a buyer.
 
 - [Similar nodes](reference/links.md#similar-nodes) has the other ways to compare.
 - [Bipartite graphs](reference/bipartite.md) has what else there is for a graph with two sides.
+- [`ga.bipartite.birank`](reference/bipartite.md) ranks both kinds by each other, starting from what you know, such as
+  what one buyer has.
 - If each can have only one, as with people and shifts, `ga.bipartite.maximum_matching` pairs up as many as it can, and
   `ga.bipartite.minimum_weight_full_matching` at the least cost.
 - `G` works in NetworkX too: `nx.bipartite.density(G, nodes)`.

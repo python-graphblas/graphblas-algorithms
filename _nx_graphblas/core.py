@@ -176,6 +176,9 @@ _ADDITIONAL_DOCS = {
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_NEGATIVE, _ONE_PATH),
+    "birank": (
+        "The direction of edges does not matter. NetworkX reads only those that lead to ``nodes``."
+    ),
     "bridges": _ORDER,
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
