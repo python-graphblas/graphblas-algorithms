@@ -73,6 +73,37 @@ edges, edges from a node to itself, nodes without edges, and at first no edges a
 ...             assert G.vector_to_dict(result[row, :].new()) == by_hand(G, name)
 ```
 
+## With a loop: breadth-first search
+
+How many steps is each node from one? `front` has the nodes that were reached last:
+
+```pycon
+>>> def steps_from(G, node):
+...     A = G.matrix
+...     front = G.list_to_vector([node])
+...     steps = gb.Vector(int, size=len(G))
+...     step = 0
+...     while front.nvals:
+...         steps(front.S) << step
+...         front(~steps.S, replace=True) << gb.semiring.any_pair(front @ A)
+...         step += 1
+...     return steps
+>>> G = ga.DiGraph.from_edges(["ann", "bob", "cat", "dan"], ["bob", "cat", "ann", "ann"])
+>>> steps = steps_from(G, "ann")
+>>> G.vector_to_dict(steps)
+{'ann': 0, 'bob': 1, 'cat': 2}
+>>> steps.isequal(ga.distance_from(G, ["ann"], weighted=False))
+True
+```
+
+- **The nodes go on the left.** `front @ A` is a step along the edges, and `A @ front` one against them, which gives
+  other numbers in a `ga.DiGraph`, without an error.
+- `any_pair` asks only whether there is an edge, so it can stop at the first that it finds. For a sum over the edges, as
+  in PageRank, it would be `plus_times`.
+- The mask `~steps.S` lets in only nodes that have no number yet. `replace=True` also takes the old ones out of `front`.
+  Without it they stay, and the loop never ends.
+- `steps(front.S) << step` writes where `front` has an entry, and leaves the rest as it is.
+
 ## What a graph keeps for you
 
 A second call gets these for next to nothing, so ask for them as often as you like: `ga.component_labels(G)`,

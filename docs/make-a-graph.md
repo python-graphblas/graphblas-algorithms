@@ -22,6 +22,7 @@ Python dictionaries.
 | the same, a row for each buyer and a column for each product | `nx.bipartite.from_biadjacency_matrix(S, backend="graphblas")`, which numbers the rows first, then the columns                                             |
 | a Matrix Market file                                         | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                                                                    |
 | a text file of edges                                         | [NumPy and `from_edges`](library.md#from-a-file-to-an-answer)                                                                                              |
+| a Parquet file of edges                                      | `df = pd.read_parquet("edges.parquet")`, then as from any table                                                                                            |
 | an `nx.Graph`                                                | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                                                                           |
 | an `nx.MultiDiGraph`, such as roads from OSMnx               | `ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")`; see [Parallel edges](#parallel-edges)                                                   |
 

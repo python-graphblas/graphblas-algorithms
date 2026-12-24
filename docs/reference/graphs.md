@@ -128,6 +128,10 @@ graph again. If the graph has no weights, `values` is `None`.
 `G.nodes`, `G.edges`, `G.degree`, `G.neighbors(u)` and others like them need NetworkX installed.
 `list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.
 
+For a large graph, take the degrees as a Vector: `G.matrix.reduce_rowwise("count").new()`, or `reduce_columnwise` for the
+in-degrees of a `ga.DiGraph`. With `"plus"` instead of `"count"` it is the sum of the weights, or strength. A node without
+edges has no entry, and an edge from a node to itself counts once, but twice in `G.degree`.
+
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
 entries, `[i, j]` and `[j, i]`: change both. Do not change its size.
