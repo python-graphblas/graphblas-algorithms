@@ -125,7 +125,7 @@ def test_against_a_dense_array(kind, directed, weighted):
         W = np.zeros((n, n))
         W[tuple(rng.permutation(n)[(n * rng.random((2, 60_000)) ** 5).astype(int)])] = 1
     else:
-        n = 90
+        n = 150
         W = (rng.random((n, n)) < {"even": 0.02, "dense": 0.5, "complete": 1}[kind]).astype(float)
     W *= rng.integers(1, 9, (n, n))
     np.fill_diagonal(W, 0)
@@ -165,13 +165,14 @@ def test_against_a_dense_array(kind, directed, weighted):
 def test_a_dense_graph_with_weights_of_any_type(dtype, bitmap, monkeypatch):
     if not bitmap:
         monkeypatch.setattr(cluster, "_MOST_BYTES", 0)
-    A = gb.Matrix(dtype, 40, 40)
-    A << gb.Matrix.from_coo(range(40), range(40), np.ones(40, "S2" if dtype == "S2" else int))
+    n = 120
+    A = gb.Matrix(dtype, n, n)
+    A << gb.Matrix.from_coo(range(n), range(n), np.ones(n, "S2" if dtype == "S2" else int))
     A(~A.S) << A.get(0, 0)
     G = Graph(A)
-    assert ga.total_triangles(G) == 40 * 39 * 38 // 6
-    assert ga.triangles(G).isequal(gb.Vector.from_scalar(39 * 38 // 2, 40))
-    assert ga.clustering(G).isequal(gb.Vector.from_scalar(1.0, 40))
+    assert ga.total_triangles(G) == n * (n - 1) * (n - 2) // 6
+    assert ga.triangles(G).isequal(gb.Vector.from_scalar((n - 1) * (n - 2) // 2, n))
+    assert ga.clustering(G).isequal(gb.Vector.from_scalar(1.0, n))
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
