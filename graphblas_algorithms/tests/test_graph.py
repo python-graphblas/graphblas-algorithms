@@ -874,8 +874,9 @@ def test_from_networkx_does_not_combine_parallel_edges_unasked(cls):
     assert record[0].filename == __file__
     M.remove_edges_from([("b", "c", 1), ("b", "c", 2)])
     assert cls.from_networkx(M, weight="time")["b"]["c"] == {"time": 5}
-    with pytest.raises(ValueError, match=r"dup_op='sum' is not an operator .*\"plus\"` to add"):
-        cls.from_networkx(M, weight="time", dup_op="sum")
+    for op in [sum, "sum"]:
+        with pytest.raises(ValueError, match=r"dup_op='sum' is not an operator .*\"plus\"` to add"):
+            cls.from_networkx(M, weight="time", dup_op=op)
 
 
 @each_class
@@ -925,7 +926,8 @@ def test_from_edges_wants_one_column_of_values(cls):
     pd = pytest.importorskip("pandas")
     table = pd.DataFrame({"u": ["a", "b"], "v": ["b", "c"], "km": [1, 2], "min": [3, 4]})
     for columns in [["km", "min"], ["km", "v"]]:
-        text = rf"got a table with the columns 'km', '{columns[1]}'\. Pass .* `table\['km'\]`"
+        last = columns[1]
+        text = rf"got a table with the columns 'km', '{last}'\. Pass .* `table\['{last}'\]`"
         with pytest.raises(ValueError, match=text):
             cls.from_edges(table["u"], table["v"], table[columns])
     with pytest.raises(ValueError, match=r"an array of 2 x 1\. Pass one column, .*values\[:, 0\]"):
@@ -947,6 +949,10 @@ def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
     else:
         assert "dtype=float" in str(exc.value)
         assert cls.from_networkx(N, dtype=float)["b"]["c"] == {"weight": float(weight)}
+    if weight in ("heavy", [1, 2]):  # with one that can be converted before it
+        N["a"]["b"]["weight"] = "30"
+        with pytest.raises(TypeError, match=r"edge \('b', 'c'\) is .*give the edge a number"):
+            cls.from_networkx(N, dtype=float)
 
 
 @each_class
@@ -1142,6 +1148,12 @@ def test_to_undirected_combines_the_two_directions(op, reciprocal):
             edges = (array.tolist() for array in select.triu(U.matrix).new().to_coo())
             got = {(i, j): value for i, j, value in zip(*edges, strict=True)}
             assert got == expected
+
+
+def test_to_undirected_takes_dup_op_by_name():
+    G = DiGraph.from_coo([0, 1, 1], [1, 0, 2], [3, 1, 4])
+    with pytest.raises(TypeError, match="pass `dup_op='min'`, by name"):
+        G.to_undirected("min")
 
 
 def test_to_undirected_with_dup_op():

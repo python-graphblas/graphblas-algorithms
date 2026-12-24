@@ -101,6 +101,8 @@ class DiGraph(Graph):
         NetworkX's view keeps both weights, so with `as_view=True` it is an error if they differ and
         there is no `dup_op`. Otherwise that gives a new graph too.
         """
+        if isinstance(reciprocal, str):  # as if it came first
+            raise TypeError(f"For the weights, pass `dup_op={reciprocal!r}`, by name")
         A = self._A
         picks_one = getattr(dup_op, "name", dup_op) in {
             None,

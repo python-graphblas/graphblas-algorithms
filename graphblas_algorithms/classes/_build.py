@@ -104,7 +104,7 @@ def _check_one_column(values):
     found, one = f"an array of {' x '.join(map(str, shape))}", "values[:, 0]"
     if len(columns := list(getattr(values, "columns", ()))):
         found = f"a table with the columns {', '.join(map(repr, columns))}"
-        one = f"table[{columns[0]!r}]"
+        one = f"table[{columns[-1]!r}]"  # the first may be the sources
     raise ValueError(
         f"values must be one number for each edge, and got {found}. Pass one column, such as "
         f"`{one}`. For several weights, make a graph for each"
@@ -123,6 +123,8 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
+    if dup_op is sum:
+        dup_op = "sum"  # GraphBLAS knows Python's `min` and `max`
     if isinstance(dup_op, str):
         try:
             dup_op = binary.from_string(dup_op)  # "+" is plus
