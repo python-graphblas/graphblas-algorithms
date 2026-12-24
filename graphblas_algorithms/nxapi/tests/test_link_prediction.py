@@ -183,7 +183,7 @@ def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
 
 def test_ccpa_with_one_search_at_a_time(monkeypatch):
     """As in a large graph, where the lengths from all nodes would take too much memory."""
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     pairs = [(0, 3), (1, 4), (2, 5), (0, 4), (5, 1)]
     assert_same("common_neighbor_centrality", nx.path_graph(6), pairs)
 
