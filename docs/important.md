@@ -49,8 +49,8 @@ Buyers and products in one table? Rank one kind at a time, as in [Two kinds of t
 | is on many ways between others, not only the shortest     | `ga.current_flow_betweenness_centrality(G)`, up to 10,000 nodes or so  |
 | would cut others off by leaving                           | `ga.articulation_points(G)`                                            |
 | is in the thick of it, among others with many links       | `ga.core_number(G)`                                                    |
-| is near one person, or near each of a few                 | `ga.personalized_pagerank(G, ["ann"])`                                 |
-| is near a few people taken together                       | `ga.pagerank(G, personalization=G.list_to_vector(["ann", "dan"]))`     |
+| is near one person                                        | `ga.personalized_pagerank(G, ["ann"])`, a row for each name            |
+| is near a few people, taken together                      | `ga.pagerank(G, personalization=G.list_to_vector(["ann", "bob"]))`     |
 | should be told first, so that news reaches the most       | `ga.voterank(G, 10)`                                                   |
 
 ## The best few
@@ -67,7 +67,9 @@ dtype: float64
 ```
 
 `ga.voterank` gives a list of names, best first. `ga.articulation_points` gives a set:
-`G.vector_to_set(ga.articulation_points(G))`.
+`G.vector_to_set(ga.articulation_points(G))`. To see how much one of them cuts off, or several at once,
+[leave them out](change.md#in-a-loop) and look at the parts. For a large graph, take the
+[degrees as a vector](reference/graphs.md#using-one) too, which is quicker than `G.degree`.
 
 ## With weights
 
@@ -79,13 +81,18 @@ If your graph has weights, look up which way a function reads them.
   weight is a length. If yours count mails or money, the answer is wrong, without an error. Give them
   [lengths](routes.md#lengths-or-strengths), as in `G.with_matrix(1 / G.matrix)`.
 - `weighted=False` leaves the weights out, as in `ga.pagerank(G, weighted=False)`.
+- **Round decimal weights** for `ga.betweenness_centrality`, which looks for paths of the same length: 0.1 + 0.2 is not
+  quite 0.3. Whole numbers are exact, as in `G.with_matrix(gb.unary.round(G.matrix * 1000).new(int))`.
 
 ## How to read the numbers
 
 - PageRank adds up to 1 over all nodes. In a graph of a million, 0.00001 is ten times the average.
 - Closeness is 1 for a node with a link to each other one. If the graph is in pieces, use `ga.harmonic_centrality`.
-- Betweenness counts each pair of others twice, once from either end. Divide by `(n - 1) * (n - 2)` for the share of
-  all pairs, which NetworkX gives.
+- In a `ga.Graph`, betweenness counts each pair of others twice, once from either end. The number in a textbook is half
+  of it, `ga.betweenness_centrality(G) / 2`. For the share of all pairs, which NetworkX gives, divide by
+  `(n - 1) * (n - 2)`, in a `ga.DiGraph` too.
+- The largest eigenvalue, to which `ga.eigenvector_centrality(G)` belongs, is `ga.adjacency_spectrum(G).real.max()`, for
+  up to a few thousand nodes.
 - In a `ga.DiGraph`, PageRank and closeness are about the edges that lead **to** a node. Pass `G.reverse()` for
   those out of it.
 

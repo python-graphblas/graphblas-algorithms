@@ -22,6 +22,7 @@ Python dictionaries.
 | the same, a row for each buyer and a column for each product | `nx.bipartite.from_biadjacency_matrix(S, backend="graphblas")`, which numbers the rows first, then the columns                                             |
 | a Matrix Market file                                         | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                                                                    |
 | a text file of edges                                         | [NumPy and `from_edges`](library.md#from-a-file-to-an-answer)                                                                                              |
+| a Parquet file of edges                                      | `df = pd.read_parquet("edges.parquet")`, then as from any table                                                                                            |
 | an `nx.Graph`                                                | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                                                                           |
 | an `nx.MultiDiGraph`, such as roads from OSMnx               | `ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")`; see [Parallel edges](#parallel-edges)                                                   |
 
@@ -117,6 +118,10 @@ DiGraph with 4 nodes and 4 edges
 makes an undirected graph of it. If it has edges in both directions,
 [say what to do with the two weights](change.md#both-directions-as-one-edge).
 
+`gb.io.from_scipy_sparse(S)` makes a `Matrix` of a SciPy sparse array. If yours is a `csc_array`, as the `.T` of a
+`csr_array` is, give it `S.tocsr()`. The `Matrix` of a `csc_array` stays stored by column, and searches can then take
+several times as long.
+
 ## From an `nx.Graph`
 
 `from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`, or the one
@@ -175,6 +180,10 @@ An edge without the attribute gets a 1, or your `default`, before parallel edges
 road of length 1 would be the shortest of all, so give `default=float("inf")` if some may lack a length. If it matters
 only which nodes are linked, give `weight=None` and no `dup_op`.
 
+Degrees, as in `nx.degree_centrality`, count parallel edges once. To count each of them, take
+`G.degree(weight="weight")` of a graph made with `ga.DiGraph.from_networkx(M, dup_op="plus")`, if the edges of `M` have
+no `"weight"`, or with `from_edges`, `values=1` and `dup_op="plus"`.
+
 ## What the values are
 
 To the library they are the weights, and [its functions](library.md#graphs) say whether they use them. Without values
@@ -193,8 +202,13 @@ Real data makes a wrong graph in a few ways, most of them without an error:
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
   differ, unless you say what to do. `dup_op="min"` keeps the smallest, as for lengths and times, and
   `dup_op="plus"` adds them up, as for amounts. Without values, repeated rows are one edge, and `dup_op="plus"` counts
-  them, such as payments. For ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or
-  the stars are added up.
+  them, such as payments. Paths read sums and counts as lengths, unless you say `weighted=False`. For ratings, keep
+  the last with `df.drop_duplicates(["source", "target"], keep="last")`, or the stars are added up.
+- **True or False**, such as whether a login worked. `dup_op="plus"` counts the True, and a pair that has only False stays,
+  as an edge of weight 0. Keep the rows that you want first, `df[df["worked"]]`.
+- **Times.** Paths do not know when an edge happened, and may go on from a timestamp of Wednesday to one of Tuesday. If
+  that matters, make a graph for each period, such as a day, all with the same `nodes`. Start the search in each,
+  `ga.distance_from(day, reached)`, from all that was reached before.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as
   `<NA>` or `None`, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is

@@ -179,11 +179,10 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, weighted=True, max_iter=100, 
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
-    `seeds[i]`: a measure of how near each node is to that seed. If the nodes nearest to each seed
-    are enough, `approximate_personalized_pagerank` finds most of them sooner.
-
-    For one ranking around several nodes together, call `pagerank` with
-    `personalization=G.list_to_vector(nodes)`, or `G.dict_to_vector(d)` if some count more.
+    `seeds[i]`: a measure of how near each node is to that seed. For one ranking around several
+    seeds together, use `pagerank(G, personalization=G.list_to_vector(seeds))`, with
+    `G.dict_to_vector(d)` if some count more. If the nodes nearest to each seed are enough,
+    `approximate_personalized_pagerank` finds most of them sooner.
 
     Parameters
     ----------

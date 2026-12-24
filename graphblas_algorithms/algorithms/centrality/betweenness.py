@@ -58,8 +58,10 @@ def betweenness_centrality(
     pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
 
     By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
-    equally long only if their sums, added in FP64 from the source on, are equal to the last bit.
-    Counting edges is often more than ten times as fast.
+    equally long only if their sums, added in FP64 from the source on, are equal to the last bit. So
+    scale decimal weights and round them to whole numbers, as in
+    `G.with_matrix(gb.unary.round(G.matrix * 1000).new(int))`. Counting edges is often more than ten
+    times as fast.
 
     For an estimate in `k / n` of the time, give a random sample of `k` of the `n` nodes, such as
     `sources=random.sample(list(G), k)`, and multiply the result by `n / k`. It is right on
@@ -79,6 +81,11 @@ def betweenness_centrality(
     >>> friends = ga.Graph.from_edges(one, other)
     >>> friends.vector_to_dict(ga.betweenness_centrality(friends))
     {'ann': 0.0, 'bob': 0.0, 'cat': 12.0, 'dan': 12.0, 'eve': 0.0, 'fay': 0.0}
+
+    Divide by 2 to count each pair once:
+
+    >>> friends.vector_to_dict(ga.betweenness_centrality(friends) / 2)["cat"]
+    6.0
     """
     G = as_graph(G)
     weighted = weighted and equal_weight(G) is None
