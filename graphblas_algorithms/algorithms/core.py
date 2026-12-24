@@ -26,6 +26,17 @@ __all__ = [
 ]
 
 
+# A round that reads fewer edges than this takes less time in Python than NumPy's calls would. So a
+# long path costs little more than its edges, not a few calls for each round.
+_FEW_EDGES = 64
+# A round that reads more edges than this takes less time in GraphBLAS than in NumPy, if it also
+# reads about as many as the graph has nodes: each product has some work for all of them.
+_MANY_EDGES = 2**14
+# A round in NumPy or Python saves about the time it takes to copy this many edges, and 4 for each
+# node. The copy is made when the rounds seen so far would have paid for it.
+_EDGES_COPIED = 2**16
+
+
 def _peel(G):
     """Remove every node of degree at most k, round by round, raising k when none is left.
 
@@ -37,28 +48,87 @@ def _peel(G):
     # The number of edges joining each pair: a directed degree counts edges out and in.
     S = new_sparse(binary.plus(A | A.T)) if G.is_directed() else as_sparse(A)
     n = S.nrows
+    # Edges to nodes not yet removed. A node that goes keeps the k of that moment, its core number.
     degrees = S.reduce_rowwise(monoid.plus).new().to_dense(fill_value=0)
-    core = np.zeros(n, np.int64)
+    indptr = np.concatenate([[0], degrees.cumsum()])
+    indices = None
+    saved = 0
+    # Of a directed graph, how many edges join each pair is copied too, and then used.
+    cost = S.nvals * (3 if G.is_directed() else 1)
+    many = max(_MANY_EDGES, n * 3 // 4)
     layer = np.ones(n, np.int64)
-    present = degrees > 0
-    left = np.flatnonzero(present)
-    number = 1 if len(left) == n else 2
-    while len(left):
-        k = degrees[left].min()
-        ids = left[degrees[left] == k]
-        while len(ids):
-            core[ids] = k
-            layer[ids] = number
+    left = np.arange(n)
+    n_left = np.count_nonzero(degrees)
+    number = 1 if n_left == n else 2
+    k = 0
+    while n_left:
+        now = degrees[left]
+        stays = now > k
+        left, now = left[stays], now[stays]
+        k = now.min()
+        ids = left[now == k]
+        layer[ids] = number
+        n_left -= len(ids)
+        while n_left and len(ids):
+            starts, stops = indptr[ids], indptr[ids + 1]
+            ends = (stops - starts).cumsum()
+            if indices is None and ends[-1] <= many:
+                saved += _EDGES_COPIED + 4 * n
+                if saved > cost:
+                    _, indices, times = S.to_csr(sort=False)
+                    indices = indices.view(np.int64)  # NumPy would convert unsigned ones each time
+                    if G.is_directed():
+                        indices = np.repeat(indices, times)
+            if indices is None or ends[-1] > many:
+                peeled = Vector.from_coo(ids, True, size=n)
+                ids, lost = semiring.plus_second(peeled @ S).new().to_coo()
+                still = degrees[ids] > k
+                ids = ids[still]
+                degrees[ids] -= lost[still]
+                ids = ids[degrees[ids] <= k]
+            elif ends[-1] < _FEW_EDGES:
+                arrays = map(memoryview, (indptr, indices, degrees, layer))
+                ids, number, n_gone = _peel_few(*arrays, ids.tolist(), int(k), number)
+                n_left -= n_gone
+                continue
+            else:
+                # The places of these rows in `indices`: steps of 1, and a jump to each next row.
+                steps = np.ones(ends[-1], np.int64)
+                steps[0] = starts[0]
+                steps[ends[:-1]] = starts[1:] - stops[:-1] + 1
+                ids = indices[steps.cumsum(out=steps)]
+                ids = ids[degrees[ids] > k]
+                np.subtract.at(degrees, ids, 1)
+                ids = ids[degrees[ids] <= k]
+                # Keep each node once: where the last number written for it is its own.
+                layer[ids] = order = np.arange(len(ids))
+                ids = ids[layer[ids] == order]
             number += 1
-            present[ids] = False
-            peeled = Vector.from_coo(ids, True, size=n)
-            touched, lost = semiring.plus_second(peeled @ S).new().to_coo()
-            still = present[touched]
-            touched = touched[still]
-            degrees[touched] -= lost[still]
-            ids = touched[degrees[touched] <= k]
-        left = left[present[left]]
-    return core, layer
+            degrees[ids] = k
+            layer[ids] = number
+            n_left -= len(ids)
+    return degrees, layer
+
+
+def _peel_few(indptr, indices, degrees, layer, nodes, k, number):
+    """The rounds of `_peel` that follow the removal of `nodes`, while they read few edges.
+
+    Returns the nodes removed last, the number of their round, and how many nodes went in all.
+    """
+    n_gone = 0
+    while nodes and sum([indptr[node + 1] - indptr[node] for node in nodes]) < _FEW_EDGES:
+        number += 1
+        found = []
+        for node in nodes:
+            for other in indices[indptr[node] : indptr[node + 1]].tolist():
+                if (degree := degrees[other]) > k:
+                    degrees[other] = degree - 1
+                    if degree - 1 == k:
+                        layer[other] = number
+                        found.append(other)
+        nodes = found
+        n_gone += len(nodes)
+    return np.array(nodes, np.int64), number, n_gone
 
 
 def core_number(G):
