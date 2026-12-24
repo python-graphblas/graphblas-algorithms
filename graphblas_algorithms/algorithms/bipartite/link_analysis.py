@@ -134,8 +134,8 @@ def birank(
 
     p, p_prev = Vector(float, top.size), Vector(float, top.size)
     u, u_prev = Vector(float, bottom.size), Vector(float, bottom.size)
-    # Unless both shares are 1, every start leads to the same ranks. From 0, those that nothing given
-    # reaches are 0 at once. Else they shrink forever, by the same share in each step.
+    # Unless both shares are 1, every start leads to the same ranks. From 0, those that nothing
+    # given reaches are 0 at once. Else they shrink forever, by the same share in each step.
     from_zero = kept != [1, 1] and not isinstance(tol, ChangePerNode)  # NetworkX starts alike
     p[:] = 0.0 if from_zero else 1.0 / top.size
     step(u, from_top, p, given[1])
