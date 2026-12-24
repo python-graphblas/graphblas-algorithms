@@ -732,7 +732,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
         (np.eye(2), r"use `ga.\w+.from_dense` for an array .*, or `from_edges\(a\[:, 0\], "),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
         (cls(A), "a graph already, whose Matrix is `G.matrix`"),
-        ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
+        ([(0, 1)], r"got list. Use `ga.\w+.from_edges\(source, target\)`.* `from_coo`"),
     ]:
         with pytest.raises(TypeError, match="wraps a graphblas.Matrix; .*" + hint):
             cls(data)

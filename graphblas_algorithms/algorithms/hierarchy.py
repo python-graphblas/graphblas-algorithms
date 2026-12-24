@@ -1,4 +1,4 @@
-from ._helpers import as_graph, float_type, no_negative_weights
+from ._helpers import as_directed_graph, float_type, no_negative_weights
 from .components._labels import strong_component_labels
 from .exceptions import EmptyGraphError
 
@@ -15,7 +15,7 @@ def flow_hierarchy(G, *, weighted=True):
 
     `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G, weighted=weighted)
+    G = as_directed_graph(G, weighted=weighted)
     rows, cols, weights = G._A.to_coo()
     if len(weights) == 0:
         raise EmptyGraphError("flow_hierarchy not applicable to empty graphs")

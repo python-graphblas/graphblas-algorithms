@@ -1,5 +1,6 @@
 """Graphs from arrays of edges and from tables: class methods of `Graph`."""
 
+import warnings
 from numbers import Integral
 
 import numpy as np
@@ -176,6 +177,19 @@ def _check_not_wrapped(A, values, dup_op, build):
         )
 
 
+def _check_are_rows(n, n_edges):
+    """Say so if the largest row number is far beyond what the edges need, as that of an id is."""
+    if n <= 10**7 or n <= 200 * n_edges:  # else at most one node in 100 has an edge
+        return
+    nodes = f"The largest row number makes this a graph of {n} nodes, for {n_edges} edges"
+    advice = "If these are ids, use `from_edges`"
+    if n <= 2**60:  # the most that GraphBLAS allows
+        advice += f". If they are row numbers, pass `n={n}`"
+    if 8 * n > ga.algorithms._chunks._memory():
+        raise MemoryError(f"{nodes}, and one number for each does not fit into memory. {advice}")
+    warnings.warn(f"{nodes}. {advice}", stacklevel=3)
+
+
 def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op=None, **kwargs):
     """Build a graph from arrays of edges, edge `k` joining `source[k]` and `target[k]`.
 
@@ -188,7 +202,9 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         an edge that is given twice is one edge, unless there is a `dup_op`.
     n : int, optional
         The number of nodes. By default the number of labels, or without labels the largest row
-        number plus one, which leaves out any later nodes that have no edges.
+        number plus one, which leaves out any later nodes that have no edges. If that is far more
+        than the edges need, it warns, or raises MemoryError if one number for each node does not
+        fit into memory. If you give `n`, it does neither.
     id_to_key : sequence, optional
         The label of each node, in row order. By default a node's label is its row number.
     dup_op : str or BinaryOp, optional
@@ -220,6 +236,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     if n is None:
         labels = id_to_key if id_to_key is not None else kwargs.get("key_to_id")
         n = len(labels) if labels is not None else last + 1
+        if labels is None:
+            _check_are_rows(n, len(source))
     if last >= n:
         raise ValueError(f"Row number {last} is out of range for {n} nodes")
     if cls.is_directed(None):

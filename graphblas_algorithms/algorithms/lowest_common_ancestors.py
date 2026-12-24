@@ -6,7 +6,7 @@ from graphblas import Matrix, Vector, binary, replace, select
 from graphblas.semiring import any_pair, any_second, max_first
 
 from ._bfs import walk, walk_each
-from ._helpers import as_directed_graph, as_graph, axb_options, rows_of_pairs
+from ._helpers import as_directed_graph, axb_options, rows_of_pairs
 from .dag import topological_generations
 from .exceptions import Unbounded
 from .shortest_paths._lengths import reverse
@@ -26,7 +26,7 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     is no common ancestor, `default`. The graph should have no cycles: this raises Unbounded if they
     leave no node that qualifies, and a node with a self-loop never does.
     """
-    G = as_graph(G)
+    G = as_directed_graph(G)
     common_ancestors, other_ancestors = (
         walk(G, [G._key_to_id[node]], direction="in")[0] for node in (node1, node2)
     )

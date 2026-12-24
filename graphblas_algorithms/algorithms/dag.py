@@ -139,15 +139,18 @@ def topological_generations(G):
     >>> tasks.vector_to_dict(ga.topological_generations(tasks))
     {'plan': 0, 'walls': 1, 'pipes': 1, 'paint': 2}
     """
-    G = as_graph(G)
+    G = as_directed_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).dup(
         name="topological_generations"
     )
 
 
 def is_acyclic(G):
-    """Whether this directed graph has no cycle; a self-loop is a cycle."""
-    G = as_graph(G)
+    """Whether this directed graph has no cycle; a self-loop is a cycle.
+
+    For an undirected graph, call `is_forest`.
+    """
+    G = as_directed_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).nvals == len(G)
 
 
@@ -159,7 +162,7 @@ def dag_longest_path_lengths(G, *, weighted=True):
 
     `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G, weighted=weighted)
+    G = as_directed_graph(G, weighted=weighted)
     generation, length = _peel(G, checked_sum_type(G, "path"))
     if (generation < 0).any():
         raise Unbounded("The graph has a cycle.")
@@ -175,7 +178,7 @@ def dag_longest_path(G, ends=None, *, weighted=True):
 
     `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G, weighted=weighted)
+    G = as_directed_graph(G, weighted=weighted)
     length = dag_longest_path_lengths(G, weighted=True).to_dense()
     if len(length) == 0:
         return []

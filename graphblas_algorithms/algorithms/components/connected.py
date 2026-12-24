@@ -12,13 +12,18 @@ __all__ = [
     "number_connected_components",
 ]
 
+_DIRECTED = (
+    "For a directed one, call `ga.{}(G)`, or `ga.{}(G)` if paths have to follow the directions. "
+)
+
 
 def is_connected(G):
     """Whether there is a path between every two nodes of an undirected graph.
 
     Raises PointlessConcept if the graph has no nodes.
     """
-    return is_weakly_connected(as_undirected_graph(G))
+    directed = _DIRECTED.format("is_weakly_connected", "is_strongly_connected")
+    return is_weakly_connected(as_undirected_graph(G, directed=directed))
 
 
 def node_connected_component(G, node):
@@ -47,7 +52,8 @@ def connected_components(G):
     >>> print(G.subgraph(largest))
     Graph with 3 nodes and 2 edges
     """
-    G = as_undirected_graph(G)
+    directed = _DIRECTED.format("weakly_connected_components", "strongly_connected_components")
+    G = as_undirected_graph(G, directed=directed)
     yield from _labels.node_sets(G, _labels.weak_labels(G))
 
 
@@ -56,5 +62,6 @@ def number_connected_components(G):
 
     A node without edges is one by itself.
     """
-    G = as_undirected_graph(G)
+    names = "number_weakly_connected_components", "number_strongly_connected_components"
+    G = as_undirected_graph(G, directed=_DIRECTED.format(*names))
     return _labels.count_roots(_labels.weak_labels(G))

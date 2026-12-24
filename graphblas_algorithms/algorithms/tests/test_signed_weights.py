@@ -68,7 +68,7 @@ def _call(name, G):
 
 @pytest.mark.parametrize("name", REFUSE)
 def test_shares_of_negative_weights_are_refused(name):
-    G = _signed()
+    G = _signed(directed=name == "flow_hierarchy")
     graphs = [G] if name in ONLY_UNDIRECTED else [G, _signed(directed=True), G.matrix, G.matrix.T]
     for graph in graphs:
         with pytest.raises(ValueError, match="weights must not be negative here") as info:
