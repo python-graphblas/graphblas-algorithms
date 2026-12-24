@@ -190,7 +190,8 @@ def _triangles(L, U, *, weighted, mask=None):
 def _triangles_by_degree(L, order, size, *, weighted, mask=None):
     """`_triangles` from what `by_degree` returns for a graph of `size` nodes."""
     semiring = plus_times if weighted else plus_pair
-    C, D = _shared(L, L, weighted=weighted), semiring(L @ L).new(mask=L.S)
+    C = _shared(L, L, weighted=weighted)
+    D = semiring(L @ L).new(mask=L.S, **axb_options(L.S))
     if weighted:
         C *= L
         D *= L

@@ -178,7 +178,9 @@ _PROPERTIES = {
         else G.get_property("A")
     ),
     "has_negative_diagonal": lambda G: _is_negative(G, "min_diagonal"),
-    "by_degree": lambda G: by_degree(G.get_property("offdiag")),
+    "by_degree": lambda G: by_degree(
+        G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
+    ),
     "iso_value": _iso_value,
     "is_iso": lambda G: G.get_property("iso_value") is not None,
 }
