@@ -16,6 +16,7 @@ from ..shortest_paths.weighted import bellman_ford_path_lengths
 _BLOCK = 2**20  # pairs of an edge and a source to compare at once
 _MOST_LEVELS = 64  # to take one at a time, before two triangular solves do the rest at once
 _MOST_EDGES = 2**21  # on the shortest paths of a batch, at about 400 bytes each at the peak
+_BAND = 900  # bits of a count that a float is to hold, for the count and its inverse to fit
 
 
 def weighted_betweenness(G, batches, starts, ends, *, endpoints=False, edges=False):
@@ -47,14 +48,14 @@ def weighted_betweenness(G, batches, starts, ends, *, endpoints=False, edges=Fal
                 "0, and an undirected edge of weight 0 is such a cycle. "
                 "`weighted=False` counts edges"
             )
-        paths, pass_back = counted
+        paths, step, pass_back = counted
         counts = np.where(paths > 0, np.outer(ends, starts[batch]).ravel(), 0)
         counts[itself] = 0  # no path leads from a source to itself
         # Per path to a pair: the share that ends there, and in `passed` the share that goes on.
         share = np.divide(counts, paths, out=np.zeros(n * k), where=paths > 0)
         passed = pass_back(share)
         if edges:
-            credit = paths[tail] * (share[head] + passed[head])
+            credit = paths[tail] * step * (share[head] + passed[head])
             result += np.bincount(edge, credit, minlength=len(tails))
             continue
         passed[itself] = 0  # a source is an end of its paths, not between
@@ -111,11 +112,13 @@ def _tight(lengths, tails, heads, weights, none):
     return np.concatenate(edges), np.concatenate(sources)
 
 
+@np.errstate(over="ignore")  # what does not fit is counted once more, in bands
 def _count_paths(starts, tail, head, lengths):
-    """The shortest paths to each pair, and a function to go back over them.
+    """`(paths, step, pass_back)`: the shortest paths to each pair, and what goes back over them.
 
     `pass_back(ends)` is, at each pair, the sum over its edges to other pairs of what is in `ends`
-    there and of its own result there. Returns None if the edges have a cycle.
+    there and of its own result there, times `step`. That is 1 for each edge, unless there are too
+    many paths for a float: see `_count_paths_by_solving`. Returns None if the edges have a cycle.
     """
     size = len(lengths)
     steps = Matrix.from_coo(tail, head, True, nrows=size, ncols=size)
@@ -137,6 +140,11 @@ def _count_paths(starts, tail, head, lengths):
         level = pairs[waiting[pairs] == 0].astype(np.int64)
     if waiting.any():
         return None
+    if paths.max() >= 2.0**_BAND:
+        order = np.zeros(size)
+        for i, level in enumerate(levels):
+            order[level] = i
+        return _count_paths_by_solving(starts, tail, head, order)
 
     def pass_back(ends):
         steps_back = steps.T.new()
@@ -147,23 +155,29 @@ def _count_paths(starts, tail, head, lengths):
             passed[pairs] += values
         return passed
 
-    return paths, pass_back
+    return paths, 1.0, pass_back
 
 
-def _count_paths_by_solving(starts, tail, head, lengths):
-    """`_count_paths` where each edge leads to a longer length, in a time without the levels.
+@np.errstate(over="ignore", invalid="ignore")
+def _count_paths_by_solving(starts, tail, head, order):
+    """`_count_paths` where each edge leads to a greater number in `order`, without the levels.
 
-    The paths to a pair are those to the pairs before it, `x = starts + steps.T @ x`. In order of
-    length that is a triangular system, and so is the way back.
+    The paths to a pair are those to the pairs before it, `x = starts + steps.T @ x`. In that order
+    this is a triangular system, and so is the way back.
+
+    A pair with `2**_BAND` paths or more is in a higher band: `paths` holds its number divided by
+    `2**_BAND` once for each band. An edge to a higher band divides by as much, its `step`. There
+    are never fewer paths to its head than to its tail, so none leads to a lower band.
     """
-    size = len(lengths)
+    size = len(order)
     place = np.empty(size, np.int64)
-    place[np.argsort(lengths)] = np.arange(size)
-    # With the ones on the diagonal: SciPy 1.13 skips the entry in their place without a look
-    values = np.r_[np.full(len(tail), -1.0), np.ones(size)]
-    rows, cols = np.r_[place[tail], place], np.r_[place[head], place]
-    A = sp.sparse.csr_array((values, (rows, cols)), shape=(size, size))
-    del values, rows, cols
+    place[np.argsort(order)] = np.arange(size)
+
+    def system():
+        # With the ones on the diagonal: SciPy 1.13 skips the entry in their place without a look
+        values = np.r_[-step, np.ones(size)]
+        rows, cols = np.r_[place[tail], place], np.r_[place[head], place]
+        return sp.sparse.csr_array((values, (rows, cols)), shape=(size, size))
 
     def solve(A, b, lower):
         x = np.empty(size)
@@ -172,6 +186,14 @@ def _count_paths_by_solving(starts, tail, head, lengths):
         return solution[place]
 
     def pass_back(ends):
-        return solve(A, np.bincount(tail, ends[head], minlength=size), False)
+        return solve(A, np.bincount(tail, step * ends[head], minlength=size), False)
 
-    return solve(A.T.tocsr(), np.bincount(starts, minlength=size), True), pass_back
+    band, step = np.zeros(size, np.int64), np.ones(len(tail))
+    while True:
+        A = system()
+        paths = solve(A.T.tocsr(), np.bincount(starts, minlength=size), True)
+        too_many = ~(paths < 2.0**_BAND)  # also inf, and the NaN that SuperLU makes of it
+        if not too_many.any():
+            return paths, step, pass_back
+        band += too_many
+        step = np.ldexp(1.0, _BAND * (band[tail] - band[head]))
