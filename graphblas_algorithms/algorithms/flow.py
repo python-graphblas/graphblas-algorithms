@@ -54,9 +54,9 @@ def maximum_flow(G, source, target):
     Notes
     -----
     The time depends on how much flows how far, more than on the size of the graph. Between two
-    nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
-    road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds. A
-    path of 32,000 nodes that each have an edge to `target` took 28 seconds.
+    nodes of a graph with a million edges it was 0.1 seconds if the edges are random, and up to 0.8
+    in a road-like grid. From one side of a grid to the other, 360,000 edges took 4.5 seconds. A
+    path of 32,000 nodes that each have an edge to `target` took 11 seconds.
 
     Examples
     --------
