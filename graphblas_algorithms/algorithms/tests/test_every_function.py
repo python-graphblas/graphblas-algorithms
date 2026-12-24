@@ -76,6 +76,14 @@ SPECIAL = {
     "within_inter_cluster": PAIR,
 }
 
+# Real results also for complex weights: only one triangle of a matrix taken to be Hermitian is read
+READ_ONE_TRIANGLE = {
+    "bethe_hessian_spectrum",
+    "laplacian_spectrum",
+    "magnetic_spectrum",
+    "normalized_laplacian_spectrum",
+}
+
 # What a function may raise: the errors of the library, and these when the message says what to do
 MESSAGES = [
     "Expected an undirected graph",
@@ -180,7 +188,12 @@ def test_what_is_for_small_graphs_says_so():
         first_lines = inspect.getdoc(func).split("\nParameters\n")[0]
         if "small graph" in " ".join(first_lines.split()):
             says.add(name)
-    assert says == set(FOR_SMALL_GRAPHS.split())
+    listed = set(FOR_SMALL_GRAPHS.split())
+    assert says == listed, (
+        "Add to `FOR_SMALL_GRAPHS` the functions whose docstrings say 'small graphs': "
+        f"{sorted(says - listed)}. Take out of it, or say so in the first part of the docstring: "
+        f"{sorted(listed - says)}"
+    )
 
 
 def test_options_are_spelled_one_way():
@@ -376,16 +389,13 @@ def test_complex_weights(name, cls, edges):
     rows, cols, values = A.to_coo()
     G = cls(Matrix.from_coo(rows, cols, values + values**2 * 1j, nrows=N, ncols=N))
     answer = repr(outcome(name, G, "must be real numbers, not complex"))
-    # Some spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
-    hermitian = {
-        "bethe_hessian_spectrum",
-        "laplacian_spectrum",
-        "magnetic_spectrum",
-        "normalized_laplacian_spectrum",
-    }
-    if name not in hermitian:
+    if name not in READ_ONE_TRIANGLE:
         uses_weights = outcome(name, cls(A)) != outcome(name, cls((A**2).new()))
-        assert not uses_weights or re.search(r"\dj|not complex", answer)
+        assert not uses_weights or re.search(r"\dj|not complex", answer), (
+            f"`{name}` uses the weights but loses the imaginary parts of complex ones. Refuse "
+            "them with `check_real` or, if the result is real because only one triangle of a "
+            "matrix that is taken to be Hermitian is read, add the name to `READ_ONE_TRIANGLE`"
+        )
 
 
 # What is about the weights themselves, and what returns a graph with the weights that it was given
