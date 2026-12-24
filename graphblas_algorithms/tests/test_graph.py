@@ -274,7 +274,6 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert cls.from_coo(source, target, [2, 3], dup_op=binary.min).matrix[0, 1].new() == 2
     assert cls.from_coo(source, target, [2, 3], dup_op=binary.plus).matrix[0, 1].new() == 5
     assert cls.from_coo(source, target, 1, dup_op=binary.plus).matrix[0, 1].new() == 2
-    assert cls.from_coo(source, target, dup_op=binary.plus).matrix[0, 1].new() == 1
     # NaN is a value like any other here, though GraphBLAS's min and max skip it.
     nan = float("nan")
     with pytest.raises(ValueError, match="more than once with different values"):
@@ -282,6 +281,38 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert np.isnan(cls.from_coo(source, target, [nan, nan]).matrix[0, 1].new().value)
     # The two directions of an edge are one edge only where there are no directions.
     assert DiGraph.from_coo([0, 1], [1, 0], [2, 3]).matrix.nvals == 2
+
+
+@each_class
+def test_a_dup_op_without_values_counts_the_edges(cls):
+    source, target = [0, 0, 1, 2], [1, 1, 0, 0]
+    names = list("abcd")
+    ends = [names[i] for i in source], [names[i] for i in target]
+    both = 2 if cls is DiGraph else 3
+    for op, count in [("plus", both), (binary.plus, both), ("min", 1), (binary.second, 1)]:
+        for G in [
+            cls.from_coo(source, target, dup_op=op, id_to_key=names[:3]),
+            cls.from_edges(*ends, dup_op=op),
+            cls.from_edges([], [], nodes=names[:3]).with_edges(*ends, dup_op=op),
+        ]:
+            assert G["a"]["b"] == {"weight": count}
+            assert G["c"]["a"] == {"weight": 1}
+            assert G.number_of_edges() == (3 if cls is DiGraph else 2)
+    assert cls.from_edges(*ends, dup_op="plus", weight="trips")["a"]["b"] == {"trips": both}
+    # Without a `dup_op`, the edges only say which nodes are linked
+    G = cls.from_edges(*ends)
+    assert G["a"]["b"] == {}
+    # The new edges are counted, not those of the graph, which weigh 1 or what they did
+    H = G.with_edges(["a", "a", "a", "c"], ["b", "b", "b", "d"], dup_op="plus")
+    assert (H["a"]["b"], H["c"]["a"], H["c"]["d"]) == tuple({"weight": n} for n in (3, 1, 1))
+    G = cls.from_edges(["a", "c"], ["b", "a"], [5, 7], weight="km")
+    H = G.with_edges(["a", "a"], ["b", "b"], dup_op="plus")
+    assert (H["a"]["b"], H["c"]["a"]) == ({"km": 2}, {"km": 7})
+    with pytest.raises(ValueError, match="dup_op='sum' is not an operator"):
+        cls.from_edges(*ends, dup_op="sum")
+    for values in [None, 1, [1, 2, 3, 4]]:
+        with pytest.raises(ValueError, match=r"`weight` is None.*leave out `values` and `dup_op`"):
+            cls.from_edges(*ends, values, dup_op="plus", weight=None)
 
 
 @pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
@@ -893,7 +924,10 @@ def test_from_networkx_counts_parallel_edges_without_a_weight(cls):
     assert nx.pagerank(G) == pytest.approx(nx.pagerank(M))
     # Without parallel edges, it is a graph without weights, as from any other nx.Graph
     path = nx.path_graph(3, create_using=type(M))
-    assert cls.from_networkx(path).to_edges()[2] is None
+    simple = nx.path_graph(3, create_using=nx.DiGraph if cls is DiGraph else nx.Graph)
+    for N in [path, simple]:
+        assert cls.from_networkx(N).to_edges()[2] is None
+        assert cls.from_networkx(N, dup_op="plus")[0][1] == {"weight": 1}
     empty = cls.from_networkx(type(M)(), dup_op="min")
     assert len(empty) == empty.number_of_edges() == 0
 
@@ -972,7 +1006,7 @@ def test_new_graphs_with_changes(cls, weight, names):
         u, v = ([among[i] for i in rng.integers(0, len(among), k)] for _ in range(2))
         if step % 4 < 2:
             values = None if weight is None or step % 3 == 0 else rng.integers(1, 9, k) / 2
-            G = G.with_edges(u, v, values, dup_op=binary.second)
+            G = G.with_edges(u, v, values, dup_op=None if values is None else binary.second)
             for i in range(k):
                 data = N.get_edge_data(u[i], v[i], {weight: 1}) if values is None else None
                 N.add_edge(u[i], v[i], **(data or {weight: values[i]}) if weight else {})
@@ -1168,9 +1202,14 @@ def test_to_undirected_with_dup_op():
     G = DiGraph.from_coo([0, 1], [1, 0], np.array([100, 90], np.int8))
     assert G.to_undirected(dup_op=binary.max).matrix.dtype == np.int8
     assert G.to_undirected(dup_op=monoid.plus)[0][1] == {"weight": 190}
-    # Each edge of a graph without weights counts 1
-    U = DiGraph.from_coo([0, 1], [1, 0]).to_undirected(dup_op=binary.plus)
-    assert U.matrix.to_coo()[2].tolist() == [1, 1]
+    # Each edge of a graph without weights counts 1, a self-loop too
+    G = DiGraph.from_coo([0, 1, 1, 2], [1, 0, 2, 2])
+    for op, count in [("plus", 2), (binary.max, 1)]:
+        U = G.to_undirected(dup_op=op)
+        assert list(U.edges(data="weight")) == [(0, 1, count), (1, 2, 1), (2, 2, 1)]
+        R = G.to_undirected(reciprocal=True, dup_op=op)
+        assert list(R.edges(data="weight")) == [(0, 1, count), (2, 2, 1)]
+    assert G.to_undirected()[0][1] == {}
 
 
 @pytest.mark.parametrize("cls", [Graph, DiGraph])
