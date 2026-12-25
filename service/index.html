@@ -1662,9 +1662,13 @@ loaded graph needs these calls too.</p>
 <li><strong><code>with nx.config(...)</code></strong> changes the settings of every thread. Set them once at the start, or pass <code>backend=</code>.</li>
 <li><strong>NumPy on macOS:</strong> conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several Python
   threads call <code>np.linalg.inv</code> or <code>np.linalg.solve</code> at once. What runs beside them can go wrong too, such as
-  <code>ga.all_pairs_effective_resistance</code>. <code>conda list openblas</code> shows your version, and 0.3.34 is right. If you cannot
-  upgrade, set <code>OMP_NUM_THREADS=1</code> before Python starts (<code>OPENBLAS_NUM_THREADS=1</code> does not help), then raise
-  <code>gb.ss.config["nthreads"]</code> for GraphBLAS.</li>
+  <code>ga.all_pairs_effective_resistance</code>. <code>conda list openblas</code> shows your version. 0.3.34 repairs this, but not the next
+  one. If you cannot upgrade, set <code>OMP_NUM_THREADS=1</code> before Python starts (<code>OPENBLAS_NUM_THREADS=1</code> does not help),
+  then raise <code>gb.ss.config["nthreads"]</code> for GraphBLAS.</li>
+<li><strong>OpenBLAS up to 0.3.34, with two threads or more,</strong> can end the process while a function such as
+  <code>ga.effective_graph_resistance</code> or <code>ga.kemeny_constant</code> inverts a large dense matrix: on macOS from about 12,000 nodes
+  with two threads, and 16,000 with three. With one it does not, so set <code>OMP_NUM_THREADS=1</code> and then <code>nthreads</code>, as
+  above.</li>
 </ul>
 <p><strong>Set <code>sys.setswitchinterval(0.0002)</code> at the start.</strong> A call gives up Python's lock many times, and to get it back from
 a thread that is busy in Python it waits up to this long, by default 5 ms. Beside three such threads, a new version took

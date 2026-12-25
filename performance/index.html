@@ -1780,7 +1780,7 @@ as long with hubs, and 1.1 times on the road map. SuiteSparse does not compile u
   (<code>conda install c-compiler</code>). The PyPI wheels cannot.</li>
 <li><code>GRAPHBLAS_JIT_C_CONTROL=on python my_script.py</code> does the same without touching the code.</li>
 <li>Setting <code>gb.ss.config["jit_c_control"] = "on"</code> does not try the compiler. If it does not work, the first call
-  that needs it raises <code>JitError</code>.</li>
+  that needs it raises <code>JitError</code> or, rarely, returns a wrong result.</li>
 <li>Do not let several processes compile into the same cache at once; that can give wrong results,
   raise <code>JitError</code> or hang.
   With multiprocessing, dask or pytest-xdist, leave the JIT off or give each process its own
