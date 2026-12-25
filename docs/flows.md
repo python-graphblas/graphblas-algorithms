@@ -84,7 +84,7 @@ Add a node that feeds all the springs, or one that all the towns lead to. `np.in
 ## How many links must fail
 
 `ga.edge_connectivity` is the fewest links that must fail before one node is cut off from another. There are as
-many ways between the two that share no link. Weights do not count here.
+many ways between the two that share no link. Weights do not count here, as they do in `ga.global_minimum_cut`.
 
 ```pycon
 >>> cables = ga.Graph.from_edges(["ann", "ann", "bob", "cat", "cat"], ["bob", "cat", "cat", "dan", "eve"])

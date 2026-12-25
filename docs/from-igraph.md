@@ -80,6 +80,7 @@ Leave out the weights or the names if `g` has none, and use `ga.Graph` if it is 
 | `u.articulation_points()`                                              | `ga.articulation_points(U)`                                   |
 | `u.bridges()`                                                          | `ga.bridges(U)`                                               |
 | `g.maxflow_value(s, t, capacity="weight")`                             | `ga.maximum_flow(G, s, t).value`                              |
+| `u.mincut(capacity="weight")`                                          | `ga.global_minimum_cut(U)`                                    |
 | `g.delete_vertices(S)`                                                 | `G.without_nodes(S)`                                          |
 | `g.induced_subgraph(S)`                                                | `G.subgraph(S)`                                               |
 

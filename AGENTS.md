@@ -104,6 +104,7 @@ In a wrapper:
 - An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
   it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
   error or another text, catch the library's in the wrapper and raise that, as `nxapi/dag.py` does for a cycle.
+  Where NetworkX has an answer, such as inf, write `@left_to_networkx(OverflowError)`.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
 ## Adding to the library
@@ -116,8 +117,9 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `walk_each` from each by itself. `components/_labels.py` has `weak_labels` and
   `strong_component_labels`: for each node, a number for its component. In `shortest_paths/`,
   `distance_batches` yields the distances from many nodes, some rows at a time, and `hop_counts` how
-  many of them are 1, 2 or more edges from each node. SciPy's `csgraph` is welcome too. It takes
-  only 32-bit indices, as `scipy_graph` in `_helpers.py` makes them.
+  many of them are 1, 2 or more edges from each node. `solve` in `_linear.py` finds
+  `x = A @ x + b`. Before you make a dense matrix, call `check_dense` from `_chunks.py`. SciPy's
+  `csgraph` is welcome too. It takes only 32-bit indices, as `scipy_graph` in `_helpers.py` makes them.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only one kind of graph has an answer, use `as_undirected_graph` or
   `as_directed_graph`. Where complex weights have no meaning, call `check_real`, and where a weight is
@@ -174,6 +176,8 @@ is a short example, `personalized_pagerank` a long one.
   `KeyError` for a node that is not in the graph.
 - Floats match within a tolerance: compare with `pytest.approx`. Do not slow the code down to
   reproduce NetworkX's rounding.
+- Equations can lose all digits without an error, even in a long chain without weights. Where you solve
+  some, compare with Python's `fractions`, and with the nodes numbered in another order.
 - Where several answers are valid (order, tie-breaks, which BFS tree), return any valid one, and
   test that it is valid. Do honor `nodelist=`, `seed=` and the like.
 - One of NetworkX's own tests may expect a wrong value, or something a converted graph cannot show,
@@ -199,8 +203,9 @@ nx.pagerank(cls.from_networkx(G))  # of the edges' "weight"; for another attribu
   Speed is never a reason for `can_run` to decline.
 - If NetworkX is done before the graph would be converted, as when it reads only the edges of a few given
   nodes or searches a small graph once, leave the call to it with `@should_run(...)`, which backend graphs
-  skip. The rules are in `nxapi/_utils.py`. If it depends on more than the number of nodes, serve the
-  call. What makes a matrix of the whole graph has no rule: for a large one, NetworkX takes longer.
+  skip. The rules are in `nxapi/_utils.py`, also `weights_of_0`, for a call where NetworkX has another answer
+  that is as valid. If it depends on more than the number of nodes, serve the call. What makes a matrix of
+  the whole graph has no rule: for a large one, NetworkX takes longer.
 - Leave conversion from NetworkX out of benchmarks. For the time of the algorithm alone, call the library's
   function: NetworkX's also fills a dict.
 
