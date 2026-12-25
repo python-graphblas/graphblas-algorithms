@@ -1,3 +1,5 @@
+from numbers import Real
+
 import numpy as np
 from graphblas import Vector
 
@@ -57,6 +59,14 @@ def _to_array(values, counts, normalized, mapping):
     return result / result.sum() if normalized else result
 
 
+def _as_float(key):
+    """A key of `mapping`, which may be anything, or NaN if it cannot be a degree."""
+    try:
+        return float(key) if isinstance(key, Real) else np.nan
+    except OverflowError:  # an integer that is too large
+        return np.nan
+
+
 def attribute_mixing_dict(G, attribute, nodes=None, normalized=False):
     G = to_graph(G, node_attrs=[attribute])
     return _to_dict(*_attribute_mixing(G, attribute, nodes), normalized)
@@ -76,4 +86,8 @@ def degree_mixing_matrix(
     G, x="out", y="in", weight=None, nodes=None, normalized=True, mapping=None
 ):
     G = to_graph(G, weight=weight)
-    return _to_array(*_degree_mixing(G, x, y, weight, nodes), normalized, mapping)
+    keys = None
+    if mapping is not None:
+        keys = np.sort(np.array([_as_float(key) for key in mapping], float))
+        keys = keys[np.isfinite(keys)]
+    return _to_array(*_degree_mixing(G, x, y, weight, nodes, keys), normalized, mapping)

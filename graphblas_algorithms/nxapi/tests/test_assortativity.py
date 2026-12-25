@@ -91,8 +91,171 @@ def test_assortativity_of_a_constant_degree(func):
     # 0.1 + 0.1 + 0.1 differs from 0.3 in the last bit
     nx.set_edge_attributes(G, 0.1, "weight")
     G.add_edge(5, 6, weight=0.3)
-    assert len(nx.degree_mixing_dict(G, weight="weight", backend="graphblas")) == 2
+    assert nx.degree_mixing_dict(G, weight="weight", backend="graphblas") == {0.3: {0.3: 14}}
     assert math.isnan(func(G, weight="weight", backend="graphblas"))
+
+
+def _tenths(cls, weights=(1, 2, 3, 7), n=60, m=400):
+    """A graph with weights such as 0.1, and one with ten times these, which are exact."""
+    rng = np.random.default_rng(1)
+    exact = cls()
+    exact.add_nodes_from(range(n))
+    for (u, v), weight in zip(rng.integers(n, size=(m, 2)), rng.choice(weights, m), strict=True):
+        exact.add_edge(int(u), int(v), weight=int(weight))
+    G = cls()
+    G.add_nodes_from(exact)
+    G.add_weighted_edges_from([(u, v, w / 10) for u, v, w in exact.edges(data="weight")])
+    return G, exact
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_degrees_that_differ_by_rounding_are_one(cls):
+    G, exact = _tenths(cls)
+    assert len(set(dict(G.degree(weight="weight")).values())) > len(
+        set(dict(exact.degree(weight="weight")).values())
+    )
+    H, exact_H = (native(graph) for graph in [G, exact])
+    kinds = KINDS if G.is_directed() else ["out"]
+    for x in kinds:
+        for y in kinds:
+            for nodes in [None, range(40)]:
+                kwargs = {"weighted": True, "nodes": nodes}
+                degrees, counts = ga.degree_mixing(H, x, y, **kwargs)
+                expected, exact_counts = ga.degree_mixing(exact_H, x, y, **kwargs)
+                np.testing.assert_allclose(degrees, expected / 10, rtol=1e-14)
+                assert counts.isequal(exact_counts)
+
+
+def test_degrees_of_other_sizes_stay_apart():
+    degrees = [1e-3, 2e-3, 0.5, 0.5 + 1e-9, 1e12, 1e12 + 10, math.inf]
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(i, i + 10, degree) for i, degree in enumerate(degrees)])
+    G.add_weighted_edges_from([(20, 21, -math.inf), (21, 22, math.nan)])
+    found, counts = ga.degree_mixing(native(G), weighted=True)
+    np.testing.assert_array_equal(found, [-math.inf, *degrees, math.nan])
+    assert counts.reduce_scalar().get() == G.number_of_edges()
+
+
+def _degrees(G):
+    """The weighted degrees that the nodes of `G` have, as NetworkX adds them."""
+    views = [G.in_degree, G.out_degree] if G.is_directed() else [G.degree]
+    return sorted({degree for view in views for _, degree in view(weight="weight")})
+
+
+def _by_tenth(matrix, keys):
+    """The `matrix` for `keys` as one for ten times the degrees, as whole numbers."""
+    tenths = [round(10 * float(key)) for key in keys]
+    is_tenth = np.equal.outer(tenths, sorted(set(tenths))).astype(int)
+    return is_tenth.T @ matrix @ is_tenth
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("weights", [(1, 2, 3, 7), (1, 2, 3, -3)])
+def test_mapping_finds_the_degrees_of_networkx(cls, weights):
+    G, _ = _tenths(cls, weights)
+    keys = _degrees(G)
+    ours = nx.degree_mixing_dict(G, weight="weight", backend="graphblas")
+    assert not ours.keys() <= set(keys)
+    mapping = {key: i for i, key in enumerate(keys)}
+    for nodes in [None, range(40)]:
+        kwargs = {"weight": "weight", "mapping": mapping, "nodes": nodes, "normalized": False}
+        # NetworkX too has some degrees more than once
+        expected = _by_tenth(nx.degree_mixing_matrix(G, **kwargs), keys)
+        for graph in [G, native(G)]:
+            result = nx.degree_mixing_matrix(graph, **kwargs, backend="graphblas")
+            np.testing.assert_array_equal(_by_tenth(result, keys), expected)
+    # NetworkX's version calls `degree_mixing_matrix`, which comes to this backend
+    expected = nx.degree_assortativity_coefficient(G, weight="weight")
+    with nx.config(backend_priority=["graphblas"]):
+        result = nx.degree_assortativity_coefficient(G, weight="weight", backend="networkx")
+    assert result == pytest.approx(expected)
+
+
+def test_mapping_finds_sums_in_float32():
+    G, exact = _tenths(nx.DiGraph)
+    for _, _, attrs in G.edges(data=True):
+        attrs["weight"] = np.float32(attrs["weight"])
+    H = native(G)
+    assert H.matrix.dtype == "FP32"
+    kwargs = {"weight": "weight", "normalized": False}
+    mapping = {degree: i for i, degree in enumerate(_degrees(exact))}
+    expected = nx.degree_mixing_matrix(exact, mapping=mapping, **kwargs)
+    by_row, by_column = H.matrix.reduce_rowwise().new(), H.matrix.reduce_columnwise().new()
+    for keys in [_degrees(G), np.union1d(by_row.to_dense(0), by_column.to_dense(0)).tolist()]:
+        mapping = {key: i for i, key in enumerate(keys)}
+        for graph in [G, H]:
+            result = nx.degree_mixing_matrix(graph, mapping=mapping, **kwargs, backend="graphblas")
+            np.testing.assert_array_equal(_by_tenth(result, keys), expected)
+
+
+def _mix(edges, mapping, **kwargs):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from(edges)
+    kwargs |= {"weight": "weight", "normalized": False, "backend": "graphblas"}
+    return nx.degree_mixing_matrix(G, mapping=mapping, **kwargs).tolist()
+
+
+def test_mapping_leaves_out_other_degrees():
+    edges = [(0, 1, 0.5), (2, 3, 0.01), (4, 5, 1e12)]
+    assert _mix(edges, {0.01: 0, 1e12: 1}) == [[1, 0], [0, 1]]
+    assert _mix(edges, {0.01: 0, 0.5 + 1e-9: 1}) == [[1, 0], [0, 0]]
+    assert _mix(edges, {}) == []
+    # Also where another edge has a negative weight
+    edges = [("a", "b", 1e12), ("c", "d", 0.5), ("e", "f", 0.01), ("g", "h", -1.0)]
+    assert _mix(edges, {1e12: 0, 0.01: 1, -1.0: 2}) == [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    # Whole numbers are exact, also where so many in float32 could be off by 3 in all
+    edges = [(i, "ab"[k], np.float32(1)) for k in range(2) for i in range(5000 + k)]
+    assert _mix(edges, {2: 0, 5000: 1}) == [[0, 5000], [0, 0]]
+
+
+def test_an_exact_key_comes_first():
+    for degree in [0.3, 0.6, 1.1, 1e6 + 0.1, -0.7]:
+        keys = [degree, *np.nextafter(degree, [-math.inf, math.inf]).tolist()]
+        edges = [(2 * i, 2 * i + 1, key) for i, key in enumerate(keys)]
+        assert _mix(edges, {key: i for i, key in enumerate(keys)}) == np.eye(3).tolist()
+
+
+def test_mapping_adds_two_degrees_with_one_key():
+    # Two nodes have the weights 0 in all, but 0.1 + 0.2 - 0.3 leaves 5.6e-17
+    some = [(0, 1, 0.1), (0, 2, 0.2), (0, 3, -0.3), (4, 1, 0.3), (4, 2, -0.3), (5, 6, 1.0)]
+    assert _mix(some, {0.0: 0, 0.4: 1, -0.1: 2, -0.3: 3, 1: 4})[0] == [0, 2, 2, 1, 0]
+
+
+def test_mapping_finds_whole_degrees_of_fractions():
+    # Less than 1 in floats, but SuiteSparse adds these weights in an order that gives 1
+    edges = [(i, j, w) for i in "abc" for j, w in zip("abc", [0.7, 0.2, 0.1], strict=True)]
+    assert _mix(edges, {0.7 + 0.2 + 0.1: 0}, x="out", y="out") == [[9]]
+
+
+def test_mapping_finds_the_degrees_of_this_backend():
+    # 0.3 and 10.7 - 10.4 count as one degree, and the least of them is the key
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([("a", "x", 0.3), ("b", "y", 10.7), ("b", "z", -10.4)])
+    degrees = nx.degree_mixing_dict(G, weight="weight", backend="graphblas")
+    assert sorted(degrees) == [-10.4, 10.7 - 10.4, 10.7]
+    assert np.sum(_mix(G.edges(data="weight"), {key: i for i, key in enumerate(degrees)})) == 3
+
+
+@pytest.mark.parametrize("dtype", [np.float32, float])
+def test_mapping_finds_a_node_with_many_edges(dtype):
+    n = 100_000  # added one by one, equal weights are all rounded the same way
+    weights = np.full(n, 0.1, dtype)
+    G = ga.DiGraph.from_coo(np.arange(1, n + 1), np.zeros(n, int), weights)
+    mapping = {weights[0]: 0, np.cumsum(weights, dtype=dtype)[-1]: 1}
+    kwargs = {"weight": "weight", "mapping": mapping, "normalized": False}
+    assert nx.degree_mixing_matrix(G, **kwargs).tolist() == [[0, n], [0, 0]]
+
+
+@pytest.mark.parametrize("dtype", [int, bool, float])
+def test_mapping_with_keys_that_are_no_degrees(dtype):
+    """Only a number is near to another, and an exact key comes first."""
+    others = ["1", None, (1, 2), math.nan, math.inf, -math.inf, 1j, 10**400, 1 + 1e-14, 2**60]
+    mapping = {key: i for i, key in enumerate([*others, 1, 0])}
+    edges = [(0, 1, dtype(1)), (1, 2, dtype(1))]
+    expected = np.zeros((12, 12))
+    expected[10, 10] = 2
+    assert _mix(edges, mapping) == expected.tolist()
+    assert _mix(edges, dict.fromkeys(["a", math.nan], 0)) == [[0, 0], [0, 0]]
 
 
 def test_complex_weights():
