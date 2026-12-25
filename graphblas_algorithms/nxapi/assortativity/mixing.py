@@ -2,7 +2,7 @@ import math
 from numbers import Real
 
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, dtypes
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._chunks import check_dense
@@ -80,6 +80,8 @@ def _by_key(G, degrees, counts, mapping):
         size[:] = size.max(where=np.isfinite(size), initial=0)
     # Each of up to `len(G)` additions may round. For a node with 100,000 edges it can be 2e-12
     rounding = max(ROUNDING, len(G) * np.finfo(float).eps)
+    if G._A.dtype == dtypes.FP32:  # added in float32 for the keys, but in float64 for `degrees`
+        rounding = 1e-5
     is_near = np.abs(ordered[nearest] - x) < rounding * size
     index = {}
     new = np.empty(x.size, np.int64)  # the number of each group, the same for two with one key

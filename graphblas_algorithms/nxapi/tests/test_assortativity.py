@@ -136,28 +136,56 @@ def test_degrees_of_other_sizes_stay_apart():
     assert counts.reduce_scalar().get() == G.number_of_edges()
 
 
+def _degrees(G):
+    """The weighted degrees that the nodes of `G` have, as NetworkX adds them."""
+    views = [G.in_degree, G.out_degree] if G.is_directed() else [G.degree]
+    return sorted({degree for view in views for _, degree in view(weight="weight")})
+
+
+def _by_tenth(matrix, keys):
+    """The `matrix` for `keys` as one for ten times the degrees, as whole numbers."""
+    tenths = [round(10 * float(key)) for key in keys]
+    is_tenth = np.equal.outer(tenths, sorted(set(tenths))).astype(int)
+    return is_tenth.T @ matrix @ is_tenth
+
+
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("weights", [(1, 2, 3, 7), (1, 2, 3, -3)])
 def test_mapping_finds_the_degrees_of_networkx(cls, weights):
     G, _ = _tenths(cls, weights)
-    view = [G.degree] if cls is nx.Graph else [G.in_degree, G.out_degree]
-    keys = sorted({degree for degrees in view for _, degree in degrees(weight="weight")})
+    keys = _degrees(G)
     ours = nx.degree_mixing_dict(G, weight="weight", backend="graphblas")
     assert not ours.keys() <= set(keys)
     mapping = {key: i for i, key in enumerate(keys)}
-    tenths = [round(10 * key) for key in keys]  # NetworkX too has some degrees more than once
-    is_tenth = np.equal.outer(tenths, sorted(set(tenths))).astype(int)
     for nodes in [None, range(40)]:
         kwargs = {"weight": "weight", "mapping": mapping, "nodes": nodes, "normalized": False}
-        expected = is_tenth.T @ nx.degree_mixing_matrix(G, **kwargs) @ is_tenth
+        # NetworkX too has some degrees more than once
+        expected = _by_tenth(nx.degree_mixing_matrix(G, **kwargs), keys)
         for graph in [G, native(G)]:
             result = nx.degree_mixing_matrix(graph, **kwargs, backend="graphblas")
-            np.testing.assert_array_equal(is_tenth.T @ result @ is_tenth, expected)
+            np.testing.assert_array_equal(_by_tenth(result, keys), expected)
     # NetworkX's version calls `degree_mixing_matrix`, which comes to this backend
     expected = nx.degree_assortativity_coefficient(G, weight="weight")
     with nx.config(backend_priority=["graphblas"]):
         result = nx.degree_assortativity_coefficient(G, weight="weight", backend="networkx")
     assert result == pytest.approx(expected)
+
+
+def test_mapping_finds_sums_in_float32():
+    G, exact = _tenths(nx.DiGraph)
+    for _, _, attrs in G.edges(data=True):
+        attrs["weight"] = np.float32(attrs["weight"])
+    H = native(G)
+    assert H.matrix.dtype == "FP32"
+    kwargs = {"weight": "weight", "normalized": False}
+    mapping = {degree: i for i, degree in enumerate(_degrees(exact))}
+    expected = nx.degree_mixing_matrix(exact, mapping=mapping, **kwargs)
+    by_row, by_column = H.matrix.reduce_rowwise().new(), H.matrix.reduce_columnwise().new()
+    for keys in [_degrees(G), np.union1d(by_row.to_dense(0), by_column.to_dense(0)).tolist()]:
+        mapping = {key: i for i, key in enumerate(keys)}
+        for graph in [G, H]:
+            result = nx.degree_mixing_matrix(graph, mapping=mapping, **kwargs, backend="graphblas")
+            np.testing.assert_array_equal(_by_tenth(result, keys), expected)
 
 
 def _mix(edges, mapping):
@@ -172,6 +200,8 @@ def test_mapping_leaves_out_other_degrees():
     assert _mix(edges, {0.01: 0, 1e12: 1}) == [[1, 0], [0, 1]]
     assert _mix(edges, {0.01: 0, 0.5 + 1e-9: 1}) == [[1, 0], [0, 0]]
     assert _mix(edges, {}) == []
+    edges = [(0, 1, np.float32(50_000)), (2, 3, np.float32(50_001))]
+    assert _mix(edges, {50_000: 0}) == [[1]]
 
 
 def test_mapping_adds_two_degrees_with_one_key():
