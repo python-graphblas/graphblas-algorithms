@@ -20,9 +20,11 @@ PACKAGE = Path(ga.__file__).parent
 @pytest.fixture(scope="module", autouse=True)
 def every_product_has_options():
     """Fail at once, because without the options most of these tests never return."""
-    mask = Matrix.from_dense(np.ones((1, 300)))
-    mask.ss.config["sparsity_control"] = "bitmap"
-    assert axb_options(mask.S), "SuiteSparse can loop forever: see `axb_options`"
+    M = Matrix.from_dense(np.ones((1, 300)))
+    M.ss.config["sparsity_control"] = "bitmap"
+    for mask in (M.S, M.V):
+        method = axb_options(mask).get("axb_method")
+        assert method in {"gustavson", "dot"}, "SuiteSparse can loop forever: see `axb_options`"
     found = [
         f"{path.relative_to(PACKAGE)}:{line}"
         for path in PACKAGE.rglob("*.py")
