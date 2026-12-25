@@ -17,6 +17,21 @@ from graphblas_algorithms.algorithms._helpers import axb_options
 PACKAGE = Path(ga.__file__).parent
 
 
+@pytest.fixture(scope="module", autouse=True)
+def every_product_has_options():
+    """Fail at once, because without the options most of these tests never return."""
+    mask = Matrix.from_dense(np.ones((1, 300)))
+    mask.ss.config["sparsity_control"] = "bitmap"
+    assert axb_options(mask.S), "SuiteSparse can loop forever: see `axb_options`"
+    found = [
+        f"{path.relative_to(PACKAGE)}:{line}"
+        for path in PACKAGE.rglob("*.py")
+        if "tests" not in path.parts
+        for line in products_without_options(path.read_text())
+    ]
+    assert not found, "SuiteSparse can loop forever: see `axb_options`"
+
+
 @pytest.fixture
 def hubs():
     """Three nodes joined to every one of 300 others, and a path among the first few."""
@@ -86,8 +101,9 @@ def test_clustering_of_all_but_the_hubs(name):
 
 
 def test_minimum_spanning_forests():
-    G = ga.Graph.from_networkx(nx.star_graph(299))
-    groups = Matrix.from_coo(np.zeros(200, int), np.arange(200), 1, nrows=1, ncols=300)
+    # The smallest graph with a row of more than 256 entries that is not full
+    G = ga.Graph.from_networkx(nx.star_graph(257))
+    groups = Matrix.from_coo(np.zeros(200, int), np.arange(200), 1, nrows=1, ncols=258)
     _, node, parent = ga.minimum_spanning_forest_per_group(G, groups).to_coo()
     assert node.tolist() == list(range(200))
     assert not parent.any()
@@ -159,16 +175,6 @@ def is_mask(node):
     return (
         is_complement(node) or getattr(node, "attr", None) in {"S", "V"} or "mask" in ast.dump(node)
     )
-
-
-def test_every_product_under_a_mask_has_options():
-    found = [
-        f"{path.relative_to(PACKAGE)}:{line}"
-        for path in PACKAGE.rglob("*.py")
-        if "tests" not in path.parts
-        for line in products_without_options(path.read_text())
-    ]
-    assert not found, "SuiteSparse can loop forever: see `axb_options`"
 
 
 @pytest.mark.parametrize(
