@@ -207,6 +207,10 @@ def axb_options(mask, method="gustavson"):
     to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash method
     that does, so take another one.
 
+    This trusts a mask that is stored as sparse. So such a mask must be stored by row if the output
+    is, or by column if the output is, or be `B` itself. Otherwise SuiteSparse uses a copy that is,
+    and the copy is a bitmap if the mask is more than 40 percent full.
+
     Pass "dot" for `A @ x`, but never for `x @ A`: with few entries in `x` it took 350 ms, not 1.5.
     Pass it too where `A` or `B` is about as full as the mask, or is the mask. There Gustavson's
     method is slower than SuiteSparse's own choice, and "dot" is slower where both are much sparser
