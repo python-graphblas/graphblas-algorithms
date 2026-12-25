@@ -16,6 +16,7 @@ from .._helpers import as_sparse, scipy_graph
 _any_second = any_second[UINT64]
 _min_second = min_second[UINT64]
 _FEW_ENTRIES = 2**14
+_BLOCK = 2**15  # nodes whose roots are found at once, few enough to stay in cache
 
 
 def weak_component_labels(A, *, directed=False):
@@ -81,9 +82,9 @@ def _numbered(parent):
 
     No parent may be greater than its child. `parent` is overwritten.
     """
-    # Block by block, so what lies above a block is a root already, and the block stays in cache
-    for start in range(0, len(parent), 2**15):
-        block = parent[start : start + 2**15]
+    # Block by block, so what lies above a block is a root already
+    for start in range(0, len(parent), _BLOCK):
+        block = parent[start : start + _BLOCK]
         while not np.array_equal(above := parent[block], block):
             block[:] = above
     return component_numbers(parent)
