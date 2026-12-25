@@ -201,7 +201,7 @@ def needs_positive_weights(bound, *, zero=False):
 
 
 def weights_of_0(bound):
-    """The `should_run` rule where an edge of weight 0 is one for NetworkX and none here, or back.
+    """The `should_run` rule if an edge of weight 0 counts either here or in NetworkX, not in both.
 
     Some of its functions read the "weight" of an edge without a `weight` argument.
     """
@@ -456,8 +456,6 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     labels = kwargs.get("id_to_key")
     if labels is not None and any(label is None for label in labels):
         raise ValueError("None cannot be a node")
-    try:
+    # For a label that is missing, or a value that is not a number: NetworkX may take them
+    with left_to_networkx(TypeError, ValueError):
         return constructor(source, target, **kwargs)
-    except (TypeError, ValueError) as exc:
-        # A label that is missing, or a value that is not a number: NetworkX may take them.
-        raise NotImplementedError(str(exc)) from exc

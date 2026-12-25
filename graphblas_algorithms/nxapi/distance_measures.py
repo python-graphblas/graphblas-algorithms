@@ -176,7 +176,7 @@ def effective_graph_resistance(G, weight=None, invert_weight=True):
     return algorithms.effective_graph_resistance(G, weighted=True, conductance=not invert_weight)
 
 
-# With them, NetworkX has a number even if they alone hold the graph together.
+# If only edges of weight 0 hold the graph together, NetworkX has a number, and this an error
 @should_run(weights_of_0)
 @networkx_errors()
 def kemeny_constant(G, *, weight=None):

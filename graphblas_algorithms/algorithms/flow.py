@@ -88,7 +88,8 @@ def maximum_flow(G, source, target):
 def minimum_cut(G, source, target):
     """The least capacity to take away so that nothing flows from `source` to `target`.
 
-    `G`, `value` and the errors are as for `maximum_flow`.
+    `G`, `value` and the errors are as for `maximum_flow`. Without two nodes to name, see
+    `global_minimum_cut`.
 
     Returns
     -------

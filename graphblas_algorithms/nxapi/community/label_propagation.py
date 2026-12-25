@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import node_sets
 from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from .._utils import can_run, draw_seed, undirected_only
+from .._utils import can_run, draw_seed, left_to_networkx, undirected_only
 
 __all__ = [
     "asyn_lpa_communities",
@@ -13,12 +13,10 @@ __all__ = [
 
 def _communities(G, weight, ties, seed=None):
     # Not later, when a set is read, so that NetworkX can still answer for its own graphs
-    try:
+    with left_to_networkx(ValueError):
         labels = algorithms.label_propagation(
             G, weighted=weight is not None, self_loops=True, ties=ties, seed=seed
         )
-    except ValueError as e:
-        raise NotImplementedError(str(e)) from e
     return node_sets(G, labels.to_dense())
 
 
