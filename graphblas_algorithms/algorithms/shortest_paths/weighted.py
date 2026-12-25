@@ -34,7 +34,10 @@ __all__ = [
 # is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
 # finds those much sooner.
 _MOST_ROUNDS = 32
-# With fewer nodes and edges than this, Dijkstra is done before the rounds are, on any graph tried.
+# With fewer nodes and edges than this, Dijkstra is most often done before the rounds are, but not
+# if two or three of them are enough. With a limit twice as high, many graphs would take 0.3 to 0.7
+# of the time. But a search with a near cutoff would take up to twice as long, one of a dense graph
+# up to 4 times, and one of a star 7 times.
 _SMALL = 2**16
 # How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
 _MOST_LENGTHS = 2**22
