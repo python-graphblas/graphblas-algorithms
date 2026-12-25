@@ -216,10 +216,7 @@ _ADDITIONAL_DOCS = {
     "convert_node_labels_to_integers": _EDGE_DATA,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
     "degree_mixing_matrix": (
-        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ. If the "
-        "weights are not whole numbers, rounding can make several rows of one degree. With "
-        "``mapping``, even one made from ``G.degree(weight=...)``, many edges may then be left out "
-        "without an error."
+        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ."
     ),
     "dfs_edges": _DEPTH_FIRST_TREE,
     "dfs_labeled_edges": _DEPTH_FIRST_ORDER,

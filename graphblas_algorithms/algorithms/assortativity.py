@@ -24,6 +24,8 @@ __all__ = [
     "numeric_assortativity_coefficient",
 ]
 
+ROUNDING = 1e-12  # sums of weights that differ by less than this, relatively, count as equal
+
 
 def _degrees(G, kind, *, weighted=False):
     """The "in", "out" or "in+out" degree of each node, or the degree if `G` is undirected.
@@ -114,13 +116,19 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     )
 
 
-def _mixing(G, x_ids, x, y_ids, y):
+def _mixing(G, x_ids, x, y_ids, y, rounding=0):
     """Count the edges from the nodes `x_ids` to the nodes `y_ids` by the values `x` and `y` there.
 
     Returns the values at the ends of these edges in increasing order, and a Matrix of the counts.
+    Floats that differ by less than `rounding` times their size count as the least of them.
     """
     both = x if x is y else np.concatenate([x, y])  # sort them once if they are the same
     values, codes = np.unique(both, return_inverse=True)
+    if rounding and values.dtype.kind == "f":
+        size = np.abs(values)
+        is_new = np.ones(values.size, bool)
+        is_new[1:] = ~(np.diff(values) < rounding * np.minimum(size[1:], size[:-1]))  # also NaN
+        values, codes = values[is_new], (np.cumsum(is_new) - 1)[codes]
     n = len(G)
     starts = Matrix.from_coo(codes[: x.size], x_ids, True, nrows=values.size, ncols=n)
     ends = Matrix.from_coo(y_ids, codes[both.size - y.size :], True, nrows=n, ncols=values.size)
@@ -131,11 +139,8 @@ def _mixing(G, x_ids, x, y_ids, y):
     return values[present], counts[present, present].new(name="mixing")
 
 
-def _correlation(values, counts, rounding=0):
-    """The correlation between the values at the two ends of an edge, given what `_mixing` does.
-
-    Values that differ by at most `rounding` times the greatest count as the same.
-    """
+def _correlation(values, counts):
+    """The correlation between the values at the two ends of an edge, given what `_mixing` does."""
     if values.dtype.kind == "c":
         raise TypeError("The values must be real numbers, not complex")
     rows, cols, counts = counts.to_coo()
@@ -150,7 +155,7 @@ def _correlation(values, counts, rounding=0):
         return math.nan
     deviations = []
     for ends in [values[rows], values[cols]]:
-        if np.ptp(ends) <= rounding * np.abs(ends).max():
+        if np.ptp(ends) == 0:
             return math.nan
         deviations.append(ends - share @ ends)
     dx, dy = deviations
@@ -166,14 +171,14 @@ def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     edge counts once in each direction, and a self-loop once. With `nodes`, count only the edges
     between them.
 
-    With `weighted`, a degree is the sum of the weights. Unless they are whole numbers, rounding can
-    differ between nodes and between calls, so that one degree is listed as several.
+    With `weighted`, a degree is the sum of the weights. Sums that differ by less than 1e-12 of
+    their size count as one degree, since rounding depends on the order in which they are added.
     """
     G = as_graph(G)
     ids = np.arange(len(G)) if nodes is None else G.list_to_ids(nodes)
     kinds = [x, y] if G.is_directed() and x != y else [x]
     degrees = [_degrees(G, kind, weighted=weighted).to_dense(fill_value=0)[ids] for kind in kinds]
-    return _mixing(G, ids, degrees[0], ids, degrees[-1])
+    return _mixing(G, ids, degrees[0], ids, degrees[-1], ROUNDING)
 
 
 def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, nodes=None):
@@ -182,9 +187,7 @@ def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, node
     It is positive if nodes tend to be joined to nodes of a similar degree, and nan if all edges
     start, or all end, at nodes of one degree. The arguments are as in `degree_mixing`.
     """
-    degrees, counts = degree_mixing(G, x, y, weighted=weighted, nodes=nodes)
-    # Sums of weights that should be equal may differ by rounding
-    return _correlation(degrees, counts, rounding=1e-12 if weighted else 0)
+    return _correlation(*degree_mixing(G, x, y, weighted=weighted, nodes=nodes))
 
 
 def attribute_mixing(G, groups, nodes=None):
