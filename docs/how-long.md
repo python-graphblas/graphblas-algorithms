@@ -73,8 +73,7 @@ In a large graph, ask for less, or for an estimate. Here `some` is a random samp
 - **`ga.simrank_similarity`.** `ga.node_similarity(G, nodes=some, top_k=10)` is another measure, which compares only
   neighbors.
 
-There is no such way around for the others that are "for small graphs" by the [API reference](reference/index.md),
-such as `ga.load_centrality`, `ga.closeness_vitality`, `ga.current_flow_betweenness_centrality`,
-`ga.subgraph_centrality`, `ga.number_of_spanning_trees`, `ga.modularity_matrix` and `ga.laplacian_spectrum`.
-`ga.number_of_walks` is quick only for a few steps. Those that need a dense matrix of all the nodes raise
-`MemoryError` at once if it cannot fit.
+Most of the others that are "for small graphs" by the [API reference](reference/index.md) have no such way around:
+`ga.load_centrality`, `ga.closeness_vitality`, `ga.current_flow_betweenness_centrality`, `ga.subgraph_centrality`,
+`ga.number_of_spanning_trees` and `ga.laplacian_spectrum`, for example. `ga.number_of_walks` is quick only for a few
+steps. Those that need a dense matrix of all the nodes raise `MemoryError` at once if it cannot fit.

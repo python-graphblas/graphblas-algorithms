@@ -178,7 +178,8 @@ is a short example, `personalized_pagerank` a long one.
 - Floats match within a tolerance: compare with `pytest.approx`. Do not slow the code down to
   reproduce NetworkX's rounding.
 - Equations can lose all digits without an error, even in a long chain without weights. Where you solve
-  some, compare with Python's `fractions`, and with the nodes numbered in another order.
+  some, compare with Python's `fractions`, and with the nodes numbered in another order. If no weight is
+  negative and a dense matrix fits, `take_out_nodes` in `_elimination.py` keeps nearly all digits.
 - Where several answers are valid (order, tie-breaks, which BFS tree), return any valid one, and
   test that it is valid. Do honor `nodelist=`, `seed=` and the like.
 - One of NetworkX's own tests may expect a wrong value, or something a converted graph cannot show,
