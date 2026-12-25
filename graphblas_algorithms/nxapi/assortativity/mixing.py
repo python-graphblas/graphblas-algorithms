@@ -79,7 +79,8 @@ def _repeated_index(bound):
     mapping = bound["mapping"]
     if mapping is None or bound.get("weight") is not None:
         return None
-    if len(set(mapping.values())) < len(mapping):
+    index = [i for _, i in mapping.items()]  # a pandas Series, say, has no `values()`
+    if np.unique(index).size < len(index):
         return "NetworkX has another answer if `mapping` repeats an index"
     return None
 
@@ -107,6 +108,6 @@ def degree_mixing_matrix(
     G = to_graph(G, weight=weight)
     keys = None
     if mapping is not None:
-        keys = np.sort(np.array([_as_float(key) for key in mapping], float))
+        keys = np.sort(np.array([_as_float(key) for key, _ in mapping.items()], float))
         keys = keys[np.isfinite(keys)]
     return _to_array(*_degree_mixing(G, x, y, weight, nodes, keys), normalized, mapping)

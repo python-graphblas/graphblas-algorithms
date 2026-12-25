@@ -278,6 +278,25 @@ def test_repeated_index_without_a_backend_named():
     assert Dispatcher.should_run("degree_mixing_matrix", (G,), kwargs) is True
 
 
+@pytest.mark.parametrize("weight", [None, "weight"])
+def test_mapping_of_another_type(weight):
+    """NetworkX asks for its length and `items()`. To iterate a Series gives values, not keys."""
+    pd = pytest.importorskip("pandas")
+    G, _ = _tenths(nx.Graph)
+    degrees = sorted({degree for _, degree in G.degree(weight=weight)})
+    kwargs = {"weight": weight, "normalized": False}
+    for step in [1, 2]:
+        mapping = {degree: i // step for i, degree in enumerate(degrees)}
+        arrays = {degree: np.array(i) for degree, i in mapping.items()}
+        for other in [pd.Series(mapping), arrays]:
+            for options in [{"backend_priority": ["graphblas"]}, {}]:
+                graph = G if options else native(G)
+                with nx.config(**options):
+                    expected = nx.degree_mixing_matrix(graph, mapping=mapping, **kwargs)
+                    result = nx.degree_mixing_matrix(graph, mapping=other, **kwargs)
+                np.testing.assert_array_equal(result, expected)
+
+
 def test_mapping_finds_whole_degrees_of_fractions():
     # Less than 1 in floats, but SuiteSparse adds these weights in an order that gives 1
     edges = [(i, j, w) for i in "abc" for j, w in zip("abc", [0.7, 0.2, 0.1], strict=True)]
