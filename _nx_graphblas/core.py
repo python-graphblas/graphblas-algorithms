@@ -347,6 +347,10 @@ _ADDITIONAL_DOCS = {
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
     "node_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
+    "number_of_spanning_trees": (
+        "NetworkX's number can be far off for a directed graph, or for weights of very different "
+        "sizes. This one is not, unless a weight is negative."
+    ),
     "number_of_walks": _every_pair("number_of_walks"),
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "percolation_centrality": _join(_POSITIVE_CYCLES, _NEGATIVE_VALUES),
