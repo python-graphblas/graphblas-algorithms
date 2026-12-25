@@ -91,6 +91,7 @@ _TOO_MANY_WALKS = (
     "neighbors or more, are not supported."
 )
 _ZEROS_COUNT = "Edges of weight 0 count, unlike in NetworkX."
+_ONE_INDEX = "Counts of values with the same index in ``mapping`` are added, unlike in NetworkX."
 _STRONG_NODES = (
     "With the ``walk_type`` ``random`` or ``lazy``, this raises an error if the nodes are not "
     "strongly connected. NetworkX's values then have no meaning."
@@ -166,9 +167,10 @@ _ADDITIONAL_DOCS = {
     "astar_path_length": _NEGATIVE,
     "asyn_lpa_communities": _join(_UNDIRECTED, _NO_NEGATIVE, _OTHER_SEED),
     "attracting_components": _ORDER,
-    "attribute_mixing_matrix": (
+    "attribute_mixing_matrix": _join(
         "Without ``mapping``, the values are in the order they first appear among the nodes. "
-        "NetworkX's may differ."
+        "NetworkX's may differ.",
+        _ONE_INDEX,
     ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
@@ -215,8 +217,9 @@ _ADDITIONAL_DOCS = {
     "contracted_nodes": _CONTRACTED,
     "convert_node_labels_to_integers": _EDGE_DATA,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
-    "degree_mixing_matrix": (
-        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ."
+    "degree_mixing_matrix": _join(
+        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ.",
+        _ONE_INDEX,
     ),
     "dfs_edges": _DEPTH_FIRST_TREE,
     "dfs_labeled_edges": _DEPTH_FIRST_ORDER,

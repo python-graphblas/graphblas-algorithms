@@ -221,6 +221,63 @@ def test_mapping_adds_two_degrees_with_one_key():
     assert _mix(some, {0.0: 0, 0.4: 1, -0.1: 2, -0.3: 3, 1: 4})[0] == [0, 2, 2, 1, 0]
 
 
+@pytest.mark.parametrize("order", [list, reversed])
+def test_mapping_adds_counts_with_one_index(G, order):
+    """They are those of a mapping without repeats, added. NetworkX keeps the last."""
+    H = native(G, weight="int", node_attrs="color")
+    for func, kwargs, index in [
+        (nx.degree_mixing_matrix, {}, {1: 0, 2: 1, 3: 0, 4: 1, 1000: 1}),
+        (nx.degree_mixing_matrix, {"weight": "int"}, {n: n % 2 for n in range(1, 9)}),
+        (nx.attribute_mixing_matrix, {"attribute": "color"}, {"red": 1, None: 0, "blue": 1}),
+    ]:
+        has_index = np.equal.outer(list(index.values()), range(len(index))).astype(int)
+        for nodes in [None, range(3, 99)]:
+            kwargs |= {"nodes": nodes, "normalized": False}
+            each = {value: i for i, value in enumerate(index)}
+            by_value = func(G, mapping=each, **kwargs, backend="networkx")
+            expected = has_index.T @ by_value @ has_index
+            assert np.count_nonzero(expected) < np.count_nonzero(by_value)
+            mapping = dict(order(index.items()))
+            for graph in [G, H]:
+                result = func(graph, mapping=mapping, **kwargs, backend="graphblas")
+                np.testing.assert_array_equal(result, expected)
+            kwargs["normalized"] = True
+            result = func(H, mapping=mapping, **kwargs)
+            np.testing.assert_allclose(result, expected / expected.sum())
+
+
+def test_mapping_adds_the_floats_of_one_degree():
+    edges = [(0, 1, 0.1), (0, 2, 0.2), (3, 4, 0.3)]
+    assert 0.1 + 0.2 != 0.3
+    for mapping in [{0.1 + 0.2: 0, 0.3: 0, 0.1: 1}, {0.3: 0, 0.1: 1, 0.1 + 0.2: 0}]:
+        assert _mix(edges, mapping) == [[1, 1, 0], [0, 0, 0], [0, 0, 0]]
+        assert _mix(edges, mapping | {0.2: 1})[0] == [1, 2, 0, 0]
+
+
+def test_repeated_index_without_a_backend_named():
+    """NetworkX's answer is another, so it gives it, but it could not with our weighted degrees."""
+    G = nx.path_graph(5)
+    nx.add_star(G, [0, 5, 6, 7])
+    nx.set_node_attributes(G, dict(G.degree), "size")
+    nx.set_edge_attributes(G, 0.1, "weight")
+    for mapping in [{1: 0, 2: 0, 4: 1}, {2: 0, 1: 0, 4: 1}]:
+        kwargs = {"mapping": mapping, "normalized": False}
+        for func, args in [
+            (nx.degree_mixing_matrix, (G,)),
+            (nx.attribute_mixing_matrix, (G, "size")),
+        ]:
+            ours = func(*args, **kwargs, backend="graphblas")
+            assert ours.tolist() == [[6, 4, 0], [4, 0, 0], [0, 0, 0]]
+            expected = func(*args, **kwargs, backend="networkx")
+            with nx.config(backend_priority=["graphblas"]):
+                np.testing.assert_array_equal(func(*args, **kwargs), expected)
+            assert Dispatcher.should_run(func.__name__, args, kwargs) is not True
+            assert Dispatcher.should_run(func.__name__, args, {"mapping": {1: 1, 2: 0}}) is True
+            assert Dispatcher.should_run(func.__name__, args, {}) is True
+    kwargs |= {"mapping": {0.1: 0, 0.2: 0, 0.4: 1}, "weight": "weight"}
+    assert Dispatcher.should_run("degree_mixing_matrix", (G,), kwargs) is True
+
+
 def test_mapping_finds_whole_degrees_of_fractions():
     # Less than 1 in floats, but SuiteSparse adds these weights in an order that gives 1
     edges = [(i, j, w) for i in "abc" for j, w in zip("abc", [0.7, 0.2, 0.1], strict=True)]
