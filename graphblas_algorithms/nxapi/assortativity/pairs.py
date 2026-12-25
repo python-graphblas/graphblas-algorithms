@@ -1,6 +1,6 @@
 import numpy as np
 
-from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.assortativity import _mix_degrees
 from graphblas_algorithms.classes.digraph import to_graph
 
 __all__ = ["node_attribute_xy", "node_degree_xy"]
@@ -24,10 +24,10 @@ def _attribute_by_id(G, attribute):
     return [column.get(node) for node in G]
 
 
-def _degree_mixing(G, x, y, weight, nodes):
+def _degree_mixing(G, x, y, weight, nodes, keys=None):
     _check_xy(G, x, y)
-    degrees, counts = algorithms.degree_mixing(
-        G, x, y, weighted=weight is not None, nodes=_members(G, nodes)
+    degrees, counts = _mix_degrees(
+        G, x, y, weighted=weight is not None, nodes=_members(G, nodes), keys=keys
     )
     return degrees.tolist(), counts
 

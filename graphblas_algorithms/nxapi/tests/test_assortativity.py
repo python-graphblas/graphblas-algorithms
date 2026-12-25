@@ -200,8 +200,18 @@ def test_mapping_leaves_out_other_degrees():
     assert _mix(edges, {0.01: 0, 1e12: 1}) == [[1, 0], [0, 1]]
     assert _mix(edges, {0.01: 0, 0.5 + 1e-9: 1}) == [[1, 0], [0, 0]]
     assert _mix(edges, {}) == []
+    # Also where another edge has a negative weight
+    edges = [("a", "b", 1e12), ("c", "d", 0.5), ("e", "f", 0.01), ("g", "h", -1.0)]
+    assert _mix(edges, {1e12: 0, 0.01: 1, -1.0: 2}) == [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
     edges = [(0, 1, np.float32(50_000)), (2, 3, np.float32(50_001))]
     assert _mix(edges, {50_000: 0}) == [[1]]
+
+
+def test_an_exact_key_comes_first():
+    for degree in [0.3, 0.6, 1.1, 1e6 + 0.1, -0.7]:
+        keys = [degree, *np.nextafter(degree, [-math.inf, math.inf]).tolist()]
+        edges = [(2 * i, 2 * i + 1, key) for i, key in enumerate(keys)]
+        assert _mix(edges, {key: i for i, key in enumerate(keys)}) == np.eye(3).tolist()
 
 
 def test_mapping_adds_two_degrees_with_one_key():
@@ -221,11 +231,11 @@ def test_mapping_finds_a_node_with_many_edges():
 @pytest.mark.parametrize("dtype", [int, bool, float])
 def test_mapping_with_keys_that_are_no_degrees(dtype):
     """Only a number is near to another, and an exact key comes first."""
-    others = ["1", None, (1, 2), math.nan, math.inf, -math.inf, 1j, 1 + 1e-14, 2**60]
+    others = ["1", None, (1, 2), math.nan, math.inf, -math.inf, 1j, 10**400, 1 + 1e-14, 2**60]
     mapping = {key: i for i, key in enumerate([*others, 1, 0])}
     edges = [(0, 1, dtype(1)), (1, 2, dtype(1))]
-    expected = np.zeros((11, 11))
-    expected[9, 9] = 2
+    expected = np.zeros((12, 12))
+    expected[10, 10] = 2
     assert _mix(edges, mapping) == expected.tolist()
     assert _mix(edges, dict.fromkeys(["a", math.nan], 0)) == [[0, 0], [0, 0]]
 

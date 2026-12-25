@@ -1,7 +1,7 @@
 import math
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, dtypes, monoid
+from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
 from graphblas.semiring import plus_pair, plus_second, plus_times
 
 from ._helpers import (
@@ -24,7 +24,7 @@ __all__ = [
     "numeric_assortativity_coefficient",
 ]
 
-ROUNDING = 1e-12  # sums of weights that differ by less than this, relatively, count as equal
+_ROUNDING = 1e-12  # sums of weights that differ by less than this, relatively, count as equal
 
 
 def _degrees(G, kind, *, weighted=False):
@@ -174,11 +174,39 @@ def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     With `weighted`, a degree is the sum of the weights. Sums that differ by less than 1e-12 of
     their size count as one degree, since rounding depends on the order in which they are added.
     """
-    G = as_graph(G)
+    return _mix_degrees(as_graph(G), x, y, weighted=weighted, nodes=nodes)
+
+
+def _mix_degrees(G, x, y, *, weighted, nodes, keys=None):
+    """`degree_mixing`, or with `keys`, a sorted array, for degrees that were added elsewhere.
+
+    A degree that differs from the nearest key only by rounding becomes that key.
+    """
     ids = np.arange(len(G)) if nodes is None else G.list_to_ids(nodes)
-    kinds = [x, y] if G.is_directed() and x != y else [x]
-    degrees = [_degrees(G, kind, weighted=weighted).to_dense(fill_value=0)[ids] for kind in kinds]
-    return _mixing(G, ids, degrees[0], ids, degrees[-1], ROUNDING)
+    degrees = []
+    for kind in [x, y] if G.is_directed() and x != y else [x]:
+        degree = _degrees(G, kind, weighted=weighted).to_dense(fill_value=0)
+        if keys is not None and keys.size and degree.dtype.kind == "f":
+            degree = _at_keys(G, kind, degree, keys)
+        degrees.append(degree[ids])
+    # What is a key now stays one, and what is none is not merged with others
+    return _mixing(G, ids, degrees[0], ids, degrees[-1], _ROUNDING if keys is None else 0)
+
+
+def _at_keys(G, kind, degrees, keys):
+    size = np.abs(degrees)
+    if G.get_property("has_negative_edges+"):
+        # Where weights cancel, the rounding is that of the weights
+        H = G.with_matrix(G._A.apply(unary.abs))
+        size = _degrees(H, kind, weighted=True).to_dense(fill_value=0)
+    # Each of up to `len(G)` additions may round. For a node with 100,000 edges it can be 2e-12
+    rounding = max(_ROUNDING, len(G) * np.finfo(float).eps)
+    if G._A.dtype == dtypes.FP32:  # added in float32 for the keys, but in float64 for `degrees`
+        rounding = 1e-5
+    above = np.searchsorted(keys, degrees).clip(max=keys.size - 1)
+    above, below = keys[above], keys[(above - 1).clip(min=0)]
+    nearest = np.where(degrees - below < above - degrees, below, above)
+    return np.where(np.abs(nearest - degrees) < rounding * size, nearest, degrees)
 
 
 def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, nodes=None):
