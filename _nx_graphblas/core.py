@@ -90,6 +90,7 @@ _TOO_MANY_WALKS = (
     "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 "
     "neighbors or more, are not supported."
 )
+_ZEROS_COUNT = "Edges of weight 0 count, unlike in NetworkX."
 _STRONG_NODES = (
     "With the ``walk_type`` ``random`` or ``lazy``, this raises an error if the nodes are not "
     "strongly connected. NetworkX's values then have no meaning."
@@ -197,12 +198,13 @@ _ADDITIONAL_DOCS = {
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "cartesian_product": _NO_NX_EDGE_DATA,
     "communicability": _TOO_MANY_WALKS,
-    "communicability_betweenness_centrality": (
+    "communicability_betweenness_centrality": _join(
         "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``. Graphs with "
         "nodes some 160 edges apart or more, or with some 700 neighbors or more, are not "
-        "supported, nor are some with a little less of both."
+        "supported, nor are some with a little less of both.",
+        _ZEROS_COUNT,
     ),
-    "communicability_exp": _TOO_MANY_WALKS,
+    "communicability_exp": _join(_TOO_MANY_WALKS, _ZEROS_COUNT),
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
@@ -246,6 +248,7 @@ _ADDITIONAL_DOCS = {
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eppstein_matching": _join(_ONE_MATCHING, _EITHER_WAY),
+    "estrada_index": _ZEROS_COUNT,
     "eulerian_circuit": (
         "Among several Eulerian circuits, the one returned may differ from NetworkX's."
     ),
@@ -394,8 +397,12 @@ _ADDITIONAL_DOCS = {
     ),
     "stoer_wagner": _join(_ONE_CUT, "``heap`` makes no difference."),
     "strongly_connected_components": _ORDER,
-    "subgraph_centrality": f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.",
-    "subgraph_centrality_exp": f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.",
+    "subgraph_centrality": _join(
+        f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.", _ZEROS_COUNT
+    ),
+    "subgraph_centrality_exp": _join(
+        f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.", _ZEROS_COUNT
+    ),
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,
     "to_edgelist": _join(_EDGE_DATA, _ORDER),
