@@ -1,7 +1,9 @@
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
 
+import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 
 
@@ -93,3 +95,21 @@ def test_a_directed_graph_is_declined():
     assert Dispatcher.can_run("laplacian_centrality", (G,), {}) == (
         "directed graphs are not supported"
     )
+
+
+def test_float_weights_take_no_slow_kernel(monkeypatch, capfd):
+    """SuiteSparse logs "generic" for an operator it has no kernel for, such as a power.
+
+    With the JIT on it would compile one. If that fails, SuiteSparse 10.5 can go on without the
+    values, and gave the drop here as 1.5.
+    """
+    G = ga.Graph.from_coo([0], [19], [1.0], n=20)
+    monkeypatch.setitem(gb.ss.config, "jit_c_control", "off")
+    capfd.readouterr()
+    monkeypatch.setitem(gb.ss.config, "burble", True)
+    drop = ga.laplacian_centrality(G)
+    monkeypatch.setitem(gb.ss.config, "burble", False)
+    log = capfd.readouterr().out
+    assert "mxv" in log
+    assert "generic" not in log
+    assert drop.to_coo()[1][[0, 19]].tolist() == [1.0, 1.0]
