@@ -129,6 +129,15 @@ def test_no_walk_starts_again_to_go_only_as_far(walks, searches):
     assert searches[3:] == [*range(20)]
 
 
+def test_a_batch_without_the_deep_sources_is_still_walked(monkeypatch, searches):
+    """Only all sources together went as far as the last walk, and SciPy takes them one by one."""
+    u = np.r_[np.arange(9), np.arange(10, 309)]  # paths of 10 and of 300 nodes
+    G = ga.Graph.from_coo(u, u + 1, n=310)
+    monkeypatch.setattr(_hop_counts, "_LENGTHS", 310)  # a source a batch
+    list(hop_counts(G, np.array([0, 10], np.uint64)))
+    assert searches == [10]
+
+
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 def test_a_walk_is_given_only_the_pieces_with_its_sources(monkeypatch, walks, cls):
     """Also where the ids of a piece are not next to each other."""

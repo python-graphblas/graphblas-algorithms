@@ -14,8 +14,8 @@ from ..components._labels import by_pieces
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
 # With 8, a shallow graph would often take half the time from 8 to 15 sources. But a deep one would
-# take up to twice as long, and one of many small components up to 7 times, as bits cost every edge
-# of the graph at each level.
+# take up to twice as long, and one of many small components many times as long, as bits cost every
+# edge of the graph at each level.
 _FEWEST_FOR_BITS = 16
 _LENGTHS = 2**23  # to hold at once
 _TOGETHER = 2048  # sources to find the pieces of at a time
@@ -131,7 +131,7 @@ def _beyond(depth, G, ids):
                 most = max(_PATIENCE, len(batch) * n // _NODES_PER_LEVEL)
                 if H._A.nvals >= 2**31:
                     most = n  # SciPy's indices have 32 bits
-                if most > depth:  # else this walk would only go where the last one did
+                if most > depth or len(batch) < len(ids):  # else the last walk had these sources
                     D, _ = walk_each(H, batch, max_level=most)
                     if D.reduce_scalar(monoid.max).get(0) < most:
                         for d, where, counts in _by_source(D.to_dense(0), depth):
