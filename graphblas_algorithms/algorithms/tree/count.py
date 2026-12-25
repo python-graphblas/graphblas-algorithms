@@ -4,8 +4,9 @@ import numpy as np
 
 from graphblas_algorithms.linalg.graphmatrix import adjacency_matrix
 
+from .._chunks import check_dense
 from .._elimination import take_out_nodes
-from .._helpers import as_graph, writable
+from .._helpers import as_graph, to_array
 from ..components.weakly_connected import is_weakly_connected
 from ..exceptions import PointlessConcept
 
@@ -32,16 +33,17 @@ def number_of_spanning_trees(G, *, root=None, weighted=False):
         raise PointlessConcept("Graph G must contain at least one node.")
     if G.is_directed() and root is None:
         raise ValueError("`root` must be provided when G is directed")
+    first = G._key_to_id[root] if G.is_directed() else 0
     if not is_weakly_connected(G):
         return 0
-    A = adjacency_matrix(G, weighted=weighted, dtype=float).T.new()
-    W = writable(A.to_dense(0.0))  # each row has the weights of the edges to its node
+    # Each row has the weights of the edges to its node
+    W = to_array(adjacency_matrix(G, weighted=weighted, dtype=float).T.new())
     with np.errstate(all="ignore"):
         totals = W.sum(axis=1)
     if not np.isfinite(totals).all():
         raise ValueError("The edge weights must be finite, and so must their sum at each node")
-    first = G._key_to_id[root] if G.is_directed() else 0
     if W.min() < 0:
+        check_dense(*W.shape, 32)  # as measured
         L = np.diag(totals) - W
         return float(np.linalg.det(np.delete(np.delete(L, first, 0), first, 1)))
     W[[0, first]] = W[[first, 0]]

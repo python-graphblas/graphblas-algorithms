@@ -6,6 +6,7 @@ from scipy.optimize import linear_sum_assignment
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, maximum_flow
 
+from .._chunks import check_dense
 from .._helpers import as_graph, check_real
 from ..exceptions import NotBipartite
 from ..flow import _check_edge_count, _numbers_by_place
@@ -158,6 +159,7 @@ def minimum_weight_full_matching(G, nodes):
     rows, cols = np.flatnonzero(is_top), np.flatnonzero(~is_top)
     place = np.empty(len(G), np.int64)
     place[rows], place[cols] = np.arange(rows.size), np.arange(cols.size)
+    check_dense(rows.size, cols.size)
     costs = np.full((rows.size, cols.size), np.inf)
     np.minimum.at(costs, (place[top], place[bottom]), weights)
     try:

@@ -192,5 +192,5 @@ def test_a_result_that_does_not_fit(monkeypatch):
     ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(99), range(1, 100)))
     with pytest.raises(MemoryError, match="A dense matrix of 101 by 101"):
         ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(100), range(1, 101)))
-    ring = ga.DiGraph.from_coo(range(200), [*range(1, 200), 0])
-    assert ga.directed_laplacian_matrix(ring).nvals == 600
+    ring = ga.DiGraph.from_coo(range(150), [*range(1, 150), 0])
+    assert ga.directed_laplacian_matrix(ring).nvals == 450

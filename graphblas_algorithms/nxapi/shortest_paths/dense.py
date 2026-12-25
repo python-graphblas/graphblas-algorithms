@@ -1,8 +1,10 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._chunks import check_dense
+from graphblas_algorithms.algorithms._helpers import to_array
 from graphblas_algorithms.algorithms.shortest_paths._lengths import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import check_dense_nodelist, networkx_errors, writable
+from .._utils import check_dense_nodelist, networkx_errors
 from ..exception import NetworkXError
 
 __all__ = [
@@ -43,6 +45,7 @@ def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
         if not (len(nodelist) == len(G) == len(set(nodelist))):
             raise NetworkXError("nodelist must contain every node in G with no repeats.")
         check_dense_nodelist(G, nodelist)
+    check_dense(len(G), len(G), 16)  # as in `to_array`, but before the long work
     with networkx_errors():
         # In floats, as NetworkX's array is: integer distances could pass 2**63, and an integer
         # array cannot hold `inf` for unreachable pairs.
@@ -50,4 +53,4 @@ def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)
         D = D[ids, ids].new()
-    return writable(D.to_dense(fill_value=float("inf"), dtype=float))
+    return to_array(D, float("inf"))

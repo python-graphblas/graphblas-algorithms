@@ -1,5 +1,6 @@
 from graphblas import Matrix, binary, monoid
 
+from ..algorithms._chunks import check_dense
 from ..algorithms._helpers import as_graph, no_negative_weights
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import row_sums
@@ -34,6 +35,7 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     if total == 0:  # then a node without edges matters too: its 0 / 0 is NaN
         k_out(~k_out.S) << 0
         k_in(~k_in.S) << 0
+    check_dense(k_out.nvals, k_in.nvals, 2 * k_out.dtype.np_type.itemsize)  # and for `A - X`
     X = k_out.outer(k_in, binary.times[k_out.dtype]).new(name="modularity_matrix")
     X /= total
     X << A - X

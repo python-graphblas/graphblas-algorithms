@@ -5,6 +5,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
+from .._chunks import check_dense
 from .._helpers import (
     as_graph,
     check_argument,
@@ -382,6 +383,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     else:
         p = _distribution(G, personalization, "personalization", ids)
 
+    check_dense(N, N if personalization is None else p.nvals, 16)  # as measured
     row_sums = nonzero_out_weight_sums(A)
     is_dangling = row_sums.nvals < N
     if is_dangling:

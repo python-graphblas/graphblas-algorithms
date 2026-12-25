@@ -99,7 +99,7 @@ In a wrapper:
 - Several nodes, edges or sets of nodes may come as an iterator, which can be read once. Make a list of
   them before you check them, and in a `should_run` rule leave an iterator alone.
 - Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. For a
-  matrix, it is `to_scipy(A)`, or `writable(A.to_dense(fill_value=0))` where NetworkX's is dense. Else
+  matrix, it is `to_scipy(A)`, or `to_array(A)` from `algorithms/_helpers.py` where NetworkX's is dense. Else
   return Python numbers, never NumPy scalars or GraphBLAS objects.
 - An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
   it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
@@ -118,8 +118,9 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `strong_component_labels`: for each node, a number for its component. In `shortest_paths/`,
   `distance_batches` yields the distances from many nodes, some rows at a time, and `hop_counts` how
   many of them are 1, 2 or more edges from each node. `solve` in `_linear.py` finds
-  `x = A @ x + b`. Before you make a dense matrix, call `check_dense` from `_chunks.py`. SciPy's
-  `csgraph` is welcome too. It takes only 32-bit indices, as `scipy_graph` in `_helpers.py` makes them.
+  `x = A @ x + b`. `to_array` in `_helpers.py` makes a dense array of a Matrix. Before you make another
+  one of `n**2` numbers, call `check_dense` from `_chunks.py`. SciPy's `csgraph` is welcome too. It takes
+  only 32-bit indices, as `scipy_graph` in `_helpers.py` makes them.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only one kind of graph has an answer, use `as_undirected_graph` or
   `as_directed_graph`. Where complex weights have no meaning, call `check_real`, and where a weight is

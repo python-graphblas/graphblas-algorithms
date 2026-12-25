@@ -1,8 +1,8 @@
 from graphblas_algorithms import linalg
-from graphblas_algorithms.algorithms._chunks import check_dense
+from graphblas_algorithms.algorithms._helpers import to_array
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
-from .._utils import check_dense_nodelist, check_nodelist, networkx_errors, to_scipy, writable
+from .._utils import check_dense_nodelist, check_nodelist, networkx_errors, to_scipy
 from ..exception import NetworkXError
 
 __all__ = [
@@ -35,8 +35,7 @@ def _directed_laplacian(G, nodelist, walk_type, alpha, *, normalized):
         L = linalg.directed_laplacian_matrix.unchecked(G, nodelist, weighted=True, **options)
     except ValueError as e:
         raise NetworkXError(*e.args) from e
-    check_dense(*L.shape)
-    return writable(L.to_dense(fill_value=0))
+    return to_array(L)
 
 
 def laplacian_matrix(G, nodelist=None, weight="weight"):

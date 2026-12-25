@@ -9,7 +9,7 @@ from ..algorithms._helpers import (
     as_graph,
     float_type,
     no_negative_weights,
-    writable,
+    to_array,
 )
 from ..algorithms._linear import multiply, solve
 from ..algorithms.components import is_strongly_connected
@@ -167,7 +167,7 @@ def directed_laplacian_matrix(
 def _visits(P):
     """How often a walk with the chances `P` is at each node in the long run, beside the others."""
     if (n := P.nrows) <= _AFFORDABLE:
-        P = writable(P.to_dense(0.0))
+        P = to_array(P)
         sums = take_out_nodes(P)
         visits = np.ones(n)
         with np.errstate(all="ignore"):  # what does not fit in a float is refused later
