@@ -136,6 +136,14 @@ def test_a_node_like_the_average_gets_zeros(steps):
     assert lengths[:-1] == pytest.approx(1)
 
 
+def test_walks_that_end_where_matrices_are_stored_by_column(monkeypatch):
+    """SuiteSparse 10.5 can crash to add to a full matrix that had unsorted rows before."""
+    A = gb.Matrix.from_coo([26], [21], 1.0, nrows=40, ncols=40)
+    expected = ga.fast_random_projection(A, seed=0)
+    monkeypatch.setitem(gb.ss.config, "format", "by_col")
+    assert ga.fast_random_projection(A.dup(), seed=0).isclose(expected)
+
+
 def test_steps_that_cancel_each_other_leave_zeros():
     """From the hub of a star, one step and two lead to opposite vectors."""
     assert not ga.fast_random_projection(STAR, 8, (1, 1), seed=0).to_dense().any()

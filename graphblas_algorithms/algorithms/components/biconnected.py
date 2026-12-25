@@ -135,14 +135,18 @@ def biconnected_components(G):
     without an edge to another is in none.
     """
     f, below, block = _blocks(G)
+    name = "biconnected_components"
     rows = block[below]
+    if len(rows) == 0:
+        # Made of a scalar, as below, it would have a sum for each column in SuiteSparse 10.5
+        return Matrix(bool, 0, len(G), name=name)
     return Matrix.from_coo(
         np.r_[rows, rows],
         np.r_[f.ids[below], f.ids[f.parent[below]]],
         True,
-        nrows=rows.max(initial=-1) + 1,
+        nrows=rows.max() + 1,
         ncols=len(G),
-        name="biconnected_components",
+        name=name,
     )
 
 

@@ -118,7 +118,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
     lengths = Vector.from_scalar(dim**0.5, n, "FP32")
     Y = Matrix("FP32", n, dim)
     for weight in step_weights.tolist():
-        # Adding into a full matrix is much faster than making a new one.
+        # Adding into a full matrix is much faster than making a new one. If it was unsorted before,
+        # SuiteSparse 10.5 would try to sort the full one and crash.
+        Y.clear()
         Y[:, :] = 0
         Y(binary.plus) << semiring(flow @ X)
         X << any_times(share.diag() @ Y)

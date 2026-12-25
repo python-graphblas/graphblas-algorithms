@@ -103,6 +103,17 @@ def test_a_node_named_zero_times_is_not_covered():
     assert not ga.algorithms.is_partition(G, S)
 
 
+@pytest.mark.parametrize("dtype", [bool, int])
+def test_no_communities(dtype):
+    """SuiteSparse 10.5 may give each node a sum over no columns."""
+    G = ga.Graph.from_coo([0, 1, 2, 2], [1, 2, 0, 2], n=3)
+    S = Matrix(dtype, 3, 0)
+    assert not ga.is_cover(G, S)
+    assert not ga.is_partition(G, S)
+    assert ga.inter_community_edges(G, S) == ga.intra_community_edges(G, S) == 0
+    assert ga.modularity(G, S) == ga.overlapping_modularity(G, S) == 0
+
+
 def test_communities_larger_than_their_dtype_can_count():
     G = ga.Graph.from_networkx(nx.path_graph(300))
     S = Matrix.from_dense(np.ones((300, 1), np.uint8))

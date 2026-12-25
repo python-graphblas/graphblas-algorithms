@@ -1,4 +1,4 @@
-from graphblas import Matrix, Vector, binary, monoid, unary
+from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import (
     any_truediv,
     plus_second,
@@ -62,7 +62,8 @@ def _distribution(G, v, name, ids=None):
     total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
     if total == 0:
         raise ZeroDivisionError(f"{name} sums to 0")
-    return (v / total).new(mask=v.V, name=name)
+    # Not with the mask `v.V`, which lets -0.0 through in SuiteSparse 10.5
+    return (select.valuene(v).new() / total).new(name=name)
 
 
 @no_negative_weights
