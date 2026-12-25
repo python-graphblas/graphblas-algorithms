@@ -10,6 +10,7 @@ from ..algorithms._helpers import (
     float_type,
     no_negative_weights,
     to_array,
+    writable,
 )
 from ..algorithms._linear import multiply, solve
 from ..algorithms.components import is_strongly_connected
@@ -84,7 +85,8 @@ def directed_laplacian_matrix(
     2005). The walk takes each outgoing edge as often as its weight says.
 
     This is for small graphs, or for few `nodes`, as the result of a "pagerank" walk has all
-    `n**2` entries, and that is the walk if `G` is not strongly connected.
+    `n**2` entries, and that is the walk if `G` is not strongly connected. For up to 4,000 nodes,
+    nearly all digits are right. For more, three are certain, and usually there are many more.
 
     Parameters
     ----------
@@ -114,9 +116,9 @@ def directed_laplacian_matrix(
     GraphBlasAlgorithmException
         If the nodes are not strongly connected and `walk_type` needs that.
     ValueError
-        If a weight is negative, or if a node is visited too rarely for a float. Also if six digits
-        are not certain, which is only with an `alpha` of almost 1 or with more than 4,000 nodes: if
-        parts of the graph hardly lead to each other, or if it is like a path of some 50,000 nodes.
+        If a weight is negative, or if a node is visited too rarely for a float. With more than
+        4,000 nodes or an `alpha` of almost 1, also if parts of the graph hardly lead to each other,
+        so that three digits of the result are not certain.
     """
     G = as_directed_graph(G, weighted=weighted)
     G = G.with_matrix(select.valuene(G._A, 0).new())
@@ -183,13 +185,16 @@ def _visits(P):
     rows, cols, values = P.to_coo()
     others = (rows != often) & (cols != often)
     into = Matrix.from_coo(cols[others], rows[others], values[others], nrows=n, ncols=n)
-    start = P[often, :].new().to_dense(0.0)
+    start = writable(P[often, :].new().to_dense(0.0))
     start[often] = 1
     return _solve(into, start)
 
 
 def _solve(into, start):
-    """The `x` with `x = into @ x + start`, or an error if six digits of each are not certain."""
+    """The `x` with `x = into @ x + start`, or an error if three digits of each are not certain.
+
+    No number in `into` or `start` is negative, so none in the answer is.
+    """
     try:
         visits = solve(into, start)
         more = None if visits is None else solve(into, visits)
@@ -200,16 +205,19 @@ def _solve(into, start):
             "The walk takes too long to get around, and with so many nodes it would take too much "
             'memory to find where it is in the long run. `walk_type="pagerank"` is easier'
         )
-    if more is not None:
-        with np.errstate(all="ignore"):
-            wrong = np.abs(multiply(into, visits) + start - visits) / visits + np.finfo(float).eps
-            # That is a share of the value at each node. It grows by this at most, on the way to
-            # the others, and less where some are too large and some too small.
-            grows = more / visits
-        # It is 1 or more, or `more` is not right either
-        if grows.min() > 0.99 and grows.max() * wrong.max() <= 1e-6:
-            return visits
-    raise ValueError(_HIDDEN)
+    if more is None or not (visits.min() > 0 and more.min() > 0):  # or NaN
+        raise ValueError(_HIDDEN)
+    with np.errstate(all="ignore"):
+        # What is wrong at each node, as a share of its value, with some for what rounding hides.
+        # On the way to the others, it grows by `more / visits` at most.
+        wrong = np.abs(multiply(into, visits) + start - visits) / visits + 4 * np.finfo(float).eps
+        grows = more / visits
+        # `more` may be wrong too. These are 1 if it is right, and else it is still such a bound if
+        # it is divided by the least of them.
+        enough = (more - multiply(into, more)) / visits
+        if not (enough.min() > 0.5 and wrong.max() * grows.max() / enough.min() <= 1e-3):
+            raise ValueError(_HIDDEN)
+    return visits
 
 
 def magnetic_laplacian_matrix(G, nodes=None, *, q=0.25, normalized=False, weighted=True):

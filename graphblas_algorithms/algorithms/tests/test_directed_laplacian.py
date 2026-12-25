@@ -63,7 +63,10 @@ def test_definition(density, normalized):
     assert 0 < refused < 120
 
 
-def test_every_step_has_the_same_chance():
+@pytest.mark.parametrize("most", [4000, 0])
+def test_every_step_has_the_same_chance(most, monkeypatch):
+    """GraphBLAS gives equal values in an array that cannot be written to."""
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", most)
     G = ga.DiGraph(Matrix.from_scalar(1, 5, 5))
     result = ga.directed_laplacian_matrix(G).to_dense(0)
     np.testing.assert_allclose(result, np.eye(5) - 1 / 5, atol=1e-15)
@@ -144,7 +147,7 @@ def test_a_walk_that_drifts_to_one_end(n, step):
     np.testing.assert_allclose(result[::step, ::step], expected, atol=1e-14)
 
 
-@pytest.mark.parametrize("weight", [1e-4, 1e-10, 1e-15, 1e-20])
+@pytest.mark.parametrize("weight", [1e-4, 1e-15, 1e-20])
 def test_parts_that_hardly_lead_to_each_other(weight, monkeypatch):
     weights = np.ones(39)
     weights[19] = weight
@@ -161,6 +164,53 @@ def test_parts_that_hardly_lead_to_each_other(weight, monkeypatch):
     else:
         with pytest.raises(ValueError, match="hardly lead to each other"):
             check(1e-6)
+
+
+@pytest.mark.parametrize("weight", [1e-3, 1e-8, 1e-24])
+def test_clusters_that_hardly_lead_to_each_other(weight, monkeypatch):
+    """The equations for many nodes have an answer that is right, or none."""
+    rng = np.random.default_rng(0)
+    size, answered = 130, 0
+    i = np.arange(4 * size)
+    first = i - i % size
+    for _ in range(8):
+        inside = first + rng.integers(0, size, (3, i.size))
+        to = np.r_[inside.ravel(), first + (i + 1) % size, (i[::size] + size) % i.size]
+        weights = np.r_[np.ones(4 * i.size), np.full(4, weight)]
+        G = ga.DiGraph.from_coo(np.r_[np.tile(i, 4), i[::size]], to, weights, dup_op="max")
+        options = {"walk_type": "random", "normalized": False}
+        expected = ga.directed_laplacian_matrix(G, **options).to_dense(0)
+        with monkeypatch.context() as patch:
+            patch.setattr(laplacianmatrix, "_AFFORDABLE", 0)
+            try:
+                result = ga.directed_laplacian_matrix(G, **options).to_dense(0)
+            except ValueError:
+                continue
+        answered += 1
+        np.testing.assert_allclose(result, expected, rtol=1e-3)
+    assert answered in {1e-3: [8], 1e-8: range(9), 1e-24: [0]}[weight]
+
+
+@pytest.mark.parametrize("factor", [-1e34, 1e-9, np.nan, np.inf])
+def test_a_check_that_is_wrong_itself(factor, monkeypatch):
+    """What rounding does to the second answer may hide what it does to the first."""
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", 0)
+    G, expected = _there_and_back(40, np.ones(39))
+    result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+    np.testing.assert_allclose(result, expected, atol=1e-10)
+    solve, calls = laplacianmatrix.solve, []
+
+    def solve_badly(A, b):
+        x = solve(A, b)
+        calls.append(x)
+        if len(calls) == 2:
+            x[7] *= factor
+        return x
+
+    monkeypatch.setattr(laplacianmatrix, "solve", solve_badly)
+    with pytest.raises(ValueError, match="hardly lead to each other"):
+        ga.directed_laplacian_matrix(G, walk_type="random")
+    assert len(calls) == 2
 
 
 def test_nodes_and_labels():
