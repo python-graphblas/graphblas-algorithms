@@ -119,3 +119,5 @@ def test_values_of_a_node_attribute(monkeypatch):
     _check(mixing, 16, monkeypatch)
     with pytest.raises(MemoryError, match="A dense matrix of 200 by 200"):
         mixing(range(50), {i: i for i in range(200)})
+    # Values that `mapping` leaves out take none
+    assert mixing(range(200), {0: 0, 1: 1}).shape == (2, 2)
