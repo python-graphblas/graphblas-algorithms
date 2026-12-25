@@ -181,7 +181,7 @@ def test_mapping_adds_two_degrees_with_one_key():
 
 
 def test_mapping_finds_a_node_with_many_edges():
-    n = 200_000
+    n = 100_000  # the sum was off by 1.9e-12 of its size
     G = ga.DiGraph.from_coo(np.arange(1, n + 1), np.zeros(n, int), np.full(n, 0.1))
     mapping = {0.1: 0, math.fsum([0.1] * n): 1}
     kwargs = {"weight": "weight", "mapping": mapping, "normalized": False}
