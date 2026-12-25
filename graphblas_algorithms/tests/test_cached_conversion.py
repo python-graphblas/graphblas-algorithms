@@ -588,8 +588,16 @@ def test_iso_value_reads_the_values_not_the_storage(values, expected):
     assert G.get_property("is_iso") is (expected is not None)
 
 
-# Edgeless results of this backend's operators, which SuiteSparse stores iso with no value.
+def _without_its_last_edge():
+    G = Graph(Matrix.from_coo([0], [0], 1, nrows=4, ncols=4), weight=None)
+    del G.matrix[0, 0]
+    G.clear_cache()
+    assert G.matrix.ss.is_iso  # the case: stored iso, with no value to read
+    return G
+
+
 _EDGELESS = {
+    "deleted": _without_its_last_edge,
     "difference": lambda: nx.difference(nx.path_graph(4), nx.path_graph(4), backend="graphblas"),
     "complement": lambda: nx.complement(nx.complete_graph(4), backend="graphblas"),
 }
@@ -606,10 +614,9 @@ _ON_EDGELESS = {
 
 @pytest.mark.parametrize("name", sorted(_ON_EDGELESS))
 @pytest.mark.parametrize("producer", sorted(_EDGELESS))
-def test_an_edgeless_operator_result_has_no_iso_value(producer, name):
+def test_a_graph_without_edges_has_no_iso_value(producer, name):
     D = _EDGELESS[producer]()
     assert D._A.nvals == 0
-    assert D._A.ss.is_iso  # the case: stored iso, with no value to read
     assert D.get_property("iso_value") is None
     assert D.get_property("is_iso") is False
     expected = comparable(_ON_EDGELESS[name](Dispatcher.convert_to_nx(D)))

@@ -342,7 +342,10 @@ def as_memberships(G, S):
             )
         names, community = np.unique(labels, return_inverse=True)
         return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
-    return select.valuene(S, 0).new(dtypes.unify(S.dtype, dtypes.INT64))
+    dtype = dtypes.unify(S.dtype, dtypes.INT64)
+    if S.nvals == 0:  # SuiteSparse 10.5 may give each node a sum over no communities
+        return Matrix(dtype, S.nrows, max(S.ncols, 1))
+    return select.valuene(S, 0).new(dtype)
 
 
 def scipy_graph(indptr, indices):

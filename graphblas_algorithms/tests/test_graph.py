@@ -1256,6 +1256,18 @@ def test_a_graph_without_a_weight_holds_ones(cls, values):
     assert lengths.to_coo()[1].tolist() == [0, 1, 2]
 
 
+def test_a_product_without_entries():
+    """SuiteSparse 10.5 still lists some of its rows, and has sums for them."""
+    A = Matrix.from_coo([2, 5], [0, 0], [10, 20], nrows=32, ncols=32)
+    empty = Matrix(int, 32, 32)
+    empty.ss.config["format"] = "by_col"
+    P = A.mxm(empty).new()
+    G = DiGraph(P)
+    assert G.matrix is P
+    assert G.get_property("row_degrees+").nvals == 0
+    assert ga.isolates(G).nvals == 32
+
+
 def test_only_a_matrix_that_is_not_ones_is_replaced():
     ones = Matrix.from_coo([0, 1], [1, 0], 1)
     assert Graph(ones, weight=None).matrix is ones

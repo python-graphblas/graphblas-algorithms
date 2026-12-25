@@ -120,7 +120,9 @@ def test_no_edges(n):
         assert list(func(G)) == []
     assert nx.has_bridges(G) is False
     assert nx.is_biconnected(G) is False
-    assert ga.algorithms.biconnected_components(G).shape == (0, n)
+    components = ga.algorithms.biconnected_components(G)
+    assert components.shape == (0, n)
+    assert components.reduce_columnwise("count").new().nvals == 0  # SuiteSparse 10.5 may count 1
 
 
 def test_errors():

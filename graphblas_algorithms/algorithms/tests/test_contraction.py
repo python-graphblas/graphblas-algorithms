@@ -92,3 +92,12 @@ def test_contracted_nodes_keeps_the_first_weight():
         ga.contracted_nodes(A, 1, 1)
     with pytest.raises(KeyError):
         ga.contracted_nodes(A, 0, 9)
+
+
+def test_contracted_nodes_of_an_almost_complete_graph():
+    """SuiteSparse 10.5 can crash to delete an edge from a graph that just got its last one."""
+    A = Matrix.from_dense(1.0 - np.diag([1, 0, 0, 0]), missing_value=0)
+    A.ss.config["sparsity_control"] = {"sparse", "full"}  # a bitmap has no changes that wait
+    result = ga.contracted_nodes(A, 0, 3)
+    assert _edges(result) == {(u, v): 1 for u in range(3) for v in range(3)}
+    assert len(_edges(ga.contracted_nodes(A, 0, 3, self_loops=False))) == 9

@@ -201,7 +201,9 @@ def test_no_sources_and_no_nodes():
     G = ga.Graph.from_coo([0], [1], [2.0], n=3)
     for weighted in [True, False]:
         assert ga.distance_from(G, [], weighted=weighted).nvals == 0
-        assert ga.distances(G, [], weighted=weighted).shape == (0, 3)
+        lengths = ga.distances(G, [], weighted=weighted)
+        assert lengths.shape == (0, 3)
+        assert lengths.reduce_columnwise("count").new().nvals == 0  # SuiteSparse 10.5 may count 1
         assert ga.distances(Matrix(float, 0, 0), weighted=weighted).shape == (0, 0)
 
 
