@@ -3,6 +3,7 @@ from typing import NamedTuple
 import numpy as np
 from graphblas import Matrix
 
+from .._chunks import check_dense
 from .._helpers import as_graph
 from ._lengths import without_nan
 from ._parents import find_parents
@@ -30,6 +31,7 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G)
+    check_dense(len(G), len(G), 24)  # as measured, if there are few paths
     D = distances(G, weighted=weighted)
     n = D.nrows
     H = without_nan(as_graph(G, weighted=weighted))

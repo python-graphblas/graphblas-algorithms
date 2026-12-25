@@ -7,6 +7,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
 from scipy.sparse.csgraph import breadth_first_order
 
+from graphblas_algorithms.classes._labels import vector_from_ids
 from graphblas_algorithms.classes._values import check_fits
 
 from ._helpers import scipy_graph
@@ -116,10 +117,10 @@ def walk(
     directions = _directions(G, direction)
     if resume is None:
         depth = 0
-        level = _visited(Vector.from_coo(sources, 0, dtype=dtype, size=n, name="bfs_level"))
+        level = _visited(vector_from_ids(sources, 0, dtype, size=n, name="bfs_level"))
         parent = None
         if with_parent:
-            parent = Vector.from_coo(sources, sources, dtype=int, size=n, name="bfs_parent")
+            parent = vector_from_ids(sources, sources, int, size=n, name="bfs_parent")
             _visited(parent)
     else:
         level, parent = resume
@@ -132,7 +133,7 @@ def walk(
         step, either, q_dtype = semiring.ss.min_secondi, binary.min, int
     else:
         step, either, q_dtype = any_pair[bool], binary.any, bool
-    frontier = Vector.from_coo(sources, True, dtype=q_dtype, size=n, name="frontier")
+    frontier = vector_from_ids(sources, True, q_dtype, size=n, name="frontier")
     # The second kind of edge, for "both", needs a frontier of its own.
     other = Vector(q_dtype, n, name="other_frontier") if len(directions) == 2 else None
     pull_from = max(_PULL_SHARE * n, _FEW_NODES)
@@ -228,10 +229,10 @@ def _walk_in_python(
         if target is not None and seen[target]:
             break
     if ids:
-        new = Vector.from_coo(ids, levels, dtype=level.dtype, size=n)
+        new = vector_from_ids(ids, levels, level.dtype, size=n)
         level(new.S) << new
         if parent is not None:
-            parent(new.S) << Vector.from_coo(ids, parents, dtype=int, size=n)
+            parent(new.S) << vector_from_ids(ids, parents, int, size=n)
     frontier = Vector.from_coo(nodes, True, dtype=frontier.dtype, size=n, name="frontier")
     return frontier, depth, n_found
 
@@ -307,6 +308,9 @@ def walk_each(G, sources, *, max_level=None, with_parent=False, weight=1, dtype=
     if max_level is None:
         max_level = n
     k = len(sources)
+    if k == 0:
+        # Made of a scalar, as below, it would have a sum for each column in SuiteSparse 10.5
+        return Matrix(dtype, 0, n, name="bfs_levels"), Matrix(int, 0, n) if with_parent else None
     rows = np.arange(k, dtype=np.uint64)
     shape = {"nrows": k, "ncols": n}
     level = _visited(Matrix.from_coo(rows, sources, 0, dtype=dtype, **shape, name="bfs_levels"))

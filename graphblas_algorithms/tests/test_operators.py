@@ -3,6 +3,7 @@
 import itertools
 from functools import partial
 
+import numpy as np
 import pytest
 from graphblas import Matrix, unary
 
@@ -12,6 +13,8 @@ from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
+
+BIG = 2**53 + 1  # a float cannot hold it
 
 # The node-set relations a two-graph operator meets: (G's edges, G's extra nodes, H's ...).
 SHAPES = {
@@ -303,6 +306,94 @@ def test_an_edgeless_graph_does_not_turn_ints_to_floats(name, many, weighted_fir
     [(_u, _v, weight)] = Dispatcher.convert_to_nx(got).edges(data="weight")
     assert weight == 2**60 + 1
     assert type(weight) is int
+
+
+KEEP_WEIGHTS = [
+    ("compose", {}),
+    ("union", {"rename": "ab"}),
+    ("disjoint_union", {}),
+    ("cartesian_product", {}),
+    ("lexicographic_product", {}),
+    ("compose_all", {}),
+    ("union_all", {"rename": "abc"}),
+    ("disjoint_union_all", {}),
+]
+
+
+@pytest.mark.parametrize("directed", [False, True], ids=["undirected", "directed"])
+@pytest.mark.parametrize("unsigned_first", [True, False])
+@pytest.mark.parametrize(
+    ("unsigned", "signed", "dtype"),
+    [
+        ([BIG, 5], [-1, BIG], "INT64"),
+        ([5, 2**63], [BIG, 1], "UINT64"),
+        ([5, BIG], [BIG, 1], "that of the first"),
+        ([5, 2**63], [BIG, -1], None),
+    ],
+)
+@pytest.mark.parametrize(("name", "kwargs"), KEEP_WEIGHTS)
+def test_uint64_with_signed_integers_stays_exact(
+    name, kwargs, unsigned, signed, dtype, unsigned_first, directed
+):
+    """GraphBLAS makes floats of the two, in which 2**53 + 1 is 2**53."""
+    cls = ga.DiGraph if directed else ga.Graph
+    graphs = [
+        cls.from_edges("ab", "bc", np.array(unsigned, np.uint64)),
+        cls.from_edges("bc", "cd", np.array(signed, np.int64)),
+    ]
+    if not unsigned_first:
+        graphs.reverse()
+    if name.endswith("_all"):
+        graphs.append(cls.from_edges("a", "d", np.array([3], np.int8)))
+
+    def call(library, graphs):
+        args = [graphs] if name.endswith("_all") else graphs
+        return getattr(library, name)(*args, **kwargs)
+
+    if dtype is None:
+        with pytest.raises(OverflowError, match=rf"from -1 to {2**63}, .*`G.with_matrix\(") as exc:
+            call(ga, graphs)
+        # As it says, which is no longer exact
+        assert str(exc.value).endswith(TO_FLOAT)
+        graphs = [G.with_matrix(G.matrix.dup(float)) for G in graphs]
+        assert call(ga, graphs).matrix.dtype == float
+        return
+    got = call(ga, graphs)
+    if dtype == "that of the first":
+        dtype = graphs[0].matrix.dtype
+    assert got.matrix.dtype == dtype
+    want = call(nx, [G.to_networkx() for G in graphs])
+    assert nx.utils.graphs_equal(got.to_networkx(), want)
+
+
+TO_FLOAT = "convert all integers to float: `G.with_matrix(G.matrix.dup(float))`"
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize(
+    "floats", [np.float32([0.5, 2]), np.array([0.5, 1e300]), [1j, 2]], ids=type
+)
+@pytest.mark.parametrize(("name", "kwargs"), [*KEEP_WEIGHTS, ("full_join", {"rename": "ab"})])
+def test_no_integer_is_rounded_beside_floats(name, kwargs, floats, cls):
+    """NetworkX keeps each number as it is, and a matrix has one type."""
+    H = cls.from_edges("bc", "cd", floats)
+
+    def join(*graphs):
+        return getattr(ga, name)(*([graphs] if name.endswith("_all") else graphs), **kwargs)
+
+    for rounded, dtype in [(BIG, np.int64), (-BIG, np.int64), (2**64 - 1, np.uint64)]:
+        G = cls.from_edges("ab", "bc", np.array([rounded, 5], dtype))
+        for graphs in [(G, H), (H, G)]:
+            with pytest.raises(OverflowError, match=f"The weight {rounded} would be ") as exc:
+                join(*graphs)
+            assert str(exc.value).endswith(TO_FLOAT)
+        G = G.with_matrix(G.matrix.dup(float))
+        assert float(rounded) in join(G, H).matrix.to_coo()[2]
+    seconds = 1_766_620_800 * 10**9  # in nanoseconds, which are past 2**53
+    for kept, dtype in [(seconds, int), (2**62, int), (-(2**63), int), (2**63, np.uint64)]:
+        G = cls.from_edges("ab", "bc", np.array([kept, 5], dtype))
+        for graphs in [(G, H), (H, G)]:
+            assert kept in join(*graphs).matrix.to_coo()[2]
 
 
 @pytest.mark.parametrize("name", ["compose_all", "union_all"])

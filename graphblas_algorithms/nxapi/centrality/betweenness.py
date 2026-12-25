@@ -4,6 +4,7 @@ from graphblas import Matrix, binary
 from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._properties import rowwise
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import networkx_errors
@@ -75,6 +76,6 @@ def _edge_dict(G, result):
     values = Matrix(float, edges.nrows, edges.ncols)
     values(edges.S) << 0.0
     values(binary.plus, mask=edges.S) << result
-    rows, cols, values = values.to_coo()
+    rows, cols, values = rowwise(values).to_coo()
     ends = zip(G.list_to_keys(rows), G.list_to_keys(cols), strict=True)
     return dict(zip(ends, values.tolist(), strict=True))

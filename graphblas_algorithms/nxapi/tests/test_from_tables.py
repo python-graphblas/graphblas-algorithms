@@ -1,4 +1,7 @@
-"""The functions that make a graph from a table or a matrix, and `biadjacency_matrix`."""
+"""The functions that make a graph from a table, a matrix, a list or a dict.
+
+And `biadjacency_matrix`.
+"""
 
 import inspect
 
@@ -124,6 +127,113 @@ def test_from_pandas_edgelist_leaves_the_rest_to_networkx(column, options, reaso
         {"source": ["a", "b"], "target": ["b", "c"], "w": pd.Series(column, dtype=object)}
     )
     _left_to_networkx(nx.from_pandas_edgelist, df, reason=reason, **options)
+
+
+@each_class
+@pytest.mark.parametrize("labels", LABELS)
+def test_from_edgelist(labels, create_using):
+    """With repeated edges, whose last value counts, one of them turned round, and a self-loop."""
+    source = list(LABELS[labels])
+    pairs = list(zip(source, [source[k] for k in [1, 0, 1, 3, 0, 2]], strict=True))
+    costs = [(*pair, {"cost": cost}) for pair, cost in zip(pairs, range(6), strict=True)]
+    for edges in [pairs, costs, [*pairs[:3], (*pairs[3], {})], dict.fromkeys(pairs), []]:
+        G = _same(nx.from_edgelist, edges, create_using=create_using)
+        again = nx.from_edgelist(iter(edges), create_using=create_using, backend="graphblas")
+        assert _data(again) == _data(G)
+
+
+@each_class
+def test_from_edgelist_of_an_array(create_using):
+    A = np.array([[3, 1], [1, 3], [2, 2], [9, 3]])
+    G = nx.from_edgelist(A, create_using=create_using, backend="graphblas")
+    assert _data(G) == _data(nx.from_edgelist(A.tolist(), create_using=create_using))
+    with pytest.raises(TypeError, match="must be a dict"):
+        nx.from_edgelist(np.ones((2, 3)), backend="graphblas")
+
+
+@each_class
+def test_from_dicts(create_using):
+    """Keys come first, also without a neighbor, and then neighbors that are no keys."""
+    options = {"create_using": create_using}
+    lists = {"c": ["z", "a", "c", "a"], 5: [], "a": ["c", (1, 2)], "b": []}
+    G = _same(nx.from_dict_of_lists, lists, **options)
+    assert list(G) == ["c", 5, "a", "b", "z", (1, 2)]
+    iterators = {node: iter(neighbors) for node, neighbors in lists.items()}
+    H = nx.from_dict_of_lists(iterators, **options, backend="graphblas")
+    assert _data(H) == _data(G)
+    # The two directions of an edge differ
+    dicts = {"c": {"z": 1, "a": 2, "c": 3}, 5: {}, "a": {"c": 4.5, (1, 2): 0}, "b": {}}
+    for data in [lambda x: {"cost": x}, lambda _: {}]:
+        d = {u: {v: data(x) for v, x in nbrs.items()} for u, nbrs in dicts.items()}
+        G = _same(nx.from_dict_of_dicts, d, **options)
+        assert _data(nx.from_dict_of_dicts(G.adj, **options, backend="graphblas")) == _data(G)
+    for func in [nx.from_dict_of_lists, nx.from_dict_of_dicts]:
+        _same(func, {}, **options)
+        _same(func, {0: {}, 1: {}}, **options)
+
+
+@pytest.mark.parametrize(
+    ("data", "reason"),
+    [
+        (({"a": 1, "b": 2}, {"a": 1}), "the attributes ['a', 'b']. Give"),
+        (({"a": 1}, {"b": 2}), "the attributes ['a', 'b']. Give"),
+        (({"a": 1}, {}), "Some edges have 'a' and some have no data"),
+        (({"a": 1}, {"a": "x"}), "must be numbers; got 'x'"),
+    ],
+)
+def test_edge_data_that_networkx_keeps(data, reason):
+    edges = [(0, 1, data[0]), (1, 2, data[1])]
+    expected = nx.Graph(edges)
+    d = {0: {1: data[0]}, 1: {2: data[1]}}
+    for func, arg in [(nx.from_edgelist, edges), (nx.from_dict_of_dicts, d)]:
+        G = _left_to_networkx(func, arg, reason=reason)
+        assert nx.utils.graphs_equal(G, expected)
+    # NetworkX could not read these edges again
+    for once in [iter(edges), _Once(edges)]:
+        with (
+            nx.config.backend_priority(generators=["graphblas"]),
+            pytest.raises(ValueError, match="pass a list of the edges"),
+        ):
+            nx.from_edgelist(once)
+
+
+class _Once:
+    """What can be read once, but is not an iterator itself."""
+
+    def __init__(self, items):
+        self._items = iter(items)
+
+    def __iter__(self):
+        return self._items
+
+
+@pytest.mark.parametrize("once", [iter, _Once])
+def test_edge_data_that_can_be_read_once(once):
+    pairs = [("a", 1), ("b", 2)]
+    for func, make in [
+        (nx.from_edgelist, lambda: [(0, 1, {"a": 1}), (1, 2, once(pairs))]),
+        (nx.from_dict_of_dicts, lambda: {0: {1: {"a": 1}}, 1: {2: once(pairs)}}),
+    ]:
+        G = _left_to_networkx(func, make(), reason="The data of an edge must be a dict")
+        assert G[1][2] == dict(pairs)
+
+
+def test_from_lists_and_dicts_errors():
+    for edges, error in [
+        ([(0, 1), (0, 1, 2, 3)], nx.NetworkXError),
+        ([(0, 1, 2.5)], TypeError),
+        ([5], TypeError),
+    ]:
+        for backend in ["networkx", "graphblas"]:
+            with pytest.raises(error):
+                nx.from_edgelist(edges, backend=backend)
+    _left_to_networkx(nx.from_edgelist, [(0, None)], reason="target has no label at position 0")
+    parallel = {0: {1: {0: {"w": 1}, 1: {"w": 2}}}}
+    reason = "`multigraph_input` is not supported"
+    _left_to_networkx(nx.from_dict_of_dicts, parallel, multigraph_input=True, reason=reason)
+    for func in [nx.from_edgelist, nx.from_dict_of_lists, nx.from_dict_of_dicts]:
+        for create_using in [nx.MultiGraph, nx.Graph()]:
+            _left_to_networkx(func, {}, create_using=create_using, reason="Pass the class")
 
 
 def test_a_graph_to_fill_is_filled_by_networkx():

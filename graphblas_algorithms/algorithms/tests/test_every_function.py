@@ -8,12 +8,15 @@ import contextlib
 import inspect
 import re
 
+import graphblas as gb
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector
+from graphblas import Matrix, Vector, binary
 
 from graphblas_algorithms import DiGraph, Graph, algorithms, generators, linalg
+from graphblas_algorithms.algorithms._helpers import rowwise
 from graphblas_algorithms.algorithms.exceptions import GraphBlasAlgorithmException
+from graphblas_algorithms.tests._approx import Unordered
 
 N = 6
 SET = Vector.from_coo([0, 1], True, size=N)
@@ -39,7 +42,7 @@ ARGUMENTS = {
     "node2": 3,
     "nodes": [0, 1],
     "pairs": [(0, 3)],
-    "seeds": [0],
+    "seeds": [0, 4],
     "size": 3,
     "source": 0,
     "sources": [0],
@@ -73,11 +76,21 @@ SPECIAL = {
     "within_inter_cluster": PAIR,
 }
 
+# Real results also for complex weights: only one triangle of a matrix taken to be Hermitian is read
+READ_ONE_TRIANGLE = {
+    "bethe_hessian_spectrum",
+    "laplacian_spectrum",
+    "magnetic_spectrum",
+    "normalized_laplacian_spectrum",
+}
+
 # What a function may raise: the errors of the library, and these when the message says what to do
 MESSAGES = [
     "Expected an undirected graph",
     "Expected a directed graph",
     "`root` must be provided",
+    "`bipartite.maximum_matching` finds the most pairs",
+    "`isolates` finds those without any edge",
 ]
 
 
@@ -101,6 +114,8 @@ def parameters(name):
 def required(name):
     """A value for each parameter without a default, but for the graph."""
     names = [p.name for p in parameters(name)[1] if is_required(p)]
+    unknown = [x for x in names if x not in ARGUMENTS]
+    assert not unknown, f"add a value to `ARGUMENTS` for each of these, which `{name}` requires"
     return {x: SPECIAL.get(name, {}).get(x, ARGUMENTS[x]) for x in names}
 
 
@@ -117,9 +132,12 @@ def plain(x):
         return type(x).__name__, list(x), plain(x.matrix.dup(name="matrix"))
     if isinstance(x, Vector | Matrix):
         assert not re.match("[A-Za-z](_|$)", x.name), x.name
+        x = rowwise(x) if isinstance(x, Matrix) else x
         return x.shape, [plain(part) for part in x.to_coo()]
     if isinstance(x, dict):
         return {key: plain(value) for key, value in x.items()}
+    if isinstance(x, np.ndarray) and x.ndim == 1 and x.dtype.kind == "c":
+        return Unordered(x)  # the spectra that LAPACK gives in no set order
     if isinstance(x, np.ndarray | np.generic):
         return plain(x.tolist())
     if isinstance(x, float | complex):
@@ -153,14 +171,18 @@ def outcome(name, G, *messages, weighted=True):
 # Their time or memory grows with the square of the number of nodes, or faster.
 FOR_SMALL_GRAPHS = """
 adjacency_spectrum all_pairs_effective_resistance all_pairs_lengths_and_paths
+effective_graph_resistance kemeny_constant
 all_pairs_shortest_path average_shortest_path_length bethe_hessian_spectrum betweenness_centrality
-center closeness_centrality closeness_vitality complement current_flow_betweenness_centrality
-current_flow_closeness_centrality diameter distances eccentricity edge_betweenness_centrality
-edge_current_flow_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
+center closeness_centrality closeness_vitality communicability
+communicability_betweenness_centrality complement current_flow_betweenness_centrality
+current_flow_closeness_centrality diameter directed_laplacian_matrix distances eccentricity
+edge_betweenness_centrality edge_current_flow_betweenness_centrality estrada_index
+floyd_warshall_predecessor_and_distance global_efficiency
 global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
-hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors modularity_matrix
-modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery
-radius schultz_index sigma simrank_similarity transitive_closure wiener_index
+hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors magnetic_spectrum
+minimum_weight_full_matching modularity_matrix modularity_spectrum normalized_laplacian_spectrum
+number_of_spanning_trees number_of_walks periphery radius schultz_index sigma simrank_similarity
+subgraph_centrality transitive_closure wiener_index
 """
 
 
@@ -171,7 +193,12 @@ def test_what_is_for_small_graphs_says_so():
         first_lines = inspect.getdoc(func).split("\nParameters\n")[0]
         if "small graph" in " ".join(first_lines.split()):
             says.add(name)
-    assert says == set(FOR_SMALL_GRAPHS.split())
+    listed = set(FOR_SMALL_GRAPHS.split())
+    assert says == listed, (
+        "Add to `FOR_SMALL_GRAPHS` the functions whose docstrings say 'small graphs': "
+        f"{sorted(says - listed)}. Take out of it, or say so in the first part of the docstring: "
+        f"{sorted(listed - says)}"
+    )
 
 
 def test_options_are_spelled_one_way():
@@ -207,7 +234,7 @@ def test_nodes_are_labels_or_a_vector_by_row(name, parameter, cls):
     except (GraphBlasAlgorithmException, TypeError) as exc:
         pytest.skip(str(exc))  # the other kind of graph has an answer
     rows = np.array([1, 3])
-    assert answer(np.array([0, 2])) == answer({0, 2}) == expected
+    assert answer(np.array([0, 2])) == answer({0, 2}) == answer(iter([0, 2])) == expected
     assert answer(Vector.from_coo(rows, True, size=N)) == expected
     assert answer(Vector.from_dense(np.isin(np.arange(N), rows))) == expected
     assert answer(Vector.from_coo(rows, 0, size=N)) == expected  # such as distances
@@ -226,7 +253,7 @@ def test_one_node_is_not_a_list_of_nodes(name, parameter, cls, label):
     if name == "bfs_layers":
         pytest.skip("takes one node as well")
     edges = ACYCLIC if cls is DiGraph or name in vars(algorithms.bipartite) else CIRCUITS
-    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", "b", 3, label, 5])
+    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", 3, "b", label, 5])
 
     def call(nodes):
         lists = {"sources": ["a"], "targets": ["b"], "terminals": ["a"]}
@@ -264,7 +291,8 @@ def test_pairs_need_an_order(name, ends):
         assert name not in SPECIAL
         pytest.skip("takes one pair")
     pairs = dict(zip(u, v, strict=True))
-    assert answer(np.array(u), tuple(v)) == answer(pairs.keys(), pairs.values()) == expected
+    assert answer(np.array(u), tuple(v)) == answer(iter(u), iter(v)) == expected
+    assert answer(pairs.keys(), pairs.values()) == expected
     message = f"{ends[0]} and {ends[1]} are read as pairs, in order: give lists"
     for unordered in (set, frozenset, G.list_to_vector):
         for pair in [(unordered(u), v), (u, unordered(v)), (unordered(u), unordered(v))]:
@@ -294,6 +322,31 @@ def test_a_matrix_is_a_directed_graph(name, edges):
     expected = outcome(name, DiGraph(A))
     assert outcome(name, A) == expected
     assert outcome(name, A.T.new().T) == expected
+
+
+# Without many equal weights, the order of the entries would seldom matter
+MANY = ([4, 0, 2, 5, 1, 3, 0, 2, 4, 1], [5, 3, 1, 2, 4, 0, 5, 4, 0, 0])
+
+
+@pytest.mark.parametrize(
+    "weights", [np.arange(10) % 3 + 1.0, np.ones(10, bool)], ids=["weights", "none"]
+)
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_a_matrix_stored_by_column(name, cls, weights, monkeypatch):
+    """As one of a SciPy `csc_array` is, and with an option of SuiteSparse every new one."""
+    if name == "fast_random_projection":
+        pytest.skip("adds random numbers in FP32, and what is left near 0 depends on their order")
+    rows, cols = MANY
+    A = Matrix.from_coo(rows, cols, weights, nrows=N, ncols=N)
+    if cls is Graph:
+        A = binary.max(A | A.T).new()
+    expected = outcome(name, cls(A))
+    C = A.dup()
+    C.ss.config["format"] = "by_col"
+    assert outcome(name, cls(C)) == expected
+    monkeypatch.setitem(gb.ss.config, "format", "by_col")
+    assert outcome(name, cls(A)) == expected
 
 
 SYMMETRIC = (
@@ -327,7 +380,8 @@ def test_who_says_how_a_symmetric_matrix_is_read():
             if got != expected:
                 differ.add(name)
     says = {name for name, func in FUNCTIONS.items() if SYMMETRIC in " ".join(func.__doc__.split())}
-    assert says == differ - set(GIVE_EDGES.split())
+    need = differ - set(GIVE_EDGES.split())
+    assert says == need, f"those on the right lack in their docstring: {SYMMETRIC}"
 
 
 @pytest.mark.parametrize(
@@ -340,11 +394,13 @@ def test_complex_weights(name, cls, edges):
     rows, cols, values = A.to_coo()
     G = cls(Matrix.from_coo(rows, cols, values + values**2 * 1j, nrows=N, ncols=N))
     answer = repr(outcome(name, G, "must be real numbers, not complex"))
-    # Three spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
-    hermitian = {"laplacian_spectrum", "normalized_laplacian_spectrum", "bethe_hessian_spectrum"}
-    if name not in hermitian:
+    if name not in READ_ONE_TRIANGLE:
         uses_weights = outcome(name, cls(A)) != outcome(name, cls((A**2).new()))
-        assert not uses_weights or re.search(r"\dj|not complex", answer)
+        assert not uses_weights or re.search(r"\dj|not complex", answer), (
+            f"`{name}` uses the weights but loses the imaginary parts of complex ones. Refuse "
+            "them with `check_real` or, if the result is real because only one triangle of a "
+            "matrix that is taken to be Hermitian is read, add the name to `READ_ONE_TRIANGLE`"
+        )
 
 
 # What is about the weights themselves, and what returns a graph with the weights that it was given

@@ -115,6 +115,77 @@ def test_a_few_nodes_with_weights_of_any_type(directed, dtype):
         assert few.isclose(every.dup(mask=mask), rel_tol=1e-5, check_dtype=True)
 
 
+@pytest.mark.parametrize("weighted", [False, True])
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("kind", ["many edges at few nodes", "even", "dense", "complete"])
+def test_against_a_dense_array(kind, directed, weighted):
+    rng = np.random.default_rng(1)
+    if kind == "many edges at few nodes":
+        n = 2000
+        W = np.zeros((n, n))
+        W[tuple(rng.permutation(n)[(n * rng.random((2, 60_000)) ** 5).astype(int)])] = 1
+    else:
+        n = 150
+        W = (rng.random((n, n)) < {"even": 0.02, "dense": 0.5, "complete": 1}[kind]).astype(float)
+    W *= rng.integers(1, 9, (n, n))
+    np.fill_diagonal(W, 0)
+    if not directed:
+        W = np.maximum(W, W.T)
+    G = (ga.DiGraph if directed else ga.Graph)(gb.Matrix.from_dense(W, missing_value=0))
+    if not directed:
+        assert (G.get_property("by_degree") is None) == (kind != "many edges at few nodes")
+
+    A = np.cbrt(W / W.max()) if weighted else (W != 0).astype(float)
+    S = A + A.T if directed else A
+    tri = ((S @ S) * S).sum(axis=1) / 2
+    ends = (W != 0).sum(axis=1)
+    if directed:
+        ends = ends + (W != 0).sum(axis=0)
+        pairs = ends * (ends - 1) - 2 * ((W != 0) & (W.T != 0)).sum(axis=1)
+    else:
+        pairs = ends * (ends - 1) / 2
+    expected = np.divide(tri, pairs, out=np.zeros(n), where=pairs != 0)
+    odd = np.arange(n) % 2 == 1
+    mask = gb.Vector.from_dense(odd).V
+    assert ga.clustering(G, weighted=weighted).to_dense(0) == pytest.approx(expected)
+    got = ga.clustering(G, weighted=weighted, mask=mask)
+    assert got.to_dense(0) == pytest.approx(expected * odd)
+    if not directed:
+        got = ga.triangles(G, weighted=weighted)
+        assert got.dtype == (float if weighted else int)
+        assert got.to_dense(0) == pytest.approx(tri)
+        got = ga.triangles(G, weighted=weighted, mask=mask)
+        assert got.to_dense(0) == pytest.approx(tri * odd)
+        if not weighted:
+            assert ga.total_triangles(G) == tri.sum() / 3
+
+
+def test_nodes_with_more_edges_than_16_bits_can_count():
+    n = 70_000
+    hubs = np.repeat([n, n + 1, n + 2], n)
+    G = Graph.from_coo(
+        np.r_[hubs, n, n, n + 1], np.r_[np.tile(np.arange(n), 3), n + 1, n + 2, n + 2]
+    )
+    assert G.get_property("by_degree") is not None
+    assert ga.triangles(G).to_dense().tolist() == [3] * n + [2 * n + 1] * 3
+    assert ga.total_triangles(G) == 3 * n + 1
+
+
+@pytest.mark.parametrize("bitmap", [True, False])
+@pytest.mark.parametrize("dtype", ["FP32", "UINT64", "FC64", "S2"])
+def test_a_dense_graph_with_weights_of_any_type(dtype, bitmap, monkeypatch):
+    if not bitmap:
+        monkeypatch.setattr(cluster, "_MOST_BYTES", 0)
+    n = 120
+    A = gb.Matrix(dtype, n, n)
+    A << gb.Matrix.from_coo(range(n), range(n), np.ones(n, "S2" if dtype == "S2" else int))
+    A(~A.S) << A.get(0, 0)
+    G = Graph(A)
+    assert ga.total_triangles(G) == n * (n - 1) * (n - 2) // 6
+    assert ga.triangles(G).isequal(gb.Vector.from_scalar((n - 1) * (n - 2) // 2, n))
+    assert ga.clustering(G).isequal(gb.Vector.from_scalar(1.0, n))
+
+
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 def test_all_nodes_are_looked_at_if_a_few_have_many_edges(cls):
     hub = cls.from_coo(np.zeros(30_000, int), np.arange(1, 30_001))

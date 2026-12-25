@@ -23,7 +23,7 @@ def patience(request, monkeypatch):
         monkeypatch.setattr(simple_paths, "_FIRST_STEPS", 3)
 
 
-@pytest.mark.parametrize("cutoff", [None, -1, 0, 1, 2.5, 3])
+@pytest.mark.parametrize("cutoff", [None, np.nan, -np.inf, -1, -0.5, 0, 1, 2.5, 3])
 def test_simple_paths(cutoff, patience):
     for seed in range(12):
         G, H = random_graphs(seed, WEIGHTS["zeros"])

@@ -6,6 +6,8 @@ without self-loops the two are one object.
 - "A", "AT", "offdiag", "diag": the matrix, its transpose, its entries off the diagonal and on it.
   Take the first three for products. They are sparse, where `G._A` may be a bitmap.
 - "U+", "U-", "L+", "L-": its upper and lower triangles.
+- "by_degree": an undirected graph's "L-" with the nodes in the order of their degrees, and that
+  order; or None where it is no help (`_by_degree`).
 - "degrees+", "degrees-": the number of entries in each row.
 - "row_degrees+", "column_degrees+", "total_degrees+" and "-": out-degrees, in-degrees, their sum.
 - "recip_degrees+", "recip_degrees-": each node's edges whose reverse is an edge too.
@@ -14,12 +16,19 @@ without self-loops the two are one object.
 - "iso_value": the value every entry holds, or None. "is_iso": whether there is one.
 - "plus_rowwise+", "plus_columnwise+", "max_element+", "min_diagonal": a reduction by any operator,
   of rows, of columns, of all the values, or of the diagonal.
+
+NetworkX's `degree` is "total_degrees+" of a directed graph, and `undirected_degrees(G)`, from
+`algorithms/_helpers.py`, of an undirected one, whose matrix has a self-loop once and other edges
+twice. With weights, it is "plus_rowwise+" plus "plus_columnwise+", or plus "diag" if undirected.
 """
 
 import functools
 
 import graphblas as gb
-from graphblas import Matrix, binary, monoid, op, select
+import numpy as np
+from graphblas import Matrix, agg, binary, monoid, op, select
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
 
 ALIASES = {
     "degrees+": "count_rowwise+",
@@ -106,6 +115,50 @@ def new_sparse(expr, dtype=None, *, name=None):
     return C
 
 
+def _by_degree(G):
+    """For counting the triangles of `G` where half of the edges lead to few nodes; else None.
+
+    Returns the lower triangle of the undirected graph, without self-loops, with its nodes in
+    another order, those with the most edges first, and the row number in `G` of each. No row then
+    has more than the root of twice the number of edges, and the rows that are read most are close
+    together. To make it takes less time than to count the triangles at each node once.
+    """
+    A = G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
+    if A.nvals < 20_000:
+        return None
+    counts = A.reduce_rowwise(agg.count).new()
+    # As in a grid or a road map. The rule below, whose limit is 8 or more, takes longer to say no.
+    if counts.reduce(monoid.max).get(0) <= 8:
+        return None
+    degrees = counts.to_coo(indices=False)[1].astype(np.int64)
+    # The degree of the middle one of the nodes, and of the middle one of all ends of edges. A few
+    # nodes with very many edges change neither, and are no reason to sort: in a dot product,
+    # SuiteSparse does not read a row that is much longer than the other, but searches it.
+    nodes_of = np.bincount(degrees)  # by degree
+    of_nodes = np.searchsorted(np.cumsum(nodes_of), degrees.size / 2)
+    of_ends = np.searchsorted(np.cumsum(nodes_of * np.arange(nodes_of.size)), A.nvals / 2)
+    if of_ends <= 2 * max(of_nodes, 4):
+        return None
+    nodes, degrees = counts.to_coo()
+    # NumPy sorts 16 bits ten times as fast. It is no matter which of the largest nodes is first.
+    order = nodes[np.argsort(~np.minimum(degrees, 65_535).astype(np.uint16), kind="stable")]
+    return new_sparse(select.tril(A[order, order].new(), -1), name="by_degree"), order
+
+
+def rowwise(A):
+    """`A`, or a copy of it stored by row, so that `to_coo` gives one row after the other.
+
+    From a Matrix stored by column, or from `A.T`, it gives one column after the other. A SciPy
+    `csc_array` makes such a Matrix, and with `gb.ss.config["format"] = "by_col"` every new one is.
+    """
+    if output_type(A) is TransposedMatrix:
+        A = A.new()
+    if gb.backend == "suitesparse" and A.ss.orientation != "rowwise":
+        A = A.dup(name=A.name)
+        A.ss.config["format"] = "by_row"
+    return A
+
+
 def _iso_value(G):
     # `A.ss.is_iso` is how A is stored, and a matrix built from a list of equal values is not iso.
     A = G._A
@@ -152,6 +205,7 @@ _PROPERTIES = {
         else G.get_property("A")
     ),
     "has_negative_diagonal": lambda G: _is_negative(G, "min_diagonal"),
+    "by_degree": _by_degree,
     "iso_value": _iso_value,
     "is_iso": lambda G: G.get_property("iso_value") is not None,
 }

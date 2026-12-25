@@ -153,7 +153,7 @@ def test_batches_of_one_source_give_the_same_answer(name, distance, monkeypatch)
     func = NAMES[name]
     G = with_weights(nx.karate_club_graph())
     whole = func(G, distance=distance, backend="graphblas")
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     assert _distance_batches.batch_size(len(G)) == 1
     assert_matches(func(G.copy(), distance=distance, backend="graphblas"), whole)
 

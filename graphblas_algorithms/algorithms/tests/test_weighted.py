@@ -57,6 +57,7 @@ RESISTANCES = {
     "current_flow_betweenness_centrality": (),
     "current_flow_closeness_centrality": (),
     "edge_current_flow_betweenness_centrality": (),
+    "effective_graph_resistance": (),
     "effective_resistance": (0, 5),
 }
 # These read weights that are not lengths, or look for the greatest length.
@@ -71,15 +72,21 @@ STRENGTHS = {
     "eigenvector_centrality",
     "fast_random_projection",
     "flow_hierarchy",
+    "global_minimum_cut",
     "google_matrix",
     "hits",
     "katz_centrality",
+    "kemeny_constant",
     "laplacian_centrality",
     "local_cluster",
+    "local_constraint",
     "pagerank",
     "personalized_pagerank",
     "simrank_similarity",
     "spectral_embedding",
+    "trophic_differences",
+    "trophic_incoherence_parameter",
+    "trophic_levels",
 }
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 
@@ -92,10 +99,14 @@ def _default(func):
 def test_every_function_says_what_its_weights_are():
     functions = {name: func for name, func in vars(ga).items() if inspect.isfunction(func)}
     by_weight = {name for name, func in functions.items() if _default(func) is True}
-    assert by_weight - OTHERS == ALONG_PATHS.keys() | RESISTANCES.keys() | STRENGTHS
+    assert by_weight - OTHERS == ALONG_PATHS.keys() | RESISTANCES.keys() | STRENGTHS, (
+        "add a function with `weighted=True` to `ALONG_PATHS` if it measures along paths, else to "
+        "`STRENGTHS`"
+    )
     docs = {name: " ".join((func.__doc__ or "").split()) for name, func in functions.items()}
     for sentence, names in [(SENTENCE, ALONG_PATHS.keys()), (LEAVE_OUT, STRENGTHS)]:
-        assert {name for name, doc in docs.items() if sentence in doc} == names
+        says = {name for name, doc in docs.items() if sentence in doc}
+        assert says == names, f"those on the right lack in their docstring: {sentence}"
 
 
 def test_our_own_calls_say_weighted():
@@ -144,7 +155,7 @@ def test_our_own_calls_say_weighted():
                 if inspect.isfunction(func) and func in public:
                     where = said if id(node) in told else unsaid
                     where.add(f"{path.relative_to(root)}:{node.lineno} {func.__name__}")
-    assert not unsaid
+    assert not unsaid, "write `weighted=` in these calls"
     assert len(said) > 80
 
 

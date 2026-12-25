@@ -23,9 +23,11 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 - `values` are the weights of the edges. Without them the graph is unweighted.
 - `n` is the number of nodes. Give it, or `id_to_key`, if the last nodes may have no edges.
 - `id_to_key` lists the nodes' names in row order. Without it, a node's name is its row number.
-- `dup_op` combines the values of an edge that you give more than once: `gb.binary.min` keeps the smallest, as for
-  lengths, and `gb.binary.plus` adds them up, as for amounts. Without it, such an edge is an error, unless its values
-  are the same. With bools, `gb.binary.plus` counts how often an edge is given as True.
+- `dup_op` combines the values of an edge that you give more than once: `"min"` keeps the smallest, as for
+  lengths, and `"plus"` adds them up, as for amounts. Without it, such an edge is an error, unless its values
+  are the same. Everything in `gb.binary` works, by name or as `gb.binary.min`.
+- With a `dup_op` and no `values`, each edge that you give counts 1, and the graph has weights: `"plus"` counts how often
+  an edge is given. With bools it counts how often it is given as True, which can be 0.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
@@ -85,14 +87,17 @@ each edge, usually in a matrix of its own, so do not count on a later change to 
 
 ## From NetworkX
 
-`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1)` converts a NetworkX
-graph.
+`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1, dup_op=None)` converts a
+NetworkX graph.
 
 - `weight` is the edge attribute to read as the weights. All others are left out. With `weight=None`, or if no
   edge has a `"weight"`, the graph has no weights, and each edge counts 1. There is a warning if the edges have
   no `"weight"` but other numbers. It is an error if no edge has the attribute that you name.
 - `default` is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
   capacities of a flow, give infinity.
+- `dup_op` makes one edge of the parallel edges of a multigraph, as in `from_coo`. If no edge has a weight, `"plus"`
+  counts them, and the graph has weights. Without `dup_op`, parallel edges are an error, unless you give `weight=None`. See
+  [Parallel edges](../make-a-graph.md#parallel-edges).
 - `dtype` is the type of the weights. `dtype=float` also converts numbers that GraphBLAS has no type for, such
   as those of `decimal.Decimal`, which are an error otherwise.
 - `node_attrs` names the node attributes to keep. By default it keeps them all, and with `()` none.
@@ -116,12 +121,16 @@ graph.
 OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 ```
 
-`G.to_edges()` has each edge of a `ga.Graph` once, and leaves out the nodes without edges. So
-`ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same graph again. If the graph has no weights,
-`values` is `None`.
+`G.to_edges()` has each edge of a `ga.Graph` once. `source` is the node that comes first in `list(G)`, whichever way you
+gave the edge. Nodes without edges are left out, so `ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same
+graph again. If the graph has no weights, `values` is `None`.
 
 `G.nodes`, `G.edges`, `G.degree`, `G.neighbors(u)` and others like them need NetworkX installed.
 `list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.
+
+For a large graph, take the degrees as a Vector: `G.matrix.reduce_rowwise("count").new()`, or `reduce_columnwise` for the
+in-degrees of a `ga.DiGraph`. With `"plus"` instead of `"count"` it is the sum of the weights, or strength. A node without
+edges has no entry, and an edge from a node to itself counts once, but twice in `G.degree`.
 
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
@@ -134,7 +143,7 @@ nodes. [The guide](../change.md) says how to use them.
 
 | Expression                                               | The new graph                                                                   |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges too, with new names as nodes. Values replace old ones.          |
+| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges and nodes too, with the new values, or `dup_op` of old and new. |
 | `G.without_edges(source, target)`                        | Lacks these edges, if they were there.                                          |
 | `G.without_nodes(nodes)`                                 | Lacks these nodes and their edges.                                              |
 | `G.without_self_loops()`                                 | Lacks the edges from a node to itself, as `ga.k_core` and some others need.     |
@@ -150,7 +159,7 @@ node of `G`:
 >>> list(G.with_matrix(1 / G.matrix).edges(data="weight"))
 [('a', 'b', 2.0), ('b', 'c', 0.5)]
 >>> D = ga.DiGraph.from_coo([0, 1], [1, 0], [2, 3])
->>> D.to_undirected(dup_op=gb.binary.plus).matrix.to_coo()
+>>> D.to_undirected(dup_op="plus").matrix.to_coo()
 (array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([5, 5]))
 ```
 
@@ -161,7 +170,7 @@ Vectors are indexed by row number. These translate:
 | Method                    | Result                                                 |
 | ------------------------- | ------------------------------------------------------ |
 | `G.vector_to_dict(v)`     | A dictionary from names to values.                     |
-| `G.vector_to_set(v)`      | The names of the nodes that have a value.              |
+| `G.vector_to_set(v)`      | The names of the nodes in `v`, as a set.               |
 | `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names. |
 | `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.          |
 | `G.list_to_ids(nodes)`    | An array of the rows of the nodes named.               |
@@ -177,7 +186,10 @@ Vectors are indexed by row number. These translate:
 ```
 
 `vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
-nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`.
+nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`. `vector_to_set` names each node with a
+value, even 0. In a Vector of bools, False means that the node is not in the set, as wherever a function takes one.
+
+A name that is not in the graph raises `KeyError`, but `dict_to_vector` leaves it out.
 
 Some results hold row numbers as values, such as the node that stands for each component. With
 `values_are_keys=True`, `vector_to_dict` translates those as well:

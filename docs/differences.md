@@ -66,6 +66,9 @@ A `seed` picks nodes by their place in `list(G)`. If a graph from a table has th
 `nx.betweenness_centrality(G, k=100, seed=7)` takes another sample. `ga.Graph.from_edges(..., nodes=names)` sets the
 order.
 
+`nx.adjacency_spectrum` and `nx.modularity_spectrum` may give the eigenvalues in another order, so take `.real.max()`
+for the largest, not `[0]`.
+
 ## The type of a result
 
 Functions that return a graph give you a `ga.Graph` or `ga.DiGraph`; see
@@ -97,6 +100,12 @@ floats, or use `backend="networkx"`. The limits are:
   2<sup>62</sup>;
 - for sums of weights, as in `nx.volume` and `nx.cut_size`, all the weights together, ignoring signs,
   must stay below 2<sup>63</sup>.
+
+## Very many shortest paths
+
+NetworkX counts shortest paths in floats, which end near 10<sup>308</sup>. A grid of 520 by 520 nodes has more of them
+from corner to corner, and NetworkX's betweenness and percolation centralities become NaN there. Here they are right for
+any number of paths.
 
 ## Negative weights
 
@@ -154,8 +163,8 @@ some of the edges, or weights that are not numbers. Node attributes are kept. Ne
 `NotImplementedError` if you asked for this backend by name.
 
 Weights that do come back share one type. Integers mixed with floats come back as floats, so an integer
-beyond 2<sup>53</sup> among them is rounded; bools mixed with numbers come back as numbers; and NumPy
-numbers come back as Python ones:
+beyond 2<sup>53</sup> among them is rounded, and where two graphs are joined, as in `nx.compose`, it raises
+`OverflowError`; bools mixed with numbers come back as numbers; and NumPy numbers come back as Python ones:
 
 ```pycon
 >>> D = nx.DiGraph()
@@ -173,7 +182,9 @@ subset, `nx.to_numpy_array` and `nx.to_pandas_adjacency`.
 
 ## What is not supported
 
-- Multigraphs.
+- Multigraphs. `from_networkx` makes a graph of one, if you say what becomes of
+  [parallel edges](make-a-graph.md#parallel-edges): NetworkX takes the shortest of them for paths, and adds them up for
+  PageRank and in matrices.
 - A function as `weight`. Name an edge attribute.
 - Weights that are not numbers, and integers beyond 64 bits.
 - Some arguments of some functions, listed under [Algorithms](algorithms.md).

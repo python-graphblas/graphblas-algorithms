@@ -1,5 +1,6 @@
 """Graphs from arrays of edges and from tables: class methods of `Graph`."""
 
+import warnings
 from numbers import Integral
 
 import numpy as np
@@ -15,7 +16,7 @@ from ._labels import (
     label_rows,
     number_labels,
 )
-from ._values import AUTO, TWO_WEIGHTS, as_stored
+from ._values import AUTO, TWO_WEIGHTS, as_integers, as_operator, as_stored, joint_dtype
 
 
 def _name_of(column, parameter):
@@ -24,7 +25,7 @@ def _name_of(column, parameter):
     return parameter if name is None else f"{parameter} (the column {name!r})"
 
 
-def _row_numbers(ids, name):
+def row_numbers(ids, name, hint="To give the nodes' labels, use `from_edges`"):
     check_not_masked(ids, name)
     ids = np.asarray(ids)
     if ids.ndim != 1:
@@ -34,8 +35,7 @@ def _row_numbers(ids, name):
     if ids.size:
         if ids.dtype.kind not in "iu":
             raise TypeError(
-                f"{name} must hold row numbers, which are integers; got {ids.dtype}. To give the "
-                "nodes' labels, use `from_edges`"
+                f"{name} must hold row numbers, which are integers; got {ids.dtype}. {hint}"
             )
         if ids.min() < 0:
             raise ValueError(f"{name} has a negative row number: {ids.min()}")
@@ -51,6 +51,8 @@ def _edge_numbers(values):
     if array.dtype == object:  # such as a column of Python numbers
         items = array.tolist()
         array = np.array(items)
+    if items is not None:
+        array = as_integers(array, items)
     # NumPy gives them all one type. An integer beside a float becomes a float, and `pd.NA` a NaN. A
     # column that had a type before, and has no NaN, lost nothing.
     kind = array.dtype.kind
@@ -96,23 +98,43 @@ def _check_items(items, array, name):
         )
 
 
+def _check_one_column(values):
+    """Refuse a table as the values of edges, before its columns are read as one array."""
+    shape = getattr(values, "shape", ())
+    if len(shape) < 2:
+        return
+    found = f"an array of {' x '.join(map(str, shape))}"
+    if len(columns := list(getattr(values, "columns", ()))):
+        found = f"a table with the columns {', '.join(map(repr, columns))}"
+    raise ValueError(
+        f"values must be one number for each edge, and got {found}. Pass only the column with the "
+        "weights. For several weights, make a graph for each"
+    )
+
+
+def _one_each(values, size):
+    """An array with a value for each of `size` edges, from one for each or one for all."""
+    if values.ndim == 0:
+        return np.full(size, values)
+    if values.shape != (size,):
+        raise ValueError(f"There are {len(values)} values for {size} edges")
+    return values
+
+
 def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
+    _check_one_column(values)
     values = _edge_numbers(values)
-    if values.ndim == 0:
-        if dup_op is None:
-            return build(values[()], None)
-        values = np.full(source.shape, values)  # to combine, such as to count equal edges
-    if values.shape != source.shape:
-        raise ValueError(f"There are {len(values)} values for {len(source)} edges")
-    if isinstance(dup_op, str):
-        dup_op = binary.from_string(dup_op)  # "+" is plus
+    if values.ndim == 0 and dup_op is None:
+        return build(values[()], None)
+    values = _one_each(values, source.size)
+    dup_op = as_operator(dup_op)
     op = getattr(dup_op, "parent", dup_op)  # of one with a type
     if op in (monoid.plus, monoid.times):
         op = op.binaryop
-    can_wrap = op in (binary.plus, binary.times) and values.dtype.kind in "biu"
+    can_wrap = op in (binary.plus, binary.minus, binary.times) and values.dtype.kind in "biu"
     if can_wrap:  # in 64 bits, and not in 8, or as bools, where True and True add up to True
         dup_op = op
         if values.dtype != np.uint64:
@@ -126,20 +148,24 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         return A
     # An edge is given more than once: harmless if its values agree, so that the least is the
     # greatest. Both skip a NaN, so which values are NaN is compared apart.
+    advice = f"Pass {TWO_WEIGHTS}"
+    if values.dtype == bool:
+        advice = (
+            'To count how often it is given, pass `dup_op="plus"` and leave out the values. With '
+            "them, it counts the True ones, and an edge without any stays, with a weight of 0"
+        )
     parts = [values.real, values.imag] if values.dtype.kind == "c" else [values]
     if values.dtype.kind in "fc" and np.isnan(values).any():
         nans = [np.isnan(vals) for vals in parts]
         parts = [np.where(nan, 0, vals) for vals, nan in zip(parts, nans, strict=True)] + nans
     for vals in parts:
         if not build(vals, binary.min).isequal(build(vals, binary.max)):
-            raise ValueError(
-                f"An edge is given more than once with different values. Pass {TWO_WEIGHTS}"
-            )
+            raise ValueError(f"An edge is given more than once with different values. {advice}")
     return A
 
 
 def _check_not_wrapped(A, values, dup_op, build):
-    """Raise OverflowError if a sum or product of the integers `values` does not fit in `A`."""
+    """Raise OverflowError if what `dup_op` makes of the integers `values` does not fit in `A`."""
     if dup_op is binary.plus and values.size * max(-int(values.min()), int(values.max())) < 2**62:
         return
     floats = build(values.astype(float), dup_op)
@@ -147,11 +173,23 @@ def _check_not_wrapped(A, values, dup_op, build):
     # A number that wrapped is off by a multiple of 2**64, and the others by the rounding of floats
     wrapped = np.abs(found - about) > 2**62
     if wrapped.any():
-        verb = "add up" if dup_op is binary.plus else "multiply"
         raise OverflowError(
-            f"An edge is given more than once, and its values {verb} to about "
-            f"{about[wrapped][0]:.4g}, {ga.algorithms._helpers._ADVICE}"
+            f"The values of an edge come to about {about[wrapped][0]:.4g}, which {A.dtype} cannot "
+            "hold. Convert the weights to float."
         )
+
+
+def _check_are_rows(n, n_edges):
+    """Say so if the largest row number is far beyond what the edges need, as that of an id is."""
+    if n <= 10**7 or n <= 200 * n_edges:  # else at most one node in 100 has an edge
+        return
+    nodes = f"The largest row number makes this a graph of {n} nodes, for {n_edges} edges"
+    advice = "If these are ids, use `from_edges`"
+    if n <= 2**60:  # the most that GraphBLAS allows
+        advice += f". If they are row numbers, pass `n={n}`"
+    if 8 * n > ga.algorithms._chunks._memory():
+        raise MemoryError(f"{nodes}, and one number for each does not fit into memory. {advice}")
+    warnings.warn(f"{nodes}. {advice}", stacklevel=3)
 
 
 def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op=None, **kwargs):
@@ -162,37 +200,48 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     source, target : array of int
         Row numbers. An undirected graph needs each edge in one direction only, whichever it is.
     values : array or scalar, optional
-        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted, and
+        an edge that is given twice is one edge, unless there is a `dup_op`.
     n : int, optional
         The number of nodes. By default the number of labels, or without labels the largest row
-        number plus one, which leaves out any later nodes that have no edges.
+        number plus one, which leaves out any later nodes that have no edges. If that is far more
+        than the edges need, it warns, or raises MemoryError if one number for each node does not
+        fit into memory. If you give `n`, it does neither.
     id_to_key : sequence, optional
         The label of each node, in row order. By default a node's label is its row number.
-    dup_op : BinaryOp, optional
+    dup_op : str or BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
-        (u, v) and (v, u) are the same edge. By default it is an error if they differ.
-        `graphblas.binary.min` keeps the smallest, as for lengths, and `graphblas.binary.plus`
-        adds them up, as for amounts. With `values=1`, the latter counts how often each edge is
-        given, and with bools how often it is given as True. If integers add up to more than 64
-        bits hold, it raises OverflowError.
+        (u, v) and (v, u) are the same edge. By default it is an error if they differ. "min" keeps
+        the smallest, as for lengths, and "plus" adds them up, as for amounts. Without `values` each
+        counts 1, so "plus" gives how often an edge is given, and with bools how often it is given
+        as True, which can be 0. If integers add up to more than 64 bits hold, it raises
+        OverflowError. Any operator in `graphblas.binary` works, or its name.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
     check_pairs(source=source, target=target)
-    source = _row_numbers(source, "source")
-    target = _row_numbers(target, "target")
+    source = row_numbers(source, "source")
+    target = row_numbers(target, "target")
     if source.shape != target.shape:
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
+    # Values are weights, bools too, which alone would say "unweighted"
+    weight = kwargs.setdefault("weight", None if values is None and dup_op is None else "weight")
+    if weight is None and dup_op is not None:
+        raise ValueError(
+            "dup_op combines the weights of an edge that is given more than once, but `weight` is "
+            'None. To count such edges, pass `dup_op="plus"` alone. If it matters only which nodes '
+            "are linked, leave out `values` and `dup_op`"
+        )
     if values is None:
         values = 1
-        dup_op = None  # an edge given twice is one edge
-        kwargs.setdefault("weight", None)
-    else:
-        kwargs.setdefault("weight", "weight")  # bools too, which alone would say "unweighted"
+    elif weight is None:
+        dup_op = binary.any  # the values are not kept, so they may differ
     last = int(max(source.max(), target.max())) if source.size else -1
     if n is None:
         labels = id_to_key if id_to_key is not None else kwargs.get("key_to_id")
         n = len(labels) if labels is not None else last + 1
+        if labels is None:
+            _check_are_rows(n, len(source))
     if last >= n:
         raise ValueError(f"Row number {last} is out of range for {n} nodes")
     if cls.is_directed(None):
@@ -217,18 +266,39 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     source, target : sequence of labels
         An undirected graph needs each edge in one direction only, whichever it is.
     values : array or scalar, optional
-        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted, unless
+        there is a `dup_op`.
     nodes : sequence of labels, optional
         Every node, in the order of the rows. By default the nodes that have an edge, in the order
         they first appear.
-    dup_op : BinaryOp, optional
-        Combines the values of an edge that is given more than once, as in `from_coo`. By default
-        it is an error if they differ.
+    dup_op : str or BinaryOp, optional
+        Combines the values of an edge that is given more than once: "min" keeps the smallest, and
+        "plus" adds them up, or counts the edges if there are no `values`, as in `from_coo`. By
+        default it is an error if they differ.
     **kwargs
         As for the class: `weight` and graph attributes.
     """
     if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
         raise TypeError("from_edges takes the labels of all nodes as `nodes`")
+    source, target, labels = number_ends(source, target)
+    if nodes is None:
+        kwargs["id_to_key"] = labels
+    else:
+        nodes = label_array(nodes, "nodes").tolist()
+        key_to_id, _ = label_rows(len(nodes), None, nodes)
+        if any(map(is_missing, nodes)):
+            raise ValueError("nodes has a missing value")
+        for label in labels:
+            if label not in key_to_id:
+                raise ValueError(f"An edge has the node {label!r}, which is not in `nodes`")
+        ids = np.fromiter(map(key_to_id.__getitem__, labels), np.int64, len(labels))
+        source, target = ids[source], ids[target]
+        kwargs["id_to_key"] = nodes
+    return cls.from_coo(source, target, values, dup_op=dup_op, **kwargs)
+
+
+def number_ends(source, target):
+    """The ends of the edges as numbers, and the list of labels that they number."""
     check_pairs(source=source, target=target)
     names = _name_of(source, "source"), _name_of(target, "target")
     source, target = label_array(source, names[0]), label_array(target, names[1])
@@ -243,19 +313,34 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
         raise ValueError(
             f"{names[end]} has no label at position {k}. Drop the rows without one, or fill it in"
         )
-    if nodes is None:
-        kwargs["id_to_key"] = labels
-    else:
-        nodes = label_array(nodes, "nodes").tolist()
-        key_to_id, _ = label_rows(len(nodes), None, nodes)
-        if any(map(is_missing, nodes)):
-            raise ValueError("nodes has a missing value")
-        for label in labels:
-            if label not in key_to_id:
-                raise ValueError(f"An edge has the node {label!r}, which is not in `nodes`")
-        ids = np.fromiter(map(key_to_id.__getitem__, labels), np.int64, len(labels))[ids]
-        kwargs["id_to_key"] = nodes
-    return cls.from_coo(ids[::2], ids[1::2], values, dup_op=dup_op, **kwargs)
+    return ids[::2], ids[1::2], labels
+
+
+def after_old_edges(G, source, target, labels, values):
+    """Those of these edges that `G` has, with the values in `G`, and then these.
+
+    `source` and `target` are numbers of `labels`. Of this order, `from_coo` combines the old value
+    of an edge with the new ones as if it had been the first row.
+    """
+    A = G._A
+    _check_one_column(values)
+    values = _one_each(_edge_numbers(values), source.size)
+    row = np.fromiter((G._key_to_id.get(label, -1) for label in labels), np.int64, len(labels))
+    rows, cols = row[source], row[target]
+    both = (rows >= 0) & (cols >= 0)
+    rows, cols = rows[both], cols[both]
+    if not G.is_directed():
+        rows, cols = np.minimum(rows, cols), np.maximum(rows, cols)
+    given = Matrix.from_coo(rows, cols, True, nrows=len(G), ncols=len(G))
+    rows, cols, old = A.dup(mask=given.S).to_coo()  # a product might change the type of `A`
+    dtype = values.dtype
+    if G._weight is not None and A.nvals:  # or else they are 1 in any type, or there are none
+        dtype = joint_dtype(old, values).np_type
+    number = np.empty(len(G), np.int64)
+    number[row[row >= 0]] = np.flatnonzero(row >= 0)
+    source = np.concatenate([number[rows], source])
+    target = np.concatenate([number[cols], target])
+    return source, target, np.concatenate([old.astype(dtype), values.astype(dtype)])
 
 
 def _rows_as_columns(table):
@@ -382,7 +467,8 @@ def from_dense(cls, table, *, id_to_key=None, **kwargs):
         by about 1e-14 of its greatest number. One of bools makes a graph without weights.
 
         The columns of a DataFrame name the nodes. Its rows must have the same names, and may be in
-        another order.
+        another order. Beside a column of floats, integers become floats too, and above 2**53 they
+        are rounded.
     id_to_key : sequence, optional
         The label of each node of an array. By default a node's label is its row number.
     **kwargs

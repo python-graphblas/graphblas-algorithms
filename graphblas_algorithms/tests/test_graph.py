@@ -1,10 +1,14 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
 import copy
+import itertools
 import sys
 import warnings
+from datetime import date
 from decimal import Decimal
+from functools import partial
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
@@ -209,8 +213,39 @@ def test_the_nodes_are_in_row_order(cls):
     assert G.list_to_keys(np.array([2, 0])) == ["cy", "ada"]
     with pytest.raises(TypeError, match=r"np\.flatnonzero"):
         G.list_to_keys(np.array([True, False, True]))
+    with pytest.raises(TypeError, match=r"got a Vector.*`G\.vector_to_list\(v\)`"):
+        G.list_to_keys(Vector.from_coo([0], [2], size=3))  # node 0 or node 2?
     assert set(G.edges) == ({("ada", "bo"), ("bo", "ada")} if G.is_directed() else {("ada", "bo")})
     assert list(given) == ["cy", "ada", "bo"]  # the caller's own dict is as it was
+
+
+def test_nodes_can_be_picked_by_a_condition():
+    G = Graph.from_networkx(nx.relabel_nodes(nx.lollipop_graph(4, 3), dict(enumerate("abcdefg"))))
+    picked = ga.core_number(G) >= 3
+    for v in [picked, picked.new()]:
+        assert G.vector_to_set(v) == set("abcd")
+        assert G.vector_to_list(v) == list(G.subgraph(v)) == list("abcd")
+
+
+@each_class
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ([True, False, True], ["b", "d"]),
+        (True, ["a", "b", "d"]),
+        (False, []),
+        ([0, 1, 2], ["a", "b", "d"]),  # a number is a value, also 0
+        (0.0, ["a", "b", "d"]),
+    ],
+)
+def test_false_is_not_in_a_set_of_nodes(cls, values, expected):
+    G = cls.from_edges("abc", "bcd")
+    v = G.list_to_vector(["d", "a", "b"], values=values)
+    assert G.vector_to_list(v) == expected
+    assert G.vector_to_set(v) == set(expected)
+    assert G.list_to_keys(G.list_to_ids(v)) == expected
+    assert G.vector_to_list(G.list_to_vector(v)) == expected
+    assert G.vector_to_dict(v).keys() == {"a", "b", "d"}
 
 
 @each_class
@@ -269,12 +304,11 @@ def test_edges_without_values_make_an_unweighted_graph(cls):
 )
 def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert cls.from_coo(source, target, [2, 2]).matrix[0, 1].new() == 2
-    with pytest.raises(ValueError, match=r"different values.*binary\.min.*binary\.plus"):
+    with pytest.raises(ValueError, match=r'different values.*dup_op="min".*dup_op="plus"'):
         cls.from_coo(source, target, [2, 3])
     assert cls.from_coo(source, target, [2, 3], dup_op=binary.min).matrix[0, 1].new() == 2
     assert cls.from_coo(source, target, [2, 3], dup_op=binary.plus).matrix[0, 1].new() == 5
     assert cls.from_coo(source, target, 1, dup_op=binary.plus).matrix[0, 1].new() == 2
-    assert cls.from_coo(source, target, dup_op=binary.plus).matrix[0, 1].new() == 1
     # NaN is a value like any other here, though GraphBLAS's min and max skip it.
     nan = float("nan")
     with pytest.raises(ValueError, match="more than once with different values"):
@@ -282,6 +316,169 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert np.isnan(cls.from_coo(source, target, [nan, nan]).matrix[0, 1].new().value)
     # The two directions of an edge are one edge only where there are no directions.
     assert DiGraph.from_coo([0, 1], [1, 0], [2, 3]).matrix.nvals == 2
+
+
+@each_class
+def test_a_dup_op_without_values_counts_the_edges(cls):
+    source, target = [0, 0, 1, 2], [1, 1, 0, 0]
+    names = list("abcd")
+    ends = [names[i] for i in source], [names[i] for i in target]
+    both = 2 if cls is DiGraph else 3
+    for op, count in [("plus", both), (binary.plus, both), ("min", 1), (binary.second, 1)]:
+        for G in [
+            cls.from_coo(source, target, dup_op=op, id_to_key=names[:3]),
+            cls.from_edges(*ends, dup_op=op),
+            cls.from_edges([], [], nodes=names[:3]).with_edges(*ends, dup_op=op),
+        ]:
+            assert G["a"]["b"] == {"weight": count}
+            assert G["c"]["a"] == {"weight": 1}
+            assert G.number_of_edges() == (3 if cls is DiGraph else 2)
+    assert cls.from_edges(*ends, dup_op="plus", weight="trips")["a"]["b"] == {"trips": both}
+    # Without a `dup_op`, the edges only say which nodes are linked
+    G = cls.from_edges(*ends)
+    assert G["a"]["b"] == {}
+    # Those of the graph count 1 as well, or what they weigh
+    H = G.with_edges(["a", "a", "a", "c"], ["b", "b", "b", "d"], dup_op="plus")
+    assert (H["a"]["b"], H["c"]["a"], H["c"]["d"]) == tuple({"weight": n} for n in (4, 1, 1))
+    G = cls.from_edges(["a", "c"], ["b", "a"], [5, 7], weight="km")
+    H = G.with_edges(["a", "a"], ["b", "b"], dup_op="plus")
+    assert (H["a"]["b"], H["c"]["a"]) == ({"km": 7}, {"km": 7})
+    for values in [None, 1, [1, 2, 3, 4]]:
+        with pytest.raises(ValueError, match=r"`weight` is None.*leave out `values` and `dup_op`"):
+            cls.from_edges(*ends, values, dup_op="plus", weight=None)
+        # The values may differ, as they are not kept
+        assert cls.from_edges(*ends, values, weight=None).to_edges()[2] is None
+
+
+@each_class
+def test_who_wants_to_count_is_told_how(cls):
+    ends = ["a", "a", "b"], ["b", "b", "c"]
+    G = cls.from_edges("ab", "bc")
+    text = r'Without values, `dup_op="plus"` counts the edges'
+    for build in [cls.from_edges, G.with_edges]:
+        with pytest.raises(ValueError, match=f"dup_op='count' is not an operator.*{text}"):
+            build(*ends, dup_op="count")
+        text = r'different values. To count.*`dup_op="plus"` and leave out the values.* weight of 0'
+        with pytest.raises(ValueError, match=text):
+            build(*ends, [True, False, False])
+        text = "Without values"
+    assert cls.from_edges(*ends, dup_op="plus")["a"]["b"] == {"weight": 2}
+    G = cls.from_edges(*ends, [True, False, False], dup_op="plus")
+    assert (G["a"]["b"], G["b"]["c"]) == ({"weight": 1}, {"weight": 0})
+    with pytest.raises(ValueError, match="dup_op='sum' is not an operator"):
+        DiGraph.from_edges(*ends).to_undirected(dup_op=sum)
+
+
+@each_class
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+@pytest.mark.parametrize(
+    ("op", "combine"),
+    [
+        ("plus", lambda x, y: x + y),
+        ("minus", lambda x, y: x - y),  # from the old weight, each in turn
+        ("min", min),
+        (max, max),
+        (binary.first, lambda x, y: x),
+        ("second", lambda x, y: y),
+    ],
+)
+def test_with_edges_combines_old_values_with_new_ones(cls, stored, op, combine, monkeypatch):
+    monkeypatch.setitem(gb.ss.config, "format", stored)
+    rng = np.random.default_rng(3)
+    types = [None, bool, np.int8, np.uint8, np.int64, np.float32]
+    for old, new in itertools.product(types, types):
+        batches = []
+        for names, dtype in [("abcde", old), ("gfedcba", new)]:
+            ends = ([names[i] for i in rng.integers(0, len(names), 9)] for _ in range(2))
+            values = None if dtype is None else rng.integers(0, 5, 9).astype(dtype)
+            batches.append([*ends, values])
+        G = cls.from_edges(*batches[0], nodes="abcde", dup_op=None if old is None else "second")
+        want = {_edge(cls, u, v): w for u, v, w in G.edges(data="weight", default=1)}
+        u, v, values = batches[1]
+        for a, b, w in zip(u, v, [1] * 9 if new is None else values.tolist(), strict=True):
+            e = _edge(cls, a, b)
+            want[e] = combine(want[e], int(w)) if e in want else int(w)
+        H = G.with_edges(u, v, values, dup_op=op)
+        assert {_edge(cls, u, v): w for u, v, w in H.edges(data="weight")} == want
+        assert list(H)[:5] == list("abcde")
+        cls(H.matrix)  # that of a Graph is symmetric
+
+
+def _edge(cls, u, v):
+    return (u, v) if cls is DiGraph else (min(u, v), max(u, v))
+
+
+@each_class
+def test_with_edges_adds_up_in_integers(cls):
+    G = cls.from_edges("ab", "bc", [2**62, 1])
+    with pytest.raises(OverflowError, match=r"come to about 9.223e\+18.* weights to float"):
+        G.with_edges(["a"], ["b"], [2**62], dup_op="plus")
+    assert G.with_edges(["a"], ["b"], [2.0**62], dup_op="plus")["a"]["b"]["weight"] == 2.0**63
+    assert G.with_edges(["b"], ["c"], [2**62], dup_op="plus")["b"]["c"]["weight"] == 2**62 + 1
+    # NumPy and GraphBLAS make floats of uint64 with int64, and 2**63 + 2 would be 2**63
+    G = cls.from_edges("ab", "bc", np.array([2**63 + 1, 1], np.uint64))
+    for values in [None, True, [1], np.array([1], np.int8)]:
+        H = G.with_edges(["a"], ["b"], values, dup_op="plus")
+        assert H["a"]["b"]["weight"] == 2**63 + 2
+        assert G.with_edges(["c"], ["d"], values, dup_op="plus")["a"]["b"]["weight"] == 2**63 + 1
+    with pytest.raises(OverflowError, match="come to about -1, which UINT64 cannot hold"):
+        G.with_edges(["b"], ["c"], np.uint64([2]), dup_op="minus")
+    # As int64 or uint64, whichever holds the result, and an edge that is not in it
+    old = np.array([2**53 + 1, 2**53 + 3], np.uint64)
+    for x, y, both in [
+        (old, [-1], np.uint64),
+        (old, [-(2**53) - 2], np.int64),
+        (old.astype(int), np.uint64([2**63]), np.uint64),
+    ]:
+        H = cls.from_edges("ab", "bc", x, name="G").with_edges(["a"], ["b"], y, dup_op="plus")
+        assert H["a"]["b"]["weight"] == 2**53 + 1 + int(y[0])
+        assert H["b"]["c"]["weight"] == 2**53 + 3
+        assert (H.matrix.dtype, H.name) == (both, "G")
+    # The graph keeps its type if that holds all, so it can count on from 2**63 - 1
+    H = cls.from_edges("a", "b", np.uint64([2**63 - 2]))
+    for source, target in [("b", "c"), ("a", "b"), ("a", "b")]:
+        H = H.with_edges([source], [target], dup_op="plus").with_edges(["c"], ["d"], [1])
+        assert H.matrix.dtype == np.uint64
+    assert H["a"]["b"]["weight"] == 2**63
+    # Also for an edge that it does not have yet
+    H = cls.from_edges("a", "b", [1])
+    H = H.with_edges(["c", "c"], ["d", "d"], np.uint64([2, 5]), dup_op="minus")
+    assert H["c"]["d"]["weight"] == -3
+    # What counts is the result: 5 - 1 is no negative number
+    H = cls.from_edges("ab", "bc", np.uint64([2**63, 5]))
+    assert H.with_edges(["b"], ["c"], [-1], dup_op="plus")["b"]["c"]["weight"] == 4
+    for x, y in [(np.uint64([2**63, 5]), [-6]), ([-1, 5], np.uint64([2**63]))]:
+        G = cls.from_edges("ab", "bc", x)
+        with pytest.raises(
+            OverflowError, match=r"go from -1 to 92233720368547758\d\d, and no"
+        ) as exc:
+            G.with_edges(["b"], ["c"], y, dup_op="plus")
+        assert str(exc.value).endswith("to float: `G.with_matrix(G.matrix.dup(float))`")
+        H = G.with_matrix(G.matrix.dup(float)).with_edges(["b"], ["c"], y, dup_op="plus")
+        assert H["b"]["c"]["weight"] == 5.0 + float(y[0])
+    # Beside floats, one that would be rounded: here, among the new ones, and that of another edge
+    for x, y, big in [([5, BIG], [0.5], BIG), ([0.5, 5], [-BIG], -BIG), ([BIG, 5], [0.5], BIG)]:
+        for op in [None, "plus"]:
+            with pytest.raises(OverflowError, match=f"The weight {big} would be rounded"):
+                cls.from_edges("ab", "bc", x).with_edges(["b"], ["c"], y, dup_op=op)
+    none = cls.from_edges([], [], np.uint64([]))  # which has no weights to hold
+    assert none.with_edges(["a"], ["b"], [-3], dup_op="plus")["a"]["b"]["weight"] == -3
+    H = cls.from_edges("a", "b", [2**53 + 1]).with_edges(
+        ["a"], ["b"], np.uint64([1]), dup_op="plus"
+    )
+    assert H["a"]["b"]["weight"] == 2**53 + 2
+    # As in `from_edges`, a minimum skips a NaN, and a sum does not
+    G = cls.from_edges("a", "b", [np.nan])
+    assert G.with_edges(["a"], ["b"], [3], dup_op="min")["a"]["b"]["weight"] == 3
+    assert np.isnan(G.with_edges(["a"], ["b"], [3], dup_op="plus")["a"]["b"]["weight"])
+    with pytest.raises(ValueError, match="There are 2 values for 1 edges"):
+        G.with_edges(["a"], ["b"], [3, 4], dup_op="plus")
+    with pytest.raises(ValueError, match="one number for each edge, and got an array of 1 x 2"):
+        G.with_edges(["a"], ["b"], np.array([[3, 4]]), dup_op="plus")
+    # The 1 of an edge without a weight has the type of the new ones
+    H = cls.from_edges("a", "b").with_edges(["a"], ["b"], np.float32([0.5]), dup_op="plus")
+    assert H["a"]["b"]["weight"] == 1.5
+    assert H.matrix.dtype == np.float32
 
 
 @pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
@@ -323,11 +520,11 @@ def test_an_edge_given_twice_adds_up_or_raises(cls, values, dup_op, total):
     # "x" to "y" is given twice too, and "b" to "c" once
     source, target = [*"xb", *"a" * len(values), "x"], [*"yc", *"b" * len(values), "y"]
     values = np.array([1, 1, *values, 1], getattr(values, "dtype", None))
-    other = cls.from_edges("ab", "bc", values[:2])
+    other = cls.from_edges("pq", "qr", values[:2])
     for op in [getattr(binary, dup_op), getattr(monoid, dup_op), dup_op]:
         for build in [cls.from_edges, other.with_edges]:
             if total is None:
-                with pytest.raises(OverflowError, match=r"given more than once.* weights to float"):
+                with pytest.raises(OverflowError, match=r"values of an edge come to.* to float"):
                     build(source, target, values, dup_op=op)
             else:
                 G = build(source, target, values, dup_op=op)
@@ -667,10 +864,10 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
         (pd.Series(["x"]), r"use `ga.\w+.from_edges` for the columns of a Series$"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
-        (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
+        (np.eye(2), r"use `ga.\w+.from_dense` for an array .*, or `from_edges\(a\[:, 0\], "),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
         (cls(A), "a graph already, whose Matrix is `G.matrix`"),
-        ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
+        ([(0, 1)], r"got list. Use `ga.\w+.from_edges\(source, target\)`.* `from_coo`"),
     ]:
         with pytest.raises(TypeError, match="wraps a graphblas.Matrix; .*" + hint):
             cls(data)
@@ -759,10 +956,13 @@ def test_from_networkx_says_when_it_leaves_numbers_out(cls):
         G = cls.from_networkx(N)
     assert len(record) == 1
     assert "numbers under 'length'. To use one, give its name" in str(record[0].message)
+    assert "to count edges, give `weight=None`" in str(record[0].message)
     assert record[0].filename == __file__
     assert G.to_edges()[2] is None
-    N["b"]["c"].update(road="A1", toll=True, lanes=np.int64(2), speed=np.float32(80), age=3)
-    with pytest.warns(UserWarning, match=r"numbers under 'length', 'lanes', 'speed'\. To"):
+    N["b"]["c"].update(road="A1", toll=True, lanes=np.int64(2), speed=np.float32(80), a=3, b=4, c=5)
+    with pytest.warns(
+        UserWarning, match=r"numbers under 'length', 'lanes', 'speed', 'a', 'b'\. To"
+    ):
         cls.from_networkx(N)
     road = type(N)([("a", "b", {"name": "x"}), ("b", "c", {"length": Decimal("2.5")})])
     with pytest.warns(UserWarning, match="numbers under 'length'"):
@@ -813,8 +1013,129 @@ def test_from_networkx_with_a_default(cls):
     assert cls.from_networkx(N, weight="capacity", default=np.inf).matrix.dtype == "INT64"
 
 
+def _multigraph(cls, seed=0):
+    """With parallel edges, self-loops, a node without an edge, and no "cost" on some edges."""
+    rng = np.random.default_rng(seed)
+    M = (nx.MultiDiGraph if cls is DiGraph else nx.MultiGraph)(name="roads")
+    M.add_nodes_from("fbdace", size=3)
+    source, target = rng.choice(list("abcde"), (2, 40)).tolist()
+    for u, v, cost in zip(source, target, rng.integers(1, 99, 40).tolist(), strict=True):
+        M.add_edge(u, v, **({"cost": cost} if cost > 9 else {"name": "A1"}))
+    return M
+
+
 @each_class
-@pytest.mark.parametrize("weight", ["heavy", None, Decimal("1.5"), "1.5", 2**70])
+def test_from_networkx_combines_parallel_edges(cls):
+    """As NetworkX's functions do: the least of them for paths, and their sum for the others."""
+    M = _multigraph(cls)
+    least = cls.from_networkx(M, weight="cost", dup_op="min")
+    total = cls.from_networkx(M, weight="cost", dup_op="plus")
+    assert list(least) == list(total) == list(M)
+    assert least.graph == {"name": "roads"}
+    assert least.nodes["f"] == {"size": 3}
+    for G, combine in [(least, min), (total, sum)]:
+        want = nx.to_numpy_array(M, weight="cost", multigraph_weight=combine)
+        np.testing.assert_array_equal(nx.to_numpy_array(G, weight="cost"), want)
+        assert G.matrix.dtype == "INT64"
+    lengths = nx.single_source_dijkstra_path_length
+    assert lengths(least, "a", weight="cost") == lengths(M, "a", weight="cost")
+    assert nx.pagerank(total, weight="cost") == pytest.approx(nx.pagerank(M, weight="cost"))
+    for op in [binary.min, monoid.min]:
+        G = cls.from_networkx(M, weight="cost", dup_op=op)
+        assert G.matrix.isequal(least.matrix, check_dtype=True)
+    # An edge without a cost beside others that have one
+    G = cls.from_networkx(M, weight="cost", dup_op="max", default=np.inf)
+    for *_, data in M.edges(data=True):
+        data.setdefault("cost", np.inf)
+    want = nx.to_numpy_array(M, weight="cost", multigraph_weight=max)
+    assert np.isinf(want).any()
+    np.testing.assert_array_equal(nx.to_numpy_array(G, weight="cost"), want)
+
+
+@each_class
+def test_from_networkx_does_not_combine_parallel_edges_unasked(cls):
+    N = nx.MultiDiGraph if cls is DiGraph else nx.MultiGraph
+    M = N([("a", "b", {"time": 8}), ("b", "c", {"time": 5}), ("b", "c"), ("b", "c", {"time": 5})])
+    text = r"""3 edges from 'b' to 'c' with a 'time' of 5, 1, 5, .*"min".*"plus".*weight=None"""
+    with pytest.raises(ValueError, match=text):
+        cls.from_networkx(M, weight="time")
+    # Which nodes are linked is no question of weights
+    G = cls.from_networkx(M, weight=None)
+    assert G.to_edges()[2] is None
+    assert G.number_of_edges() == 2
+    with pytest.raises(ValueError, match=r"`weight` is None\. To count"):
+        cls.from_networkx(M, weight=None, dup_op="plus")
+    with pytest.raises(ValueError, match=r"'tme'\. They have 'time'"):
+        cls.from_networkx(M, weight="tme", dup_op="min")
+    with pytest.warns(UserWarning, match="numbers under 'time'.* its name as `weight`$") as record:
+        cls.from_networkx(M, dup_op="min")
+    assert record[0].filename == __file__
+    M.remove_edges_from([("b", "c", 1), ("b", "c", 2)])
+    assert cls.from_networkx(M, weight="time")["b"]["c"] == {"time": 5}
+    for op in [sum, "sum"]:
+        with pytest.raises(ValueError, match=r"dup_op='sum' is not an operator .*\"plus\"` to add"):
+            cls.from_networkx(M, weight="time", dup_op=op)
+
+
+@each_class
+def test_from_networkx_counts_parallel_edges_without_a_weight(cls):
+    M = _multigraph(cls)
+    for *_, data in M.edges(data=True):
+        data.clear()
+    with pytest.raises(
+        ValueError, match=r'edges from .*, and .*as `weight`.*"plus"` to count them'
+    ):
+        cls.from_networkx(M)
+    G = cls.from_networkx(M, dup_op="plus")
+    np.testing.assert_array_equal(nx.to_numpy_array(G), nx.to_numpy_array(M))
+    assert nx.pagerank(G) == pytest.approx(nx.pagerank(M))
+    # Without parallel edges, it is a graph without weights, as from any other nx.Graph
+    path = nx.path_graph(3, create_using=type(M))
+    simple = nx.path_graph(3, create_using=nx.DiGraph if cls is DiGraph else nx.Graph)
+    for N in [path, simple]:
+        assert cls.from_networkx(N).to_edges()[2] is None
+        assert cls.from_networkx(N, dup_op="plus")[0][1] == {"weight": 1}
+    empty = cls.from_networkx(type(M)(), dup_op="min")
+    assert len(empty) == empty.number_of_edges() == 0
+
+
+def test_from_networkx_reads_multigraphs_of_other_kinds():
+    M = _multigraph(Graph)
+    G = DiGraph.from_networkx(M, weight="cost", dup_op="min")  # each edge in both directions
+    assert G.is_directed()
+    assert G.matrix.isequal(Graph.from_networkx(M, weight="cost", dup_op="min").matrix)
+    D = _multigraph(DiGraph)
+    with pytest.raises(TypeError, match="the given graph is directed"):
+        Graph.from_networkx(D, weight="cost", dup_op="min")
+    with pytest.raises(NotImplementedError, match="undirected view"):
+        Graph.from_networkx(D.to_undirected(as_view=True), weight="cost", dup_op="min")
+    part = D.subgraph("abf")
+    H = DiGraph.from_networkx(part, weight="cost", dup_op="plus")
+    want = nx.to_numpy_array(part, weight="cost")
+    np.testing.assert_array_equal(nx.to_numpy_array(H, weight="cost"), want)
+    big = nx.MultiGraph([(0, 1, {"weight": 2**62}), (1, 0, {"weight": 2**62})])
+    with pytest.raises(OverflowError, match="weights to float"):
+        Graph.from_networkx(big, dup_op="plus")
+    assert Graph.from_networkx(big, dtype=float, dup_op="plus")[0][1] == {"weight": 2.0**63}
+    big[0][1][1]["weight"] = "heavy"
+    with pytest.raises(TypeError, match=r"'weight' of the edge \(0, 1\) is 'heavy'"):
+        Graph.from_networkx(big, dup_op="min")
+
+
+@each_class
+def test_from_edges_wants_one_column_of_values(cls):
+    pd = pytest.importorskip("pandas")
+    table = pd.DataFrame({"u": ["a", "b"], "v": ["b", "c"], "km": [1, 2], "min": [3, 4]})
+    for columns in [["km", "min"], ["km", "v"], ["km"]]:
+        names = ", ".join(map(repr, columns))
+        with pytest.raises(ValueError, match=rf"a table with the columns {names}\. Pass only the "):
+            cls.from_edges(table["u"], table["v"], table[columns])
+    with pytest.raises(ValueError, match=r"an array of 2 x 1\. Pass only the column"):
+        cls.from_coo([0, 1], [1, 2], np.ones((2, 1)))
+
+
+@each_class
+@pytest.mark.parametrize("weight", ["heavy", None, [1, 2], Decimal("1.5"), "1.5", 2**70])
 def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)()
     N.add_weighted_edges_from([("a", "b", 1), ("b", "c", weight)])
@@ -823,11 +1144,15 @@ def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
     ) as exc:
         cls.from_networkx(N)
     assert cls.from_networkx(N, weight=None).number_of_edges() == 2
-    if weight in {"heavy", None}:
+    if weight in ("heavy", None, [1, 2]):
         assert "give the edge a number" in str(exc.value)
     else:
         assert "dtype=float" in str(exc.value)
         assert cls.from_networkx(N, dtype=float)["b"]["c"] == {"weight": float(weight)}
+    if weight in ("heavy", [1, 2]):  # with one that can be converted before it
+        N["a"]["b"]["weight"] = "30"
+        with pytest.raises(TypeError, match=r"edge \('b', 'c'\) is .*give the edge a number"):
+            cls.from_networkx(N, dtype=float)
 
 
 @each_class
@@ -848,7 +1173,7 @@ def test_new_graphs_with_changes(cls, weight, names):
         u, v = ([among[i] for i in rng.integers(0, len(among), k)] for _ in range(2))
         if step % 4 < 2:
             values = None if weight is None or step % 3 == 0 else rng.integers(1, 9, k) / 2
-            G = G.with_edges(u, v, values, dup_op=binary.second)
+            G = G.with_edges(u, v, values, dup_op=None if values is None else binary.second)
             for i in range(k):
                 data = N.get_edge_data(u[i], v[i], {weight: 1}) if values is None else None
                 N.add_edge(u[i], v[i], **(data or {weight: values[i]}) if weight else {})
@@ -875,7 +1200,8 @@ def test_changes_to_weights(cls):
     }
     assert H.with_edges(["c"], ["d"])["c"]["d"]["weight"] == 2.5
     H = H.with_edges(["a", "a"], ["b", "b"], [1, 2], dup_op=binary.plus)
-    assert H["a"]["b"]["weight"] == 3
+    assert H["a"]["b"]["weight"] == 4
+    assert H.with_edges(["a"], ["b"], [2])["a"]["b"]["weight"] == 2
     with pytest.raises(ValueError, match="more than once with different values"):
         H.with_edges(["a", "a"], ["b", "b"], [1, 2])
 
@@ -930,6 +1256,18 @@ def test_a_graph_without_a_weight_holds_ones(cls, values):
     assert lengths.to_coo()[1].tolist() == [0, 1, 2]
 
 
+def test_a_product_without_entries():
+    """SuiteSparse 10.5 still lists some of its rows, and has sums for them."""
+    A = Matrix.from_coo([2, 5], [0, 0], [10, 20], nrows=32, ncols=32)
+    empty = Matrix(int, 32, 32)
+    empty.ss.config["format"] = "by_col"
+    P = A.mxm(empty).new()
+    G = DiGraph(P)
+    assert G.matrix is P
+    assert G.get_property("row_degrees+").nvals == 0
+    assert ga.isolates(G).nvals == 32
+
+
 def test_only_a_matrix_that_is_not_ones_is_replaced():
     ones = Matrix.from_coo([0, 1], [1, 0], 1)
     assert Graph(ones, weight=None).matrix is ones
@@ -960,6 +1298,58 @@ def test_no_integer_is_rounded(cls, values):
     for column in [values, np.array(values, object)]:
         with pytest.raises(ValueError, match="which would be rounded"):
             cls.from_coo([0, 1], [1, 2], column)
+
+
+@each_class
+def test_integers_beside_one_of_2_63_are_uint64(cls):
+    """NumPy makes floats of such a list, which `from_edges` refused and `from_networkx` rounded."""
+    N = nx.DiGraph if cls is DiGraph else nx.Graph
+    for values in [[2**63, BIG], [np.int64(BIG), 2**64 - 1], [True, 2**63]]:
+        M = N([("a", "b", {"weight": values[0]}), ("b", "c", {"weight": values[1]})])
+        multi = (nx.MultiDiGraph if cls is DiGraph else nx.MultiGraph)(M)
+        for G in [
+            cls.from_edges("ab", "bc", values),
+            cls.from_edges("ab", "bc", np.array(values, object)),
+            cls.from_networkx(M),
+            cls.from_networkx(multi, dup_op="plus"),
+        ]:
+            assert [G["a"]["b"]["weight"], G["b"]["c"]["weight"]] == values
+            assert G.matrix.dtype == np.uint64
+        assert cls.from_networkx(M, dtype=float).matrix.dtype == float
+    # Nothing holds these, or they are floats
+    M = N([("a", "b", {"weight": 2**63}), ("b", "c", {"weight": -1})])
+    assert cls.from_networkx(M).matrix.dtype == float
+    assert cls.from_edges("ab", "bc", [2.0**63, 5]).matrix.dtype == float
+
+
+@pytest.mark.parametrize("order", ["<", ">"])
+@each_class
+def test_either_order_of_bytes(cls, order):
+    """A FITS file has big-endian numbers, which pandas refuses."""
+    one, other = np.array([5, 6], order + "i4"), np.array([6, 7], order + "u2")
+    values = np.array([1.5, 2.5], order + "f8")
+    expected = cls.from_edges([5, 6], [6, 7], [1.5, 2.5])
+    for G in [
+        cls.from_edges(one, other, values),
+        cls.from_edges(one, other, values, nodes=np.array([5, 6, 7], order + "i8")),
+        cls.from_coo([0, 1], [1, 2], values, id_to_key=np.array([5, 6, 7], order + "i8")),
+        cls.from_edges([5], [6], [1.5]).with_edges(one[1:], other[1:], values[1:]),
+    ]:
+        assert nx.utils.graphs_equal(G.to_networkx(), expected.to_networkx())
+        assert set(map(type, G)) == {int}
+        v = G.list_to_vector(one, values=values)
+        assert G.vector_to_dict(v) == {5: 1.5, 6: 2.5}
+
+
+@each_class
+def test_groups_named_by_integers_of_2_63(cls):
+    """As floats, the first two are one number, and so were one group."""
+    groups = {"a": 2**63, "b": 2**63 + 1, "c": 5}
+    G = cls.from_edges("ab", "bc")
+    labels = G.dict_to_vector(groups)
+    assert labels.isequal(G.list_to_vector(list(groups), values=list(groups.values())))
+    assert set(ga.contract(G, labels)) == {*groups.values()}
+    assert G.vector_to_dict(labels) == groups
 
 
 @each_class
@@ -1025,11 +1415,22 @@ def test_to_undirected_combines_the_two_directions(op, reciprocal):
             assert got == expected
 
 
+def test_to_undirected_takes_dup_op_by_name():
+    G = DiGraph.from_coo([0, 1, 1], [1, 0, 2], [3, 1, 4])
+    with pytest.raises(TypeError, match="pass `dup_op='min'`, by name"):
+        G.to_undirected("min")
+
+
 def test_to_undirected_with_dup_op():
     big = DiGraph.from_coo([0, 1], [1, 0], [2**62, 2**62])
     with pytest.raises(OverflowError, match=r"add up to, 2\*\*63"):
         big.to_undirected(dup_op=binary.plus)
     assert big.to_undirected(dup_op=binary.max)[0][1] == {"weight": 2**62}
+    G = DiGraph.from_coo([0, 1], [1, 0], [2**31, 2**31])
+    assert G.to_undirected(dup_op="times")[0][1] == {"weight": 2**62}
+    big = DiGraph.from_coo([0, 1], [1, 0], [2**32, 2**32])  # the product is 0 in 64 bits
+    with pytest.raises(OverflowError, match=r"a product of 2\*\*63"):
+        big.to_undirected(dup_op="times")
     G = DiGraph.from_coo([0, 1], [1, 0], [1, 2])
     with pytest.raises(NotImplementedError, match="`dup_op` to combine them"):
         G.to_undirected(as_view=True)
@@ -1038,9 +1439,14 @@ def test_to_undirected_with_dup_op():
     G = DiGraph.from_coo([0, 1], [1, 0], np.array([100, 90], np.int8))
     assert G.to_undirected(dup_op=binary.max).matrix.dtype == np.int8
     assert G.to_undirected(dup_op=monoid.plus)[0][1] == {"weight": 190}
-    # Each edge of a graph without weights counts 1
-    U = DiGraph.from_coo([0, 1], [1, 0]).to_undirected(dup_op=binary.plus)
-    assert U.matrix.to_coo()[2].tolist() == [1, 1]
+    # Each edge of a graph without weights counts 1, a self-loop too
+    G = DiGraph.from_coo([0, 1, 1, 2], [1, 0, 2, 2])
+    for op, count in [("plus", 2), (binary.max, 1)]:
+        U = G.to_undirected(dup_op=op)
+        assert list(U.edges(data="weight")) == [(0, 1, count), (1, 2, 1), (2, 2, 1)]
+        R = G.to_undirected(reciprocal=True, dup_op=op)
+        assert list(R.edges(data="weight")) == [(0, 1, count), (2, 2, 1)]
+    assert G.to_undirected()[0][1] == {}
 
 
 @pytest.mark.parametrize("cls", [Graph, DiGraph])
@@ -1066,9 +1472,122 @@ def test_with_matrix(cls):
         assert G.with_matrix(G.matrix.T)["b"]["a"] == {"miles": 2}
 
 
+@each_class
+def test_subgraph_of_takes_what_fits(cls):
+    A = Matrix.from_coo([0, 1], [1, 0], [5, 5])
+    for G, names in [(cls.from_edges("ab", "bc"), "abc"), (cls.from_coo([0, 1], [1, 2]), range(3))]:
+        for rows in [[2, 0], (2, 0), np.array([2, 0]), np.array([2, 0], ">u2")]:
+            assert list(G.subgraph_of(A, rows)) == [names[2], names[0]]
+        assert len(G.subgraph_of(Matrix(int, 0, 0), [])) == 0
+        for rows, message in [
+            ([0, 0], "more than once"),
+            (np.array([2, 2], np.uint64), "more than once"),
+            ([-1, 0], "negative row number: -1"),
+            ([3, 1], "row 3, but there are 3 nodes"),
+            (np.ma.array([0, 2], mask=[False, True]), "masked"),
+            ({0, 2}, "must be a list or a 1-dimensional array"),
+        ]:
+            with pytest.raises(ValueError, match=f"indices .*{message}"):
+                G.subgraph_of(A, rows)
+        for mask in [[True, False], np.array([True, False])]:
+            with pytest.raises(TypeError, match=r"indices must hold row numbers.*flatnonzero"):
+                G.subgraph_of(A, mask)
+        with pytest.raises(TypeError, match="Vector"):
+            G.subgraph_of(A, Vector.from_coo([0, 1], True))
+        for B, rows in [(A, None), (A, [1]), (A, [0, 1, 2]), (Matrix(int, 2, 3), [0, 1])]:
+            n = 3 if rows is None else len(rows)
+            message = f"There are {n} nodes, and the matrix is {B.nrows} x {B.ncols}"
+            with pytest.raises(ValueError, match=message):
+                G.subgraph_of(B, rows)
+
+
+@pytest.mark.parametrize("nodes", [["a", "b", "c"], [0, 1, 2], None])
+@each_class
+def test_what_is_under_a_mask_is_not_used(cls, nodes):
+    G = cls.from_coo([0, 1], [1, 2], id_to_key=nodes)
+    some, hidden = np.array(list(G))[[0, 2]], [False, True]
+    for call in [G.list_to_ids, G.list_to_vector, G.without_nodes, partial(ga.distance_from, G)]:
+        with pytest.raises(ValueError, match="nodes has masked entries"):
+            call(np.ma.array(some, mask=hidden))
+        call(np.ma.array(some, mask=[False, False]))
+    with pytest.raises(ValueError, match="values has masked entries"):
+        G.list_to_vector(some, values=np.ma.array([5, 7], mask=hidden))
+
+
+class _ArrowColumn:
+    """Does as an array of pyarrow's, so that the tests below need no pyarrow."""
+
+    def __init__(self, items):
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+    def __iter__(self):
+        return (object() for _ in self.items)  # its scalars are equal to nothing else
+
+    def __array__(self, dtype=None, copy=None):
+        # The last item for a null, as in an array of chunks that are encoded as a dictionary
+        items = [self.items[-1] if item is None else item for item in self.items]
+        return np.array(items, "datetime64[D]" if isinstance(items[0], date) else dtype)
+
+    def is_null(self):
+        return [item is None for item in self.items]
+
+    def to_pylist(self):
+        return self.items
+
+
+def _pyarrow_column(items):
+    pa = pytest.importorskip("pyarrow")
+    return pa.chunked_array([pa.array(items).dictionary_encode()])
+
+
+def _polars_column(items):
+    return pytest.importorskip("polars").Series(items)
+
+
+each_column = pytest.mark.parametrize("column", [_ArrowColumn, _pyarrow_column, _polars_column])
+
+
+@each_column
+@each_class
+def test_a_null_is_a_missing_value(cls, column):
+    null = column([0, None, 2])
+    G = cls.from_coo([0, 1], [1, 2])
+    for call, name in [
+        (lambda: cls.from_coo(null, [1, 2, 0]), "source"),
+        (lambda: cls.from_coo([1, 2, 0], null), "target"),
+        (lambda: cls.from_coo([0, 1, 2], [1, 2, 0], null), "values"),
+        (lambda: cls.from_coo([0], [1], n=3, id_to_key=null), "id_to_key"),
+        (lambda: cls.from_edges(null, [1, 2, 0]), "source"),
+        (lambda: cls.from_edges([0], [2], nodes=null), "nodes"),
+        (lambda: G.with_edges([1, 2, 0], null), "target"),
+        (lambda: G.list_to_ids(null), "nodes"),
+        (lambda: G.list_to_vector([0, 1, 2], values=null), "values"),
+        (lambda: G.subgraph_of(G.matrix, null), "indices"),
+    ]:
+        with pytest.raises(ValueError, match=rf"^{name}\b.* has masked entries or nulls"):
+            call()
+
+
+@each_column
+@each_class
+def test_columns_give_labels_that_python_finds(cls, column):
+    days = [date(2020, 1, day) for day in (1, 2, 3)]
+    by_day = cls.from_edges(column(days[:2]), column(days[1:]))
+    assert list(by_day) == days
+    for G in [by_day, cls.from_edges("ab", "bc"), cls.from_coo([0, 1], [1, 2])]:
+        first, _, last = G
+        nodes = column([last, first])
+        assert G.list_to_ids(nodes).tolist() == [2, 0]
+        assert list(G.subgraph(nodes)) == [first, last]
+        assert G.set_to_vector(nodes, ignore_extra=True).to_coo()[0].tolist() == [0, 2]
+
+
 def test_with_matrix_refuses_another_size():
     G = Graph.from_coo([0, 1], [1, 2], [2, 4])
-    with pytest.raises(ValueError, match="The graph has 3 nodes, and the matrix is 2 x 2"):
+    with pytest.raises(ValueError, match="There are 3 nodes, and the matrix is 2 x 2"):
         G.with_matrix(Matrix(float, 2, 2))
     with pytest.raises(ValueError, match="must be symmetric"):
         G.with_matrix(select.triu(G.matrix))

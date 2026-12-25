@@ -13,6 +13,7 @@ GRAPHS = {
     "grid": nx.grid_2d_graph(5, 6),
     "in pieces, with self-loops": nx.Graph([(0, 1), (1, 2), (2, 2), (2, 3), (4, 5), (6, 6)]),
     "two nodes": nx.path_graph(2),
+    "three nodes": nx.path_graph(3),
     "null": nx.Graph(),
 }
 

@@ -353,6 +353,14 @@ def test_overlapping_modularity_follows_networkx(name, weight, resolution):
 
 
 @needs_networkx_37
+def test_overlapping_modularity_reads_communities_given_as_an_iterator():
+    G, cover = _covered()[COVERED[0]]
+    expected = quality.overlapping_modularity(G, cover)
+    got = quality.overlapping_modularity(G, iter(cover), backend="graphblas")
+    assert got == pytest.approx(expected)
+
+
+@needs_networkx_37
 @pytest.mark.parametrize("seed", range(8))
 def test_random_covers_follow_networkx(seed):
     rng = np.random.default_rng(seed)

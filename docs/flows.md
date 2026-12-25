@@ -23,6 +23,7 @@ second each can carry, its capacity. Water runs one way in a `ga.DiGraph`, and e
 | Which edges hold it back, or cut the two apart at least cost   | `ga.minimum_cut(pipes, "spring", "town")`                                      |
 | How many edges or nodes must fail before two nodes are cut off | `ga.edge_connectivity(G, "ann", "dan")`, `ga.node_connectivity`                |
 | How many must fail before any node is cut off from another     | `ga.edge_connectivity(G)`, `ga.node_connectivity(G)`                           |
+| Where a network falls in two at least cost                     | `ga.global_minimum_cut(G)`, for a `ga.Graph`                                   |
 | Which single edges (bridges) or nodes cut others off if lost   | `G.matrix_to_dicts(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
 | How much crosses a border that you know                        | `ga.cut_size(pipes, inside, weighted=True)`                                    |
 
@@ -45,7 +46,7 @@ mill town 5
 farm town 7
 ```
 
-For pipes side by side, which are two rows with the same ends, say `dup_op=gb.binary.plus` to `from_edges`. Otherwise
+For pipes side by side, which are two rows with the same ends, say `dup_op="plus"` to `from_edges`. Otherwise
 two of 9 count as one of 9. In a `ga.Graph`, list each pipe from one end only, or that adds it up twice. A pipe whose
 capacity is NaN carries nothing.
 
@@ -83,7 +84,7 @@ Add a node that feeds all the springs, or one that all the towns lead to. `np.in
 ## How many links must fail
 
 `ga.edge_connectivity` is the fewest links that must fail before one node is cut off from another. There are as
-many ways between the two that share no link. Weights do not count here.
+many ways between the two that share no link. Weights do not count here. They do in `ga.global_minimum_cut`.
 
 ```pycon
 >>> cables = ga.Graph.from_edges(["ann", "ann", "bob", "cat", "cat"], ["bob", "cat", "cat", "dan", "eve"])

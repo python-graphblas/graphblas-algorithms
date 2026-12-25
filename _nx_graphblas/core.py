@@ -28,8 +28,8 @@ _PARAM_DOCS = {
     "chunksize": (
         "chunksize : int or str, optional",
         (
-            'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. '
-            "Smaller values use less memory. ``None`` means all nodes."
+            "How many nodes to process at once: a count, or about how much memory to use, such as "
+            '``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes.'
         ),
     ),
 }
@@ -81,9 +81,27 @@ _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from N
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _ONE_CUT = "Among several minimum cuts, the one returned may differ from NetworkX's."
+_ONE_MATCHING = "Among several matchings, the one returned may differ from NetworkX's."
 _ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
+_EIGENVALUES = (
+    "The eigenvalues may be in a different order from NetworkX's. ``.real.max()`` is the largest."
+)
+_TOO_MANY_WALKS = (
+    "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 "
+    "neighbors or more, are not supported."
+)
+_ZEROS_COUNT = "Edges of weight 0 count, unlike in NetworkX."
+_ONE_INDEX = "Counts of values with the same index in ``mapping`` are added, unlike in NetworkX."
+_STRONG_NODES = (
+    "With the ``walk_type`` ``random`` or ``lazy``, this raises an error if the nodes are not "
+    "strongly connected. NetworkX's values then have no meaning."
+)
 _LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
+_EITHER_WAY = (
+    "The direction of edges does not matter. NetworkX reads only those that go out from "
+    "``top_nodes``."
+)
 _ONE_METHOD = (
     "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights "
     "are so small beside the others that rounding hides the answer, this raises ``ValueError``."
@@ -105,11 +123,18 @@ def _every_pair(library_function, size=110):
     )
 
 
-_CAPACITIES = "Capacities must be whole numbers or inf."
-_MAKES_A_GRAPH = (
-    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
-    "values must be numbers."
+_PATH_TO_EACH = _join(
+    "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
+    _every_pair("floyd_warshall_predecessor_and_distance", 160).replace(
+        "a matrix, which takes", "matrices, which take"
+    ),
 )
+_CAPACITIES = "Capacities must be whole numbers or inf."
+_TAKES_A_CLASS = (
+    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance."
+)
+_MAKES_A_GRAPH = f"{_TAKES_A_CLASS} Edge values must be numbers."
+_ONE_ATTRIBUTE = "At most one edge attribute is supported."
 
 
 _CONTRACTED = _join(
@@ -124,6 +149,7 @@ _CONTRACTED = _join(
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
+    "adjacency_spectrum": _EIGENVALUES,
     "algebraic_connectivity": _ONE_METHOD,
     "all_pairs_bellman_ford_path": _ONE_PATH,
     "all_pairs_dijkstra": _join(_NEGATIVE, _ONE_PATH),
@@ -141,9 +167,10 @@ _ADDITIONAL_DOCS = {
     "astar_path_length": _NEGATIVE,
     "asyn_lpa_communities": _join(_UNDIRECTED, _NO_NEGATIVE, _OTHER_SEED),
     "attracting_components": _ORDER,
-    "attribute_mixing_matrix": (
+    "attribute_mixing_matrix": _join(
         "Without ``mapping``, the values are in the order they first appear among the nodes. "
-        "NetworkX's may differ."
+        "NetworkX's may differ.",
+        _ONE_INDEX,
     ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
@@ -161,10 +188,27 @@ _ADDITIONAL_DOCS = {
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_NEGATIVE, _ONE_PATH),
+    "bipartite_min_edge_cover": (
+        "``matching_algorithm`` can only be ``hopcroft_karp_matching`` or ``eppstein_matching``. "
+        "Among several smallest covers, the one returned may differ from NetworkX's."
+    ),
+    "birank": (
+        "The direction of edges does not matter. NetworkX reads only those that lead to ``nodes``."
+    ),
     "bridges": _ORDER,
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "cartesian_product": _NO_NX_EDGE_DATA,
+    "communicability": _join(
+        _TOO_MANY_WALKS, "Edges of weight 0 count, unlike in NetworkX before 3.7."
+    ),
+    "communicability_betweenness_centrality": _join(
+        "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``. Graphs with "
+        "nodes some 160 edges apart or more, or with some 700 neighbors or more, are not "
+        "supported, nor are some with a little less of both.",
+        _ZEROS_COUNT,
+    ),
+    "communicability_exp": _join(_TOO_MANY_WALKS, _ZEROS_COUNT),
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
@@ -173,8 +217,9 @@ _ADDITIONAL_DOCS = {
     "contracted_nodes": _CONTRACTED,
     "convert_node_labels_to_integers": _EDGE_DATA,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
-    "degree_mixing_matrix": (
-        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ."
+    "degree_mixing_matrix": _join(
+        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ.",
+        _ONE_INDEX,
     ),
     "dfs_edges": _DEPTH_FIRST_TREE,
     "dfs_labeled_edges": _DEPTH_FIRST_ORDER,
@@ -185,6 +230,8 @@ _ADDITIONAL_DOCS = {
     "dfs_tree": _DEPTH_FIRST_TREE,
     "dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
     "dijkstra_path_length": _NEGATIVE,
+    "directed_combinatorial_laplacian_matrix": _STRONG_NODES,
+    "directed_laplacian_matrix": _STRONG_NODES,
     "lexicographic_product": _NO_NX_EDGE_DATA,
     "strong_product": _NO_EDGE_DATA,
     "tensor_product": _NO_EDGE_DATA,
@@ -202,8 +249,11 @@ _ADDITIONAL_DOCS = {
     "edge_boundary": _join(_WITH_DATA, _ORDER),
     "edge_current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
+    "effective_graph_resistance": _ONLY_POSITIVE,
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
+    "eppstein_matching": _join(_ONE_MATCHING, _EITHER_WAY),
+    "estrada_index": _ZEROS_COUNT,
     "eulerian_circuit": (
         "Among several Eulerian circuits, the one returned may differ from NetworkX's."
     ),
@@ -219,16 +269,17 @@ _ADDITIONAL_DOCS = {
     ),
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall": _every_pair("distances"),
-    "floyd_warshall_predecessor_and_distance": _join(
-        "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
-        _every_pair("floyd_warshall_predecessor_and_distance", 160).replace(
-            "a matrix, which takes", "matrices, which take"
-        ),
-    ),
+    "floyd_warshall_predecessor_and_distance": _PATH_TO_EACH,
+    "floyd_warshall_tree": _PATH_TO_EACH,
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
+    "from_dict_of_dicts": _join(
+        _TAKES_A_CLASS, _EDGE_DATA, "``multigraph_input=True`` is not supported."
+    ),
+    "from_dict_of_lists": _TAKES_A_CLASS,
+    "from_edgelist": _join(_TAKES_A_CLASS, _EDGE_DATA),
     "from_numpy_array": _MAKES_A_GRAPH,
     "from_pandas_adjacency": _MAKES_A_GRAPH,
-    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, "At most one edge attribute is supported."),
+    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, _ONE_ATTRIBUTE),
     "from_scipy_sparse_array": _MAKES_A_GRAPH,
     "full_join": _join(_EDGE_DATA, _BARE_EDGES),
     "generic_bfs_edges": (
@@ -244,6 +295,7 @@ _ADDITIONAL_DOCS = {
         "they may share one.",
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
+    "hopcroft_karp_matching": _join(_ONE_MATCHING, _EITHER_WAY),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
@@ -254,6 +306,12 @@ _ADDITIONAL_DOCS = {
     "k_shell": _EDGE_DATA,
     "k_truss": _EDGE_DATA,
     "kosaraju_strongly_connected_components": _join("``source`` is not supported.", _ORDER),
+    "katz_centrality_numpy": (
+        "``alpha`` should be below 1 over the largest eigenvalue. Above it, the values are not "
+        "Katz centralities, as in NetworkX. With more than 10,000 nodes, this may raise "
+        "``NetworkXError``, most often for an ``alpha`` near or above that limit."
+    ),
+    "kemeny_constant": "An edge of weight 0 counts as no edge.",
     "laplacian_centrality": _join(_UNDIRECTED, _NEGATIVE_VALUES),
     "local_and_global_consistency": _join(
         _NO_WEIGHTED_NX,
@@ -267,7 +325,7 @@ _ADDITIONAL_DOCS = {
     "local_node_connectivity": _REUSED,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
-    "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
+    "maximal_matching": _ONE_MATCHING,
     "boruvka_mst_edges": _join(_UNDIRECTED, _WITH_DATA, _ONE_MINIMUM, _ORDER),
     "kruskal_mst_edges": _join(
         _UNDIRECTED, "``partition`` is not supported.", _WITH_DATA, _ONE_MINIMUM, _ORDER
@@ -287,6 +345,8 @@ _ADDITIONAL_DOCS = {
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
     "minimum_st_edge_cut": _join(_REUSED, _ONE_CUT),
     "minimum_st_node_cut": _join(_REUSED, _ONE_CUT),
+    "minimum_weight_full_matching": _join(_ONE_MATCHING, _EITHER_WAY),
+    "modularity_spectrum": _EIGENVALUES,
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "multi_source_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
@@ -295,6 +355,10 @@ _ADDITIONAL_DOCS = {
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
     "node_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
+    "number_of_spanning_trees": (
+        "NetworkX's number can be far off for a directed graph, or for weights of very different "
+        "sizes. This one is not, unless a weight is negative."
+    ),
     "number_of_walks": _every_pair("number_of_walks"),
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "percolation_centrality": _join(_POSITIVE_CYCLES, _NEGATIVE_VALUES),
@@ -312,7 +376,7 @@ _ADDITIONAL_DOCS = {
         "When the mapping merges nodes, a merged edge may keep other data than in NetworkX.",
     ),
     "random_reference": _join(_NO_NODE_DATA, "The edges of the result have no data.", _OTHER_SEED),
-    "resistance_distance": _NO_NEGATIVE,
+    "resistance_distance": _ONLY_POSITIVE,
     "rich_club_coefficient": _OTHER_SEED,
     "robins_alexander_clustering": _UNDIRECTED,
     "set_node_attributes": _ONLY_OURS,
@@ -336,12 +400,20 @@ _ADDITIONAL_DOCS = {
     "steiner_tree": _join(
         _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
     ),
+    "stoer_wagner": _join(_ONE_CUT, "``heap`` makes no difference."),
     "strongly_connected_components": _ORDER,
+    "subgraph_centrality": _join(
+        f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.", _ZEROS_COUNT
+    ),
+    "subgraph_centrality_exp": _join(
+        f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.", _ZEROS_COUNT
+    ),
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,
     "to_edgelist": _join(_EDGE_DATA, _ORDER),
     "to_numpy_array": "A structured ``dtype`` is not supported.",
     "to_pandas_edgelist": _join(_EDGE_DATA, _ORDER),
+    "to_vertex_cover": _EITHER_WAY,
     "topological_generations": (
         "Nodes of the same generation may be in a different order from NetworkX's."
     ),

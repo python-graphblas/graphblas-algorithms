@@ -23,6 +23,7 @@ nav = [
     { "Use it with NetworkX" = "networkx.md" },
     { "Use it as a library" = "library.md" },
     { "Make a graph" = "make-a-graph.md" },
+    { "Coming from igraph" = "from-igraph.md" },
   ] },
   { "Questions" = [
     { "Important nodes" = "important.md" },

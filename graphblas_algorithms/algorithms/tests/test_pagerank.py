@@ -1,6 +1,7 @@
 """pagerank and its personalized forms as library functions, against a dense linear solve."""
 
 import graphblas as gb
+import networkx as nx
 import numpy as np
 import pytest
 
@@ -83,9 +84,20 @@ def test_the_values_are_read_only_as_weights():
     assert ga.pagerank(weighted).isclose(ga.pagerank(bools.dup(int)))
 
 
-@pytest.mark.parametrize("G", [None, [[0, 1], [1, 0]], gb.Vector(float, 3)])
-def test_what_is_not_a_graph_is_refused(G):
-    with pytest.raises(TypeError, match="Expected a Graph, a DiGraph or a graphblas Matrix"):
+@pytest.mark.parametrize(
+    ("G", "hint"),
+    [
+        (None, "got NoneType"),
+        ([[0, 1], [1, 0]], "got list"),
+        (gb.Vector(float, 3), "got Vector"),
+        (np.eye(3), r"`ga\.DiGraph\.from_dense`"),
+        (nx.path_graph(3), r"`ga\.Graph\.from_networkx`"),
+        (nx.MultiDiGraph([(0, 1)]), r"`ga\.DiGraph\.from_networkx`"),
+    ],
+)
+def test_what_is_not_a_graph_is_refused(G, hint):
+    text = "Expected a Graph, a DiGraph or a graphblas Matrix; .*"
+    with pytest.raises(TypeError, match=text + hint):
         ga.pagerank(G)
 
 
@@ -171,7 +183,7 @@ def test_seeds_are_nodes_or_a_matrix_of_weights():
     assert ranks[1, :].new().to_dense() == pytest.approx(_exact(G, p=np.array([0, 1.0, 0, 0])))
     with pytest.raises(KeyError, match="eve"):
         ga.personalized_pagerank(G, ["eve"])
-    with pytest.raises(TypeError, match="a list of nodes or a Matrix"):
+    with pytest.raises(TypeError, match="a list of nodes, or a Matrix"):
         ga.personalized_pagerank(G, seeds[0, :].new())
     seeds[1, 1] = 0
     with pytest.raises(ZeroDivisionError, match="a row of seeds sums to 0"):
@@ -206,6 +218,14 @@ def test_google_matrix_takes_weights_of_nodes_of_any_dtype(dtype, values, nodes,
     got = ga.google_matrix(WEIGHTED, nodes, **{name: v})
     assert got.reduce_rowwise().new().to_dense() == pytest.approx(np.ones(got.nrows))
     assert got.isclose(ga.google_matrix(WEIGHTED, nodes, **{name: v.dup(float)}))
+
+
+def test_google_matrix_has_no_entry_for_a_weight_of_0():
+    """Nor for -0.0, which counts as true in a mask of SuiteSparse 10.5."""
+    v = gb.Vector.from_dense([-0.0, 1.0, 2.0, 0.0])
+    expected = ga.google_matrix(WEIGHTED, personalization=gb.select.valuene(v, 0).new())
+    assert expected.nvals < 16
+    assert ga.google_matrix(WEIGHTED, personalization=v).isequal(expected)
 
 
 @pytest.mark.parametrize("name", ["personalization", "dangling"])
@@ -269,7 +289,10 @@ def test_what_a_push_leaves_out(weighted, directed, epsilon):
 def test_what_a_node_keeps_back_is_counted_there():
     ranks = ga.approximate_personalized_pagerank(WEIGHTED, [2, 0], 1e9)
     assert ranks.isclose(gb.Matrix.from_coo([0, 1], [2, 0], 0.15, nrows=2, ncols=4))
-    # Seeds finish at different times, and the rows of those that have are set aside.
+
+
+def test_seeds_that_finish_early_are_set_aside():
+    """All in one call have the ranks that each has alone."""
     A = _random(60, weighted=True)
     together = ga.approximate_personalized_pagerank(A, list(range(60)), 1e-2)
     for i in range(60):

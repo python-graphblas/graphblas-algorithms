@@ -11,7 +11,7 @@ from graphblas import Matrix, Vector
 from graphblas_algorithms import DiGraph, Graph
 
 from . import test_every_function as every
-from .test_every_function import FUNCTIONS, outcome
+from .test_every_function import FUNCTIONS, PARTITION, SPECIAL, outcome, parameters, plain, required
 
 SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (3, 4), (4, 5)]
 DAG = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (4, 5), (0, 3)]
@@ -83,3 +83,66 @@ def test_a_count_past_8_bits(name):
     for cls in [Graph, DiGraph]:
         got = answer(name, cls, WHEEL, weights)
         assert got == answer(name, cls, WHEEL, weights.astype(int))
+
+
+@pytest.mark.usefixtures("larger_arguments")
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(
+    "name", [name for name in SMALL if parameters(name)[1] and name not in DEAR]
+)
+def test_arguments_of_8_bits(name, cls):
+    """With an integer of Python's, NumPy adds and multiplies them in 8 bits.
+
+    Each argument of each function gets the largest number of the type, if it takes it as an int.
+    """
+    first, rest = parameters(name)
+    rows, cols = np.transpose(WHEEL)
+    G = cls.from_coo(rows, cols, np.resize([1, 3, 2], len(rows)))
+    kwargs = required(name) | {p.name: 0 for p in rest if p.name == "seed"}
+
+    def call(parameter, number):
+        graph = [G] if first.name == "graphs" else G
+        return plain(FUNCTIONS[name](graph, **{**kwargs, parameter: number}))
+
+    for p in rest:
+        for number in [np.int8(127), np.uint8(255)]:
+            try:
+                expected = call(p.name, int(number))
+            except Exception:  # noqa: S112  such as a TypeError for a list of nodes
+                continue
+            assert call(p.name, number) == expected, p.name
+
+
+# The labels of `classify_nodes` are the columns of its result
+TAKE_GROUPS = [
+    (name, p.name)
+    for name in FUNCTIONS
+    for p in parameters(name)[1]
+    if name != "classify_nodes"
+    and (p.name in {"groups", "labels"} or SPECIAL.get(name, {}).get(p.name) is PARTITION["S"])
+]
+
+
+def less(x, start):
+    """`x` with `start` taken off the numbers that are as large, which are names of groups."""
+    if isinstance(x, list | tuple):
+        return [less(part, start) for part in x]
+    return x - start if isinstance(x, int) and x >= start else x
+
+
+@pytest.mark.parametrize("weights", [None, [1.5, 2.5], np.array([1, 2], np.uint64)], ids=type)
+@pytest.mark.parametrize("start", [np.int64(2**53), np.uint64(2**63)], ids=type)
+@pytest.mark.parametrize(("name", "parameter"), TAKE_GROUPS)
+def test_groups_named_by_large_integers(name, parameter, start, weights):
+    """As floats, the first two are one number, and so would be one group."""
+    small = np.array([0, 1, 0, 1, 2, 2], start.dtype)
+    rows, cols = np.transpose(SQUARE)
+    values = None if weights is None else np.resize(weights, len(rows))
+    undirected_only = name in {"minimum_spanning_forest_per_group", "overlapping_modularity"}
+    for cls in [Graph] if undirected_only else [Graph, DiGraph]:
+        G = cls.from_coo(rows, cols, values)
+        got, expected = (
+            plain(FUNCTIONS[name](G, **{parameter: Vector.from_dense(groups)}))
+            for groups in [small + start, small]
+        )
+        assert less(got, int(start)) == less(expected, int(start))

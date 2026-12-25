@@ -134,3 +134,11 @@ def test_closeness_on_a_larger_graph():
         for S in ([0], list(range(0, 300, 7)), list(range(150))):
             check("group_closeness_centrality", H, S)
             check("group_degree_centrality", H, S)
+
+
+@pytest.mark.parametrize("name", ["group_degree_centrality", *DIRECTED_NAMES])
+def test_one_node_is_not_a_group(name):
+    """NetworkX takes the items of the tuple for the members."""
+    G = nx.DiGraph([("a", "b"), ("b", ("a", "b"))])
+    with pytest.raises(TypeError, match=r"For one node, give \[\('a', 'b'\)\]"):
+        getattr(nx, name)(G, ("a", "b"), backend="graphblas")

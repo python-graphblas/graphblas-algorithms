@@ -36,16 +36,21 @@ def is_bipartite_node_set(G, nodes):
     return algorithms.bipartite.is_bipartite_node_set(G, v)
 
 
-def sets(G, top_nodes=None):
-    G = to_graph(G)
-    if top_nodes is not None:
-        X = set(top_nodes)
-        return X, set(G) - X
+def _check_one_way_to_split(G):
+    """Raise as NetworkX does where it would look for the two sides of a graph and cannot."""
     if len(G) == 0:
         raise NetworkXPointlessConcept("Connectivity is undefined for the null graph.")
     # The graph keeps the labels that this counts, and `color` needs them
     if algorithms.number_weakly_connected_components(G) > 1:
         raise AmbiguousSolution("Disconnected graph: Ambiguous solution for bipartite sets.")
+
+
+def sets(G, top_nodes=None):
+    G = to_graph(G)
+    if top_nodes is not None:
+        X = set(top_nodes)
+        return X, set(G) - X
+    _check_one_way_to_split(G)
     X = {node for node, is_top in color(G).items() if is_top}
     return X, set(G) - X
 

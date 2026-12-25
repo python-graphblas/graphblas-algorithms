@@ -12,6 +12,7 @@ from .centrality import *
 from .classes import *
 from .cluster import *
 from .coloring import *
+from .communicability_alg import *
 from .community import *
 from .components import *
 from .connectivity import (
@@ -23,6 +24,7 @@ from .connectivity import (
     minimum_node_cut,
     node_connectivity,
     node_disjoint_paths,
+    stoer_wagner,
 )
 from .convert import *
 from .convert_matrix import *

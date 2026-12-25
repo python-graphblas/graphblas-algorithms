@@ -5,7 +5,7 @@ import pickle
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, binary, unary
+from graphblas import Matrix, binary, select, unary
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._properties import new_sparse
@@ -64,13 +64,13 @@ def test_matrices_for_products_are_sparse(cls, loops, share):
     np.fill_diagonal(M, loops)
     A = Matrix.from_dense(M.astype(float), missing_value=0.0)
     stored = A.ss.format
-    is_sparse = stored.startswith(("csr", "hyper"))
+    is_sparse = stored.startswith(("csr", "csc", "hyper"))
     assert is_sparse == (share == 0.05)  # else this tests nothing
     G = cls(A)
     assert (G.get_property("A") is A) == is_sparse
     for name, expected in [("A", M), ("AT", M), ("offdiag", M & ~np.eye(n, dtype=bool))]:
         B = G.get_property(name)
-        assert B.ss.format.startswith(("csr", "hyper")), name
+        assert B.ss.format.startswith(("csr", "csc", "hyper")), name
         assert (B.to_dense(0.0) == expected).all(), name
     assert G.matrix is A
     assert A.ss.format == stored
@@ -128,5 +128,35 @@ def test_new_sparse():
     for expr in [A.T, binary.plus(A & A.T), unary.sqrt(A)]:
         C = new_sparse(expr, "FP32", name="C")
         assert C.isequal(expr.new("FP32"), check_dtype=True)
-        assert C.ss.format == "csr"
+        assert C.ss.format in {"csr", "csc"}
         assert C.name == "C"
+
+
+def test_by_degree():
+    n = 300
+    ring = np.arange(n)
+    # Fifty nodes know all others, and those know their neighbors in a ring
+    u = np.concatenate([np.repeat(ring[:50], n), ring])
+    v = np.concatenate([np.tile(ring, 50), (ring + 1) % n])
+    order = np.random.default_rng(0).permutation(n)
+    G = Graph.from_coo(order[u], order[v], n=n + 1)  # with self-loops, and a node without edges
+    L, nodes = G.get_property("by_degree")
+    assert set(nodes[:50]) == set(order[:50])
+    assert sorted(nodes) == list(range(n))
+    A = G.get_property("offdiag")
+    assert L.isequal(select.tril(A[nodes, nodes].new(), -1).new())
+    assert Graph(A[order, order].new()).get_property("by_degree") is not None
+
+    even = np.abs(np.subtract.outer(ring, ring))
+    even = Graph(Matrix.from_dense((even > 0) & (even < 50), missing_value=False))
+    assert even.get_property("by_degree") is None
+
+    # Cliques, and twice as many nodes in pairs: the largest degree is 8, then 9
+    for size in (9, 10):
+        u, v = np.triu_indices(size, 1)
+        first = np.arange(0, 300 * size, size)[:, None]
+        pairs = np.arange(300 * size, 900 * size, 2)
+        u = np.concatenate([(first + u).ravel(), pairs])
+        v = np.concatenate([(first + v).ravel(), pairs + 1])
+        G = Graph.from_coo(u, v, n=900 * size)
+        assert (G.get_property("by_degree") is None) == (size == 9)

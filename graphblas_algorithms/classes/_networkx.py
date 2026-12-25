@@ -1,6 +1,7 @@
 """Graphs from NetworkX's and back."""
 
 import warnings
+from contextlib import suppress
 from decimal import Decimal
 from itertools import chain, islice
 from numbers import Real
@@ -8,25 +9,29 @@ from numbers import Real
 import numpy as np
 from graphblas import Matrix, dtypes
 
-from ._values import AUTO, PRESERVE, as_stored
+import graphblas_algorithms as ga
+
+from ._values import AUTO, PRESERVE, TWO_WEIGHTS, as_integers, as_stored
 
 
-def _sole_edge_attribute(G):
-    """The attribute every edge of the NetworkX graph `G` carries, or None if no edge has data."""
-    data = [datadict for nbrs in G._adj.values() for datadict in nbrs.values()]
-    attrs = set().union(*data)
-    if len(attrs) > 1:
+def _edge_data(G):
+    """The dict of each edge of the NetworkX graph `G`, and twice if `G` is undirected."""
+    pairs = chain.from_iterable(nbrs.values() for nbrs in G._adj.values())
+    return chain.from_iterable(keys.values() for keys in pairs) if G.is_multigraph() else pairs
+
+
+def sole_attribute(dicts, advice):
+    """The one attribute in `dicts`, the data of each edge, or None if there is no data."""
+    names = set().union(*dicts)
+    if len(names) > 1:
         raise NotImplementedError(
-            "A GraphBLAS matrix holds one value per edge, so it cannot carry the edge "
-            f"attributes {sorted(attrs, key=str)}. `from_networkx` makes a graph with one of them"
+            "A GraphBLAS graph holds one value for each edge, and these have the attributes "
+            f"{sorted(names, key=str)}. {advice}"
         )
-    if attrs and not all(data):
-        raise NotImplementedError(
-            f"Some edges carry {next(iter(attrs))!r} and some carry nothing; a GraphBLAS matrix "
-            "has no value that means 'no attribute here'. `from_networkx` makes it 1, or the "
-            "`default` you give"
-        )
-    return next(iter(attrs), None)
+    name = next(iter(names), None)
+    if names and not all(dicts):
+        raise NotImplementedError(f"Some edges have {name!r} and some have no data. {advice}")
+    return name
 
 
 def _is_undirected_view_of_directed(G):
@@ -63,14 +68,8 @@ def _adjacency(G, key_to_id, weight, dtype, default=1):
             return Matrix(float if dtype is None else dtype, len(rows), len(rows))
         cols = np.fromiter(map(key_to_id.__getitem__, chain.from_iterable(rows)), np.uint64, nnz)
         if weight is not None:
-            # NumPy refuses NaN and inf where `dtype` is an integer type; SuiteSparse casts them
-            np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
-            values = np.array(
-                [data.get(weight, default) for row in rows for data in row.values()], np_type
-            )
-            if values.dtype.kind not in "biufc" or values.ndim > 1:
-                _raise_for_an_edge(G, weight, default)
-            values = as_stored(values)
+            values = [data.get(weight, default) for row in rows for data in row.values()]
+            values = _as_numbers(values, G, weight, dtype, default)
     finally:
         # If another thread adds or removes an edge, the rows after it are read one place off
         if len(G._adj) != len(rows) or [0, *map(len, dicts)] != sizes:
@@ -90,27 +89,65 @@ def _adjacency(G, key_to_id, weight, dtype, default=1):
     return A
 
 
-def _raise_for_an_edge(G, weight, default):
+def _combined_adjacency(G, key_to_id, weight, dtype, default, dup_op):
+    """The adjacency Matrix of the NetworkX multigraph `G`; `dup_op` makes one of parallel edges."""
+    edges = G.edges() if weight is None else G.edges(data=weight, default=default)
+    columns = [list(column) for column in zip(*edges, strict=True)] or [[], [], []]
+    source, target = (
+        np.fromiter(map(key_to_id.__getitem__, ends), np.uint64, len(ends)) for ends in columns[:2]
+    )
+    values = None if weight is None else _as_numbers(columns[2], G, weight, dtype, default)
+    cls = ga.DiGraph if G.is_directed() else ga.Graph
+    return cls.from_coo(source, target, values, n=len(key_to_id), dup_op=dup_op)._A
+
+
+def _as_numbers(values, G, weight, dtype, default):
+    """The list of `values`, which the edges of `G` have as `weight`, in a type GraphBLAS has."""
+    # NumPy refuses NaN and inf where `dtype` is an integer type; SuiteSparse casts them
+    np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
+    try:
+        array = np.array(values, np_type)
+    except (TypeError, ValueError):  # such as for a list
+        _raise_for_an_edge(G, weight, default, np_type)
+        raise
+    if np_type is None:
+        array = as_integers(array, values)
+    if array.dtype.kind not in "biufc" or array.ndim > 1:
+        _raise_for_an_edge(G, weight, default, np_type)
+    return as_stored(array)
+
+
+def _is_number(value, np_type):
+    """Whether `value` is one number, or NumPy makes one of `np_type` of it."""
+    for dtype in (None, np_type):
+        with suppress(TypeError, ValueError):
+            array = np.asarray(value, dtype)
+            if array.dtype.kind in "biufc" and not array.ndim:
+                return True
+    return False
+
+
+def _raise_for_an_edge(G, weight, default, np_type):
     """Name the first edge of the NetworkX graph `G` whose weight is not a number."""
     for u, v, data in G.edges(data=True):
         value = data.get(weight, default)
-        array = np.asarray(value)
-        if array.dtype.kind not in "biufc" or array.ndim:
-            if weight not in data:
-                raise TypeError(
-                    f"The edge ({u!r}, {v!r}) has no {weight!r}, and {default!r} in place of it is "
-                    "not a number"
-                )
-            try:
-                float(value)  # so not for None, of which NumPy makes a NaN
-                fix = "give `dtype=float` to convert it"
-            except (TypeError, ValueError, OverflowError):
-                fix = "give the edge a number"
+        if _is_number(value, np_type):
+            continue
+        if weight not in data:
             raise TypeError(
-                f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number "
-                f"that GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to "
-                "leave the weights out"
+                f"The edge ({u!r}, {v!r}) has no {weight!r}, and {default!r} in place of it is not "
+                "a number"
             )
+        try:
+            float(value)  # so not for None, of which NumPy makes a NaN
+            fix = "give `dtype=float` to convert it"
+        except (TypeError, ValueError, OverflowError):
+            fix = "give the edge a number"
+        raise TypeError(
+            f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number that "
+            f"GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to leave the "
+            "weights out"
+        )
 
 
 def _read_node_attrs(G, names):
@@ -125,7 +162,7 @@ def _read_node_attrs(G, names):
     return node_attrs
 
 
-def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, default=1):
+def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, default=1, dup_op=None):
     """Convert a NetworkX graph.
 
     `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. Other
@@ -136,13 +173,34 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
     `default` is the weight of an edge without the attribute: 1 as in most of NetworkX's functions,
     or infinity for the capacities of a flow.
 
+    `dup_op` makes one edge of the parallel edges of a multigraph: `"min"` keeps the smallest
+    weight, as for lengths, and `"plus"` adds them up, as for amounts, or counts the edges if none
+    has a weight, as each then gets a 1. It can be any that `from_coo` takes. Without it, parallel
+    edges are an error, unless `weight` is None and the graph only says which nodes are linked.
+
     `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
     attributes of the graph itself, such as its name, are always kept.
     """
     _check_default(default, weight, dtype)
-    rv = convert_networkx(cls, G, weight, dtype, node_attrs, default)
-    if weight is None or rv._weight is not None or rv._A.nvals == 0:
-        return rv
+    if weight is None and dup_op is not None:
+        raise ValueError(
+            "dup_op combines the weights of parallel edges, but `weight` is None. To count the "
+            'edges between two nodes, use `from_edges` with `dup_op="plus"`, no `values`, and '
+            "`nodes=list(G)` to keep the nodes without edges"
+        )
+    if weight is not None:
+        none_has_it = not any(weight in data for data in _edge_data(G))
+        if none_has_it and next(_edge_data(G), None) is not None:  # it has edges
+            _say_that_none_has(G, weight, default, dup_op)
+        if G.is_multigraph() and dup_op is None:
+            _refuse_parallel_edges(cls, G, None if none_has_it else weight, default)
+        if none_has_it and dup_op is None:
+            weight = None
+    return convert_networkx(cls, G, weight, dtype, node_attrs, default, dup_op)
+
+
+def _say_that_none_has(G, weight, default, dup_op):
+    """Raise if the caller of `from_networkx` named this `weight`, or warn if there are numbers."""
     if weight != "weight" or default != 1:
         attrs = set().union(*(data for _, _, data in G.edges(data=True)))
         found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
@@ -153,13 +211,33 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
             if isinstance(value, (Real, Decimal)) and not isinstance(value, bool):
                 numbers[name] = True
     if numbers:
-        names = ", ".join(map(repr, islice(numbers, 3)))
+        names = ", ".join(map(repr, islice(numbers, 5)))
+        # With a `dup_op`, `weight=None` is an error
+        count = "; to count edges, give `weight=None`" if dup_op is None else ""
         warnings.warn(
             "No edge has the attribute 'weight', so each edge counts 1. There are numbers under "
-            f"{names}. To use one, give its name as `weight`; to count edges, give `weight=None`",
-            stacklevel=2,
+            f"{names}. To use one, give its name as `weight`{count}",
+            stacklevel=3,
         )
-    return rv
+
+
+def _refuse_parallel_edges(cls, G, weight, default):
+    """Raise if the multigraph `G` has parallel edges; `weight` is None if no edge has it."""
+    pairs = ((u, v, keys) for u, nbrs in G._adj.items() for v, keys in nbrs.items())
+    several = next((pair for pair in pairs if len(pair[2]) > 1), None)
+    if several is None:
+        return
+    u, v, keys = several
+    found = ""
+    advice = 'Name another attribute as `weight`, or pass `dup_op="plus"` to count them'
+    if weight is not None:
+        values = [str(data.get(weight, default)) for data in islice(keys.values(), 3)]
+        found = f" with a {weight!r} of {', '.join(values)}{', ...' if len(keys) > 3 else ''}"
+        advice = f"Pass {TWO_WEIGHTS}"
+    raise ValueError(
+        f"There are {len(keys)} edges from {u!r} to {v!r}{found}, and a ga.{cls.__name__} has one "
+        f"edge there. {advice}, or `weight=None` if it matters only which nodes are linked"
+    )
 
 
 def _check_default(default, weight, dtype):
@@ -174,25 +252,36 @@ def _check_default(default, weight, dtype):
         raise ValueError(f"default is {default!r}, which the integer type {dtype!r} cannot hold")
 
 
-def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
+def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1, dup_op=AUTO):
     """`from_networkx` as NetworkX's functions read a graph: every edge is 1 if none has `weight`.
 
-    If only some lack it, `default` is their value. `weight` may be `PRESERVE`.
+    If only some lack it, `default` is their value. `weight` may be `PRESERVE`. A multigraph is
+    refused without a `dup_op`, since NetworkX's functions differ in what they make of parallel
+    edges. None is for one whose edges need no combining.
     """
-    if G.is_multigraph():
+    is_multigraph = G.is_multigraph()
+    if is_multigraph and dup_op is AUTO:
+        name = "..." if weight is None or weight is PRESERVE else repr(weight)
         raise NotImplementedError(
-            "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix holds one value "
-            "per node pair, so parallel edges would be combined"
+            "graphblas-algorithms does not support multigraphs. First make a graph with one edge "
+            f"in place of parallel ones, `ga.{cls.__name__}.from_networkx(G, weight={name}, "
+            f"dup_op=...)`. As `dup_op`, pass {TWO_WEIGHTS}"
         )
     if G.is_directed() and not cls.is_directed(None):
         raise TypeError(
             f"{cls.__name__} is undirected and the given graph is directed: use "
-            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
+            "`ga.DiGraph.from_networkx`. To ignore the directions, call `to_undirected()` on what "
+            f"that gives. If the two directions have different weights, also pass {TWO_WEIGHTS}"
         )
     if weight is PRESERVE:
-        weight = _sole_edge_attribute(G)
-    elif weight is not None and not any(
-        weight in datadict for nbrs in G._adj.values() for datadict in nbrs.values()
+        weight = sole_attribute(
+            list(_edge_data(G)),
+            "`from_networkx` takes the name of one, and a `default` for the edges without it",
+        )
+    elif (
+        weight is not None
+        and dup_op is AUTO  # with one, `from_networkx` gives each edge the weight 1
+        and not any(weight in data for data in _edge_data(G))
     ):
         # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming the
         # attribute would write it into every edge of a graph rebuilt from this one.
@@ -203,7 +292,11 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
             "`G.to_undirected()`, which picks one"
         )
     key_to_id = {k: i for i, k in enumerate(G)}
-    rv = cls._of(_adjacency(G, key_to_id, weight, dtype, default), weight, key_to_id)
+    if is_multigraph:
+        A = _combined_adjacency(G, key_to_id, weight, dtype, default, dup_op)
+    else:
+        A = _adjacency(G, key_to_id, weight, dtype, default)
+    rv = cls._of(A, weight, key_to_id)
     if node_attrs:
         rv._node_attrs = _read_node_attrs(G, node_attrs)
     rv.graph.update(G.graph)

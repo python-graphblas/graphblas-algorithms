@@ -29,6 +29,7 @@ REFERENCE = {
         "centrality": "Centrality",
         "link_analysis": "Link analysis",
         "vitality": "Vitality",
+        "communicability_alg": "Communicability",
     },
     "clustering": {
         "cluster": "Clustering",
@@ -98,6 +99,18 @@ REFERENCE = {
     },
 }
 
+# The headings of NetworkX's modules that the library has not, or under another name.
+NETWORKX_TITLES = {
+    "classes": "Basic functions",
+    "coloring": "Independent sets and colorings",
+    "convert": "Conversion",
+    "convert_matrix": "Conversion",
+    "covering": "Edge covers",
+    "minors": "Contraction",
+    "mis": "Independent sets and colorings",
+    "relabel": "Renaming nodes",
+}
+
 # What to say above the table of the functions with this heading.
 REMARKS = {
     "Communities": (
@@ -165,7 +178,16 @@ def _networkx_index():
 def _networkx_call(name):
     """How to call the function that backends know as `name`: `nx.bipartite.density`."""
     func = _registered_algorithms[name]
-    for prefix in ("nx", "nx.bipartite", "nx.community", "nx.tournament"):
+    # NetworkX documents these names. Others, such as `nx.dag`, only happen to work.
+    packages = (
+        "approximation",
+        "bipartite",
+        "community",
+        "connectivity",
+        "node_classification",
+        "tournament",
+    )
+    for prefix in ("nx", *(f"nx.{package}" for package in packages)):
         namespace = nx if prefix == "nx" else getattr(nx, prefix.removeprefix("nx."))
         for public in sorted(vars(namespace), key=lambda public: public != func.__name__):
             obj = getattr(namespace, public)
@@ -210,7 +232,7 @@ def reference(page):
 def algorithms():
     """A table for each NetworkX module, a row for each function the backend implements."""
     titles = {module: title for part in REFERENCE.values() for module, title in part.items()}
-    titles["classes"] = "Basic functions"
+    titles |= NETWORKX_TITLES
 
     def title_of(name):
         path = _registered_algorithms[name].__module__

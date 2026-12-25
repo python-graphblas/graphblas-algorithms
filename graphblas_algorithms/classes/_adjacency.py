@@ -11,8 +11,9 @@ class Data(dict):
 
     def _refuse(self, *args, **kwargs):
         raise TypeError(
-            "the data of a ga.Graph is read-only here: use nx.set_node_attributes to change a "
-            "node's, and G.to_networkx() for a graph whose edges can be changed"
+            "the data of a ga.Graph is read-only here. For another weight of an edge, make a new "
+            "graph: `G = G.with_edges([u], [v], [weight])`. To change a node's data, use "
+            "nx.set_node_attributes, and G.to_networkx() for a graph that can be changed"
         )
 
     __setitem__ = __delitem__ = __ior__ = _refuse

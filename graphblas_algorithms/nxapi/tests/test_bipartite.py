@@ -7,6 +7,7 @@ import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms import similarity
 from graphblas_algorithms.algorithms.bipartite import cluster
+from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.tests._graphs import native
 
 BIPARTITE = {
@@ -330,3 +331,261 @@ def test_centralities_where_networkx_may_raise(G, side, name, kwargs):
             func(native(G), side, **kwargs)
     else:
         assert func(native(G), side, **kwargs) == pytest.approx(expected, rel=1e-12)
+
+
+def _two_sides(seed, weights=("float", "int", "negative")):
+    """A bipartite graph, mostly in pieces and with isolated nodes, and the nodes of one side."""
+    rng = np.random.default_rng(seed)
+    n_top, n_bottom = rng.integers(1, 12, 2)
+    names = [f"node {i}" for i in rng.permutation(n_top + n_bottom)]
+    G = nx.Graph()
+    G.add_nodes_from(rng.permutation(names).tolist())
+    weight = {
+        "float": rng.random,
+        "int": lambda: int(rng.integers(0, 4)),
+        "negative": lambda: int(rng.integers(-9, 3)),
+    }[weights[seed % len(weights)]]
+    share = rng.choice([0.1, 0.3, 1])
+    for u in names[:n_top]:
+        for v in names[n_top:]:
+            if rng.random() < share:
+                G.add_edge(*rng.permutation([u, v]).tolist(), cost=weight())
+    return G, names[:n_top]
+
+
+def _check_matching(G, matching, top):
+    assert all(G.has_edge(u, v) and matching[v] == u for u, v in matching.items())
+    assert all((u in top) != (v in top) for u, v in matching.items())
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_matchings_and_covers(seed):
+    G, top = _two_sides(seed)
+    H = native(G, weight=None)
+    expected = bipartite.maximum_matching(G, top, backend="networkx")
+    for find in [bipartite.hopcroft_karp_matching, bipartite.eppstein_matching]:
+        for nodes in [top, iter(top)]:
+            matching = find(H, nodes)
+            _check_matching(G, matching, top)
+            assert len(matching) == len(expected)
+    cover = bipartite.to_vertex_cover(H, matching, top)
+    assert len(cover) == len(matching) / 2
+    assert all(u in cover or v in cover for u, v in G.edges)
+    # Any largest matching gives the same cover, and half of the dict will do
+    of_top = {u: v for u, v in expected.items() if u in top}
+    for pairs in [matching, expected, of_top]:
+        assert bipartite.to_vertex_cover(H, pairs, top) == cover
+        assert bipartite.to_vertex_cover(G, pairs, top, backend="networkx") == cover
+    # A smaller matching gives a larger cover
+    for pairs in [{}, dict(list(of_top.items())[:1])]:
+        expected = bipartite.to_vertex_cover(G, pairs, top, backend="networkx")
+        assert bipartite.to_vertex_cover(H, pairs, top) == expected
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_minimum_weight_full_matching(seed):
+    G, top = _two_sides(seed)
+    H = native(G, weight="cost")
+    for weight in ["cost", None]:
+        try:
+            expected = bipartite.minimum_weight_full_matching(G, top, weight, backend="networkx")
+        except ValueError:
+            with pytest.raises(ValueError, match="leaves nodes of both sides alone"):
+                bipartite.minimum_weight_full_matching(H, top, weight)
+            continue
+        matching = bipartite.minimum_weight_full_matching(H, top, weight)
+        _check_matching(G, matching, top)
+        assert len(matching) == len(expected)
+        cost, least = (
+            sum(G.edges[edge].get(weight, 1) for edge in pairs.items())
+            for pairs in (matching, expected)
+        )
+        assert cost == pytest.approx(least)
+
+
+def test_matchings_find_the_sides_of_a_connected_graph():
+    G = nx.Graph([("c", 1), (1, "a"), ("a", 2), (3, "a")])  # "c" comes first, so it is on top
+    H = native(G)
+    matching = bipartite.maximum_matching(H)
+    assert matching["c"] == 1
+    assert matching["a"] in {2, 3}
+    assert len(matching) == len(bipartite.eppstein_matching(H)) == 4
+    assert bipartite.to_vertex_cover(H, matching) == {"c", "a"}
+    assert bipartite.to_vertex_cover(G, matching, backend="networkx") == {"c", "a"}
+    assert len(bipartite.minimum_weight_full_matching(H)) == 4
+
+
+MATCHINGS = [
+    bipartite.hopcroft_karp_matching,
+    bipartite.eppstein_matching,
+    bipartite.minimum_weight_full_matching,
+    lambda G, top_nodes=None: bipartite.to_vertex_cover(G, {}, top_nodes),
+]
+
+
+@pytest.mark.parametrize("find", MATCHINGS)
+def test_matchings_of_what_has_no_two_sides(find):
+    with pytest.raises(nx.AmbiguousSolution, match="Disconnected"):
+        find(native(nx.Graph([(0, 1), (2, 3)])))
+    with pytest.raises(nx.NetworkXPointlessConcept):
+        find(native(nx.Graph()))
+    with pytest.raises(nx.NetworkXError, match="not bipartite"):
+        find(native(nx.cycle_graph(3)))
+
+
+@pytest.mark.parametrize("find", MATCHINGS)
+def test_matchings_where_top_nodes_are_not_one_side(find):
+    G = native(nx.Graph([(0, 2), (0, 3), (1, 3), (2, 3)]))
+    if find is MATCHINGS[2]:  # as in NetworkX, only the edges between the two sides count
+        assert find(G, [0, 1]) == {0: 2, 2: 0, 1: 3, 3: 1}
+        assert find(G, [2, 3]) == {0: 2, 2: 0, 1: 3, 3: 1}
+        return
+    with pytest.raises(nx.NetworkXError, match="not bipartite"):
+        find(G, [2, 3])
+    if find is MATCHINGS[3]:  # what it returned would not cover the edge 2-3
+        with pytest.raises(nx.NetworkXError, match="not bipartite"):
+            find(G, [0, 1])
+    else:
+        assert find(G, [0, 1]) == {0: 2, 2: 0, 1: 3, 3: 1}
+
+
+def test_matchings_with_absent_or_no_nodes():
+    G = native(nx.Graph([(0, 1)]))
+    assert bipartite.eppstein_matching(G, [0, "absent"]) == {0: 1, 1: 0}  # as in NetworkX
+    for find in [bipartite.maximum_matching, *MATCHINGS[2:]]:
+        with pytest.raises(KeyError, match="absent"):
+            find(G, [0, "absent"])
+    for matching in [{0: "absent"}, {"absent": 0}]:
+        with pytest.raises(KeyError, match="absent"):
+            bipartite.to_vertex_cover(G, matching, [0])
+    for H in [native(nx.Graph()), native(nx.empty_graph(3))]:
+        assert bipartite.maximum_matching(H, []) == {}
+        assert bipartite.eppstein_matching(H, []) == {}
+        assert bipartite.to_vertex_cover(H, {}, []) == set()
+        with pytest.raises(nx.NetworkXError, match="row_order is empty"):
+            bipartite.minimum_weight_full_matching(H, [])
+
+
+@pytest.mark.parametrize("find", MATCHINGS)
+def test_matchings_of_a_directed_graph(find):
+    G = nx.DiGraph([(0, 2), (3, 0), (3, 1)])
+    both_ways = G.to_undirected()
+    assert find(native(G), [0, 1]) == find(native(both_ways), [0, 1])
+    if find is MATCHINGS[3]:
+        with pytest.raises(nx.NetworkXError, match="not bipartite"):  # as 0-1 is on one side
+            find(native(nx.DiGraph([*G.edges, (0, 1)])), [0, 1])
+    # A NetworkX graph is left to NetworkX, which reads the edge from 0 only
+    names = ["hopcroft_karp_matching", "eppstein_matching", "minimum_weight_full_matching"]
+    for name, args in [*((name, ([0, 1],)) for name in names), ("to_vertex_cover", ({}, [0, 1]))]:
+        assert Dispatcher.should_run(name, (G, *args), {}) is not True
+        assert Dispatcher.should_run(name, (both_ways, *args), {}) is True
+
+
+def test_a_long_path_can_be_matched():
+    n = 20_000
+    names = np.random.default_rng(0).permutation(n).tolist()
+    G = native(nx.path_graph(names))
+    matching = bipartite.maximum_matching(G)
+    assert [matching[u] for u in names[::2]] == names[1::2]
+    assert len(bipartite.to_vertex_cover(G, matching)) == n // 2
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_min_edge_cover(seed):
+    G, _ = _two_sides(seed)
+    G.remove_nodes_from(list(nx.isolates(G)))
+    H = native(G, weight=None)
+    ends = H.vector_to_dict(ga.bipartite.minimum_edge_cover(H), values_are_keys=True)
+    assert ends.keys() == set(G)  # which NetworkX refuses if the graph is in pieces
+    assert all(G.has_edge(u, v) for u, v in ends.items())
+    n_pairs = ga.bipartite.maximum_matching(H).nvals / 2
+    assert len({frozenset(pair) for pair in ends.items()}) == len(G) - n_pairs
+    try:
+        expected = bipartite.min_edge_cover(G, backend="networkx")
+    except nx.AmbiguousSolution:
+        with pytest.raises(nx.AmbiguousSolution):
+            bipartite.min_edge_cover(H)
+        return
+    for algorithm in [None, bipartite.maximum_matching, bipartite.eppstein_matching]:
+        cover = bipartite.min_edge_cover(H, algorithm)
+        assert len(cover) == len(expected)
+        assert all(G.has_edge(u, v) and (v, u) in cover for u, v in cover)
+        assert {u for u, _ in cover} == set(G)
+
+
+def test_min_edge_cover_refuses_what_networkx_does():
+    for G, error, message in [
+        (nx.Graph({0: [1], 2: []}), nx.NetworkXException, "no edge cover exists"),
+        (nx.Graph([(0, 1), (2, 3)]), nx.AmbiguousSolution, "Disconnected"),
+        (nx.cycle_graph(3), nx.NetworkXError, "not bipartite"),
+        (nx.Graph([(0, 0)]), nx.NetworkXError, "not bipartite"),
+        (nx.DiGraph([(0, 1)]), nx.NetworkXNotImplemented, "directed"),
+    ]:
+        for H, kwargs in [(G, {"backend": "networkx"}), (native(G), {})]:
+            with pytest.raises(error, match=message):
+                bipartite.min_edge_cover(H, **kwargs)
+    with pytest.raises(NotImplementedError):
+        bipartite.min_edge_cover(native(nx.path_graph(2)), nx.max_weight_matching)
+    with pytest.raises(ValueError, match="'c' has no edge"):
+        ga.bipartite.minimum_edge_cover(ga.Graph.from_edges(["a"], ["b"], nodes=["a", "b", "c"]))
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("seed", range(15))
+def test_birank(seed, cls):
+    """After as many steps as NetworkX takes; edges lead to `top`, which is all NetworkX reads."""
+    rng = np.random.default_rng(seed)
+    G = cls()
+    top, others = [f"t{i}" for i in range(6)], [f"b{i}" for i in range(9)]
+    G.add_nodes_from(rng.permutation(top + others).tolist())
+    for v, u in rng.integers(0, [9, 6], (20, 2)):
+        G.add_edge(others[v], top[u], cost=float(rng.integers(0, 5)))
+    known = [
+        {side[i]: value for i, value in zip(rng.integers(0, 6, 2), [scale, 0.5], strict=True)}
+        for side, scale in [(top, 1000), (others, 3)]
+    ]
+    for options in [
+        {},
+        {"weight": "cost"},
+        {"weight": "cost", "alpha": 0.5, "tol": 1e-3},
+        {"top_personalization": known[0]},
+        {"bottom_personalization": known[1], "beta": 0.9, "weight": "cost"},
+        {"top_personalization": known[0], "bottom_personalization": known[1], "tol": 1e-9},
+        # A node on the wrong side and an absent one are overlooked, but count for the default
+        {"top_personalization": {others[0]: 1, "absent": 1}, "bottom_personalization": known[1]},
+    ]:
+        expected = bipartite.birank(G, top, **options, max_iter=1000, backend="networkx")
+        for graph, backend in [(native(G, weight=options.get("weight")), None), (G, "graphblas")]:
+            ranks = bipartite.birank(graph, iter(top), **options, max_iter=1000, backend=backend)
+            assert ranks == pytest.approx(expected, rel=1e-10)
+
+
+def test_birank_errors():
+    G = nx.path_graph(4)
+    for options in [
+        {"alpha": -0.1},
+        {"beta": 1.1},
+        {"top_personalization": {0: -1}},
+        {"top_personalization": {1: -1}},  # on the wrong side
+        {"nodes": [0, 1, 2, 3]},
+        {"nodes": []},
+    ]:
+        for backend in ["networkx", "graphblas"]:
+            with pytest.raises(nx.NetworkXAlgorithmError):
+                bipartite.birank(G, **({"nodes": [0, 2]} | options), backend=backend)
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        bipartite.birank(native(G), [0, 2], max_iter=1)
+    with pytest.raises(KeyError):
+        bipartite.birank(native(G), [0, 2, "absent"])
+    with pytest.raises(TypeError):
+        bipartite.birank(native(G), [0, 2], top_personalization={0: None})
+
+
+@pytest.mark.filterwarnings("ignore:invalid value:RuntimeWarning")
+def test_birank_of_edges_that_lead_from_top_nodes():
+    """A user names the users or the products: the edges are the same."""
+    G = nx.DiGraph([("ann", "tea"), ("bob", "tea"), ("bob", "cup")])
+    expected = bipartite.birank(G.to_undirected(), ["ann", "bob"], backend="networkx")
+    assert bipartite.birank(native(G), ["ann", "bob"]) == pytest.approx(expected)
+    with nx.config.backend_priority(algos=["graphblas"]):  # which leaves it to NetworkX
+        assert np.isnan(list(bipartite.birank(G, ["ann", "bob"]).values())).all()

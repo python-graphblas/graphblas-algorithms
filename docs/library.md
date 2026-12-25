@@ -61,8 +61,9 @@ other ways, and [what to look for](make-a-graph.md#what-to-look-for) in real dat
 | What goes together, in a table of correlations?                                                                    | [From a table of correlations to a network](correlations.md)                                                    |
 | Who pays in a circle? What leads back to where it began?                                                           | [In a circle](routes.md#in-a-circle)                                                                            |
 | What is the cheapest way to connect everything, or only some of it?                                                | [`ga.minimum_spanning_forest` or `ga.steiner_tree`](reference/structure.md#trees)                               |
-| In what order can I do things that wait for each other?                                                            | [`ga.topological_generations`](reference/components.md#directed-acyclic-graphs)                                 |
+| In what order can I do things that wait for each other? How many at once, at most?                                 | [`ga.topological_generations`, `ga.antichain_width`](reference/components.md#directed-acyclic-graphs)           |
 | Who goes with whom, if each gets only one?                                                                         | [`ga.maximal_matching`](reference/structure.md#matchings)                                                       |
+| Who does what, if each does only one thing? What costs the least?                                                  | [`maximum_matching`, `minimum_weight_full_matching`](reference/bipartite.md)                                    |
 | I have thousands of small graphs, such as molecules. What now?                                                     | [Put them in one](groups.md#many-small-graphs-put-them-in-one)                                                  |
 | Is what I see more than chance?                                                                                    | [`ga.rewire`](reference/structure.md#random-graphs), as [here](correlations.md#compare-with-a-measured-network) |
 | Is my network a small world?                                                                                       | [`ga.sigma`, and `ga.rewire(G, connected=True)` for the paths](reference/structure.md#small-worlds)             |
@@ -70,6 +71,7 @@ other ways, and [what to look for](make-a-graph.md#what-to-look-for) in real dat
 | <span id="keeping-a-graph"></span>How do I save a graph?                                                           | [Save and load](change.md#save-and-load)                                                                        |
 | How do I answer many requests from one graph, in threads or processes?                                             | [A graph in a service](service.md)                                                                              |
 | No function answers my question. How do I write one?                                                               | [Your own algorithm](own-algorithm.md)                                                                          |
+| I know igraph. What do I call here?                                                                                | [Coming from igraph](from-igraph.md)                                                                            |
 | <span id="only-in-the-library"></span>What does the library have that NetworkX has not?                            | [Only in the library](reference/index.md#only-in-the-library)                                                   |
 
 The [API reference](reference/index.md) has every function, with examples of those used most.
@@ -179,8 +181,11 @@ graph it came from.
 {0: 0, 1: 1, 2: 1}
 ```
 
-A name that is not in the graph raises `KeyError`. The graph translates results, and translates names into a
-vector for an algorithm that takes one:
+An algorithm raises `KeyError` for a name that is not in the graph, and so do `G.without_nodes` and `G.without_edges`.
+`G.subgraph`, `G.degree` and `G.has_edge` do not, as in NetworkX: `G.subgraph(["ann", "zed"])` has only Ann.
+`G.dict_to_vector` leaves such a name out too, as the dictionary may know more people than the graph.
+
+The graph translates results, and translates names into a vector for an algorithm that takes one:
 
 ```pycon
 >>> G.vector_to_dict(lengths)

@@ -1,16 +1,17 @@
 import numpy as np
 
 from graphblas_algorithms import linalg
+from graphblas_algorithms.algorithms._helpers import to_array
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_undirected_graph
 
-from .._utils import check_nodelist, writable
+from .._utils import check_nodelist
 
 __all__ = ["directed_modularity_matrix", "modularity_matrix"]
 
 
 def _to_dense(B):
     # NetworkX divides by the number of edges, even by 0
-    return writable(B.to_dense(fill_value=0 if B.nvals else np.nan))
+    return to_array(B, 0 if B.nvals else np.nan)
 
 
 def modularity_matrix(G, nodelist=None, weight=None):

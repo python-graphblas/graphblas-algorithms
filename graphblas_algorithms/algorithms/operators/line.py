@@ -3,7 +3,7 @@ from graphblas import Matrix, select
 from graphblas.semiring import any_pair
 
 from .._chunks import check_memory
-from .._helpers import as_graph
+from .._helpers import as_graph, rowwise
 
 __all__ = ["line_graph"]
 
@@ -45,7 +45,8 @@ def line_graph(G):
     G = as_graph(G)
     into, out = (d.to_dense(0) for d in G.get_properties("column_degrees+ row_degrees+"))
     check_memory("line_graph", G.number_of_edges(), int(into.astype(float) @ out))
-    rows, cols, _ = (G._A if G.is_directed() else G.get_property("U+")).to_coo(values=False)
+    A = G._A if G.is_directed() else G.get_property("U+")
+    rows, cols, _ = rowwise(A).to_coo(values=False)
     ids = np.arange(len(rows))
     shape = {"nrows": len(rows), "ncols": len(G)}
     if G.is_directed():

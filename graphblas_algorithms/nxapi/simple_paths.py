@@ -29,8 +29,7 @@ def all_simple_paths(G, source, target, cutoff=None):
             targets = [node for node in set(target) if node in G]
         except TypeError as e:
             raise NodeNotFound(f"target node {target} not in graph") from e
-    if cutoff is None or cutoff >= 0:
-        yield from algorithms.all_simple_paths(G, source, targets, cutoff=cutoff)
+    yield from algorithms.all_simple_paths(G, source, targets, cutoff=cutoff)
 
 
 @should_run(_few_edges)

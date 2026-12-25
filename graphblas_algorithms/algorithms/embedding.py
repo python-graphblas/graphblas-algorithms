@@ -12,6 +12,7 @@ from graphblas.semiring import (
 )
 
 from ..classes import Graph
+from ._chunks import check_dense
 from ._helpers import as_graph, as_undirected_graph, check_not_negative, new_sparse
 from ._spectral import in_parts, smallest, usable_weights
 from .components import is_connected
@@ -88,6 +89,7 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
         raise ValueError("step_weights must be finite")
     check_not_negative(G)
     n = len(G)
+    check_dense(n, dim, 12)  # three of 4 bytes at a time
     result = Matrix("FP32", n, dim, name="fast_random_projection")
     result[:, :] = 0
     equal_weights = G.get_property("iso_value")
@@ -116,7 +118,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
     lengths = Vector.from_scalar(dim**0.5, n, "FP32")
     Y = Matrix("FP32", n, dim)
     for weight in step_weights.tolist():
-        # Adding into a full matrix is much faster than making a new one.
+        # Adding into a full matrix is much faster than making a new one. If it was unsorted before,
+        # SuiteSparse 10.5 would try to sort the full one and crash.
+        Y.clear()
         Y[:, :] = 0
         Y(binary.plus) << semiring(flow @ X)
         X << any_times(share.diag() @ Y)
@@ -193,9 +197,9 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     NoPath
         If the graph is not connected. Embed each part by itself.
     ValueError
-        If the first value is below about 2e-13, of which rounding leaves less than three digits.
-        Then some edges are so weak beside the others that parts of the graph are all but separate.
-        With 30,000 edges at a node, the limit is about 1e-10.
+        If the first value is so small that rounding hides it: below about 2e-13, or 1e-10 with
+        30,000 edges at a node. With up to 2,000 nodes, it must be below 1e-18. Then some edges are
+        so weak beside the others that parts of the graph are all but separate.
     ConvergenceFailure
         If no answer is known to be right after `max_iter` products, or more would not help, and the
         graph has more than 2,000 nodes. Up to there, a dense matrix does. Its `result` has the

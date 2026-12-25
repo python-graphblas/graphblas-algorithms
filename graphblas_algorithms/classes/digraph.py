@@ -5,7 +5,7 @@ import graphblas_algorithms as ga
 from ._adjacency import Adjacency
 from ._networkx import convert_networkx, import_networkx
 from ._properties import check_real
-from ._values import drop_unrequested_values
+from ._values import as_operator, drop_unrequested_values
 from .graph import Graph, _from_networkx, _set_by_a_view
 
 
@@ -93,15 +93,18 @@ class DiGraph(Graph):
         """A new undirected graph of the same edges, or of those in both directions (`reciprocal`).
 
         `dup_op` combines the weights of two nodes with an edge in each direction, as in
-        `from_edges`: `graphblas.binary.min` keeps the smaller, as for lengths, and
-        `graphblas.binary.plus` adds them, as for amounts sent both ways. By default, as in
-        NetworkX, the edge out of the later node wins, and the other weight is lost. A self-loop is
-        one edge and keeps its weight, and a graph without weights stays one.
+        `from_edges`: "min" keeps the smaller, as for lengths, and "plus" adds them, as for amounts
+        sent both ways. By default, as in NetworkX, the edge out of the later node wins, and the
+        other weight is lost. A self-loop is one edge and keeps its weight. In a graph without
+        weights each edge counts 1 if there is a `dup_op`, so "plus" gives 2 for both directions.
 
         NetworkX's view keeps both weights, so with `as_view=True` it is an error if they differ and
         there is no `dup_op`. Otherwise that gives a new graph too.
         """
+        if isinstance(reciprocal, str):  # as if it came first
+            raise TypeError(f"For the weights, pass `dup_op={reciprocal!r}`, by name")
         A = self._A
+        dup_op = as_operator(dup_op)
         picks_one = getattr(dup_op, "name", dup_op) in {
             None,
             "any",
@@ -111,7 +114,8 @@ class DiGraph(Graph):
             "max",
         }
         if not picks_one:  # as int8, 100 + 100 is -56
-            A = A.dup(ga.algorithms._helpers.checked_sum_type(self, "pair"))
+            kind = "product" if getattr(dup_op, "name", None) == "times" else "pair"
+            A = A.dup(ga.algorithms._helpers.checked_sum_type(self, kind))
         L = select.tril(A).new()
         U = select.triu(A).new()
         if dup_op is None:
@@ -126,7 +130,9 @@ class DiGraph(Graph):
             B = combine(L, dup_op).new()
             loops = select.diag(A).new()  # in both halves, but one edge
             B(loops.S) << loops
-        return self._copied(binary.any(B | B.T).new(name=name), Graph)  # the other half too
+        B = binary.any(B | B.T).new(name=name)  # the other half too
+        weight = self._weight if dup_op is None else self._weight or "weight"
+        return self._copied(B, Graph, weight=weight)
 
     def reverse(self, copy=True):
         # `copy=False` gives a new graph too, as `as_view=True` does for `to_directed`

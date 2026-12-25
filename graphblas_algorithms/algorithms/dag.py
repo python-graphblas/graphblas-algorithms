@@ -1,14 +1,18 @@
 import numpy as np
 from graphblas import Vector, unary
 from graphblas.semiring import max_plus, plus_pair
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import maximum_flow
 
 from . import components
 from ._bfs import walk
 from ._helpers import as_directed_graph, as_graph, checked_sum_type, node_id
 from .exceptions import GraphBlasAlgorithmException, PointlessConcept, Unbounded
+from .flow import _check_edge_count, _numbers_by_place
 
 __all__ = [
     "ancestors",
+    "antichain_width",
     "dag_longest_path",
     "dag_longest_path_lengths",
     "descendants",
@@ -139,16 +143,62 @@ def topological_generations(G):
     >>> tasks.vector_to_dict(ga.topological_generations(tasks))
     {'plan': 0, 'walls': 1, 'pipes': 1, 'paint': 2}
     """
-    G = as_graph(G)
+    G = as_directed_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).dup(
         name="topological_generations"
     )
 
 
 def is_acyclic(G):
-    """Whether this directed graph has no cycle; a self-loop is a cycle."""
-    G = as_graph(G)
+    """Whether this directed graph has no cycle; a self-loop is a cycle.
+
+    For an undirected graph, call `is_forest`.
+    """
+    G = as_directed_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).nvals == len(G)
+
+
+def antichain_width(G):
+    """The greatest number of nodes of a directed acyclic graph of which none can reach another.
+
+    That is also the least number of paths that together pass through every node, if paths may share
+    nodes. Without nodes it is 0. Raises Unbounded if the graph has a cycle.
+
+    It needs memory for the edges only, not for all pairs of nodes that a path joins. The time can
+    grow faster than the graph where paths are long.
+
+    Examples
+    --------
+    An edge goes from a task to one that has to wait for it. How many people can work at the same
+    time, at the most?
+
+    >>> import graphblas_algorithms as ga
+    >>> first, then = ["plan", "plan", "walls", "pipes"], ["walls", "pipes", "paint", "paint"]
+    >>> tasks = ga.DiGraph.from_edges(first, then)
+    >>> ga.antichain_width(tasks)
+    2
+    """
+    G = as_directed_graph(G)
+    if not is_acyclic(G):
+        raise Unbounded("The graph has a cycle.")
+    n = len(G)
+    # By Dilworth's theorem the answer is how few paths can pass through all nodes. At first each
+    # node is a path of its own. Then each unit of flow joins the end of one path to the start of
+    # another: it leaves node i at i and enters node j at n + j, either of them once. In between it
+    # may pass through other nodes, from n + i to i. Without that this would be a matching in the
+    # transitive closure, which can have an edge for every pair of nodes.
+    tails, heads, _ = G._A.to_coo(values=False)
+    number = _numbers_by_place(tails, heads, n)
+    tails, heads = number[tails], number[heads]
+    out, into = np.arange(2 * n).reshape(2, n)
+    source, target = np.full(n, 2 * n), np.full(n, 2 * n + 1)
+    rows = np.concatenate([tails, into, source, into]).astype(np.int32)
+    cols = np.concatenate([into[heads], out, out, target]).astype(np.int32)
+    _check_edge_count(len(rows))
+    capacities = np.ones(len(rows), np.int32)
+    capacities[: len(tails) + n] = n  # as good as no limit
+    network = csr_array((capacities, (rows, cols)), shape=(2 * n + 2, 2 * n + 2))
+    return n - int(maximum_flow(network, 2 * n, 2 * n + 1).flow_value)
 
 
 def dag_longest_path_lengths(G, *, weighted=True):
@@ -159,7 +209,7 @@ def dag_longest_path_lengths(G, *, weighted=True):
 
     `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G, weighted=weighted)
+    G = as_directed_graph(G, weighted=weighted)
     generation, length = _peel(G, checked_sum_type(G, "path"))
     if (generation < 0).any():
         raise Unbounded("The graph has a cycle.")
@@ -175,7 +225,7 @@ def dag_longest_path(G, ends=None, *, weighted=True):
 
     `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G, weighted=weighted)
+    G = as_directed_graph(G, weighted=weighted)
     length = dag_longest_path_lengths(G, weighted=True).to_dense()
     if len(length) == 0:
         return []

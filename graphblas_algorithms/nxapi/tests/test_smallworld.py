@@ -1,6 +1,7 @@
 import math
 
 import networkx as nx
+import numpy as np
 import pytest
 
 from graphblas_algorithms import Graph
@@ -27,6 +28,12 @@ def test_random_reference(connectivity):
         assert len(kept) < 12
         same = nx.random_reference(H, niter=0, seed=1, backend="graphblas")
         assert nx.utils.edges_equal(same.edges, G.edges)
+
+
+def test_two_edges_are_enough_for_a_reference():
+    G = nx.Graph([(0, 1), (2, 3)])
+    R = nx.random_reference(G, connectivity=False, seed=1, backend="graphblas")
+    assert dict(R.degree) == dict(G.degree)
 
 
 def test_the_nodes_keep_their_data():
@@ -86,3 +93,9 @@ def test_the_same_errors(func, G):
 def test_niter_is_a_whole_number(func, niter):
     with pytest.raises(TypeError, match="cannot be interpreted as an integer"):
         func(nx.cycle_graph(6), niter, backend="graphblas")
+
+
+def test_twice_niter_past_8_bits():
+    G = Graph.from_networkx(nx.random_labeled_tree(40, seed=1))
+    R, S = (nx.random_reference(G, niter, seed=1) for niter in [200, np.uint8(200)])
+    assert R.matrix.isequal(S.matrix)

@@ -19,9 +19,15 @@ WEIGHTS = {
 CASES = list(itertools.product([False, True], WEIGHTS, range(2)))
 
 
-@pytest.fixture(params=[64, 1], ids=["by level", "by solving"], autouse=True)
-def most_levels(request, monkeypatch):
-    monkeypatch.setattr(_betweenness_weighted, "_MOST_LEVELS", request.param)
+@pytest.fixture(
+    params=[(64, 900), (1, 900), (64, 1), (1, 1)],
+    ids=["by level", "by solving", "by level, then in bands", "in bands"],
+    autouse=True,
+)
+def way_to_count(request, monkeypatch):
+    levels, band = request.param
+    monkeypatch.setattr(_betweenness_weighted, "_MOST_LEVELS", levels)
+    monkeypatch.setattr(_betweenness_weighted, "_BAND", band)
 
 
 def random_graph(directed, kind, seed):

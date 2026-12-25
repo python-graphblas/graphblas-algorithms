@@ -29,12 +29,13 @@ node of them, without an error. A pair is a good name:
 ```pycon
 >>> buyers = [("buyer", i) for i in df["buyer"]]
 >>> products = [("product", i) for i in df["product"]]
->>> G = ga.Graph.from_edges(buyers, products, df["amount"], dup_op=gb.binary.plus)
+>>> G = ga.Graph.from_edges(buyers, products, df["amount"], dup_op="plus")
 ```
 
-- `dup_op` adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
-  `df.drop_duplicates()` first. If the numbers are ratings, keep the last of each instead, or the stars are added up:
-  `df.drop_duplicates(["buyer", "product"], keep="last")`.
+- `dup_op` adds up the amounts if someone bought a product twice, or counts the rows if you give no amounts. Paths
+  read these numbers as lengths, unless you say `weighted=False`.
+- If a row may be in the table twice by mistake, call `df.drop_duplicates()` first. If the numbers are ratings, keep the
+  last of each instead, or the stars are added up: `df.drop_duplicates(["buyer", "product"], keep="last")`.
 - Drop the rows with a missing id or amount first, `df.dropna()`. Inside a pair, nothing notices a missing id.
 - If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
   `df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount > 0")`. Otherwise PageRank can fail
@@ -174,7 +175,7 @@ hide only good ones:
 ```pycon
 >>> def graph(rows):
 ...     ends = [[(kind, i) for i in rows[kind]] for kind in ["buyer", "product"]]
-...     return ga.Graph.from_edges(*ends, rows["amount"], dup_op=gb.binary.plus, nodes=list(G))
+...     return ga.Graph.from_edges(*ends, rows["amount"], dup_op="plus", nodes=list(G))
 >>> hidden = df.groupby("buyer").sample(1, random_state=0)
 >>> rest = df.drop(hidden.index)
 >>> H = graph(rest)
@@ -203,9 +204,28 @@ compare from `rest`: a way that has seen the hidden rows looks better than it is
 PageRank took 30 to 130 times as long as likeness. It has a number for each buyer and every node, so 1,000 buyers in a
 graph of 100,000 nodes are 0.8 GB, and it needs about twice that while it runs.
 
+## Back to a table of pairs
+
+`G.to_edges()` has each pair once, and either of the two may come first. The names say which is which:
+
+```pycon
+>>> pairs = [dict(ends, amount=n) for *ends, n in zip(*G.to_edges())]
+>>> pd.DataFrame(pairs, columns=["buyer", "product", "amount"]).head(3)
+   buyer  product  amount
+0      1        1       5
+1      1        2       3
+2      1        3       2
+```
+
+If your names are not pairs, swap the two where the first is not a buyer.
+
 ## More
 
 - [Similar nodes](reference/links.md#similar-nodes) has the other ways to compare.
 - [Bipartite graphs](reference/bipartite.md) has what else there is for a graph with two sides.
+- [`ga.bipartite.birank`](reference/bipartite.md) ranks both kinds by each other, starting from what you know, such as
+  what one buyer has.
+- If each can have only one, as with people and shifts, `ga.bipartite.maximum_matching` pairs up as many as it can, and
+  `ga.bipartite.minimum_weight_full_matching` at the least cost.
 - `G` works in NetworkX too: `nx.bipartite.density(G, nodes)`.
 - Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

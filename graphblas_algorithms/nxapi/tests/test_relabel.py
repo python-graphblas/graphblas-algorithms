@@ -1,6 +1,7 @@
 import math
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
@@ -54,6 +55,16 @@ def test_relabel_nodes(pair, mapping):
     assert_same(H, G)
 
 
+def test_the_last_edge_gives_the_weight_however_the_matrix_is_stored():
+    G = nx.DiGraph()
+    G.add_nodes_from(range(4))
+    G.add_weighted_edges_from([(0, 3, 5), (1, 2, 7)])
+    H = native(G, weight="weight")
+    H.matrix.ss.config["format"] = "by_col"  # as one of a SciPy `csc_array` is
+    mapping = {0: "x", 1: "x", 2: "y", 3: "y"}
+    assert_same(relabel_nodes(H, mapping), nx.relabel_nodes(G, mapping))
+
+
 @pytest.mark.parametrize("label_attribute", [None, "was", "color"])
 @pytest.mark.parametrize("first_label", [0, 3])
 @pytest.mark.parametrize(
@@ -65,6 +76,12 @@ def test_convert_node_labels_to_integers(pair, first_label, ordering, label_attr
     got = convert_node_labels_to_integers(H, *args)
     assert_same(got, nx.convert_node_labels_to_integers(G, *args))
     assert_same(H, G)
+
+
+def test_first_label_of_8_bits(pair):
+    for number in [np.int8(127), np.uint8(255)]:  # NumPy adds 4 to them in 8 bits
+        labels = list(convert_node_labels_to_integers(pair[1], number))
+        assert labels == [int(number) + i for i in range(4)]
 
 
 def test_the_result_has_a_matrix_of_its_own(pair):

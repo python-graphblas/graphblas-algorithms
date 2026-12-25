@@ -75,3 +75,10 @@ def test_the_library_gives_an_empty_katz_centrality_without_nodes():
 def test_degree_centrality_counts_a_self_loop_at_both_ends(make):
     expected = nx.degree_centrality(make())
     assert nx.degree_centrality(make(), backend="graphblas") == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("name", ["degree", "in_degree", "out_degree"])
+def test_degree_centrality_of_one_node(name):
+    func = getattr(nx, f"{name}_centrality")
+    G = nx.empty_graph(1, create_using=nx.DiGraph)
+    assert func(G, backend="graphblas") == func(G) == {0: 1}

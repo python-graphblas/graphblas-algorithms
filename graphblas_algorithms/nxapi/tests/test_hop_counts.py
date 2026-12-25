@@ -109,10 +109,33 @@ def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch, walks):
 
 def test_a_deep_graph_is_walked_once_before_scipy(monkeypatch, walks, searches):
     monkeypatch.setattr(_hop_counts, "_LENGTHS", 300 * 100)
+    monkeypatch.setattr(_hop_counts, "_NODES_PER_LEVEL", 10_000)  # three levels for 100 sources
     G = ga.Graph.from_networkx(nx.path_graph(300))
     assert _hop_counts.total_hops(G) == 301 * 300 * 299 // 3
     assert walks == [(100, 300)]
     assert searches == [*range(300)]
+
+
+def test_no_walk_starts_again_to_go_only_as_far(walks, searches):
+    """Few sources are walked from at once, and many as bits. Then SciPy is next."""
+    G = ga.Graph.from_networkx(nx.path_graph(300))
+    for few in ([0, 299], [150]):
+        list(hop_counts(G, np.array(few, np.uint64)))
+    assert walks == [(2, 300), (1, 300)]
+    assert searches == [0, 299, 150]
+    walks.clear()
+    list(hop_counts(G, np.arange(20, dtype=np.uint64)))
+    assert walks == []
+    assert searches[3:] == [*range(20)]
+
+
+def test_a_batch_without_the_deep_sources_is_still_walked(monkeypatch, searches):
+    """Only all sources together went as far as the last walk, and SciPy takes them one by one."""
+    u = np.r_[np.arange(9), np.arange(10, 309)]  # paths of 10 and of 300 nodes
+    G = ga.Graph.from_coo(u, u + 1, n=310)
+    monkeypatch.setattr(_hop_counts, "_LENGTHS", 310)  # a source a batch
+    list(hop_counts(G, np.array([0, 10], np.uint64)))
+    assert searches == [10]
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
@@ -120,6 +143,7 @@ def test_a_walk_is_given_only_the_pieces_with_its_sources(monkeypatch, walks, cl
     """Also where the ids of a piece are not next to each other."""
     monkeypatch.setattr(_hop_counts, "_MOST_WORDS", 1)
     monkeypatch.setattr(_hop_counts, "_TOGETHER", 40)
+    monkeypatch.setattr(_hop_counts, "_NODES_PER_LEVEL", 1)  # never SciPy
     ids = np.random.default_rng(0).permutation(400)
     paths = ids.reshape(10, 40)
     G = cls.from_coo(paths[:, :-1].ravel(), paths[:, 1:].ravel(), n=400)

@@ -1,4 +1,6 @@
-from graphblas import Matrix, binary, dtypes, unary
+from graphblas import Matrix, binary, unary
+
+from graphblas_algorithms.classes._values import joint_dtype
 
 from .._chunks import check_memory
 from .._helpers import as_graph
@@ -81,7 +83,7 @@ def _result_dtype(A, B):
     """The dtype that holds the values of both; a Matrix with none has no say (it is often FP64)."""
     if not A.nvals:
         return B.dtype
-    return dtypes.unify(A.dtype, B.dtype) if B.nvals else A.dtype
+    return joint_dtype(A, B) if B.nvals else A.dtype
 
 
 def union(G, H, rename=()):
@@ -91,7 +93,9 @@ def union(G, H, rename=()):
     The nodes of `G` come first. If only one graph has weights, the edges of the other get 1.
 
     Raises GraphBlasAlgorithmException if a label is in both graphs, or if one is directed and the
-    other is not, and NotImplementedError if their weights have different names.
+    other is not, NotImplementedError if their weights have different names, and OverflowError if no
+    type holds all weights exactly: neither int64 nor uint64 for -1 and 2**63, nor float for
+    2**53 + 1.
     """
     return _union(G, H, rename, "union")
 

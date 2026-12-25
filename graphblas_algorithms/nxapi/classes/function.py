@@ -53,6 +53,7 @@ def set_node_attributes(G, values, name=None):
 
 @can_run(changes_no_copy)
 def remove_node_attributes(G, *attr_names, nbunch=None):
+    nbunch = None if nbunch is None else list(nbunch)
     for name in attr_names:
         if nbunch is None:
             G._node_attrs.pop(name, None)
@@ -62,9 +63,11 @@ def remove_node_attributes(G, *attr_names, nbunch=None):
                 column.pop(node, None)
 
 
-def _check_edge(G, edge):
-    if not G.has_edge(*edge):
+def _edge_ids(G, edge):
+    ends = tuple(edge)
+    if not G.has_edge(*ends):
         raise NetworkXError(f"Edge {edge!r} does not exist.")
+    return [G._key_to_id[node] for node in ends]
 
 
 @should_run(data_at_hand)
@@ -77,7 +80,7 @@ def is_weighted(G, edge=None, weight="weight"):
     if not isinstance(G, Graph):
         return nx.is_weighted.orig_func(G, edge, weight)
     if edge is not None:
-        _check_edge(G, edge)
+        _edge_ids(G, edge)
     elif not G._A.nvals:
         return False
     return weight is not None and weight == G._weight
@@ -87,12 +90,11 @@ def is_weighted(G, edge=None, weight="weight"):
 def is_negatively_weighted(G, edge=None, weight="weight"):
     G = to_graph(G, weight=weight)
     if edge is not None:
-        _check_edge(G, edge)
+        ids = _edge_ids(G, edge)
     if weight is None or weight != G._weight:  # no edge has the attribute
         return False
     if edge is not None:
-        u, v = edge
-        return G._A.get(G._key_to_id[u], G._key_to_id[v]) < 0
+        return G._A.get(*ids) < 0
     return G.get_property("has_negative_edges+")
 
 

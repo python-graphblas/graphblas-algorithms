@@ -8,9 +8,11 @@ leaves it. Every step is a pass over arrays, and the passes grow with the logari
 from collections import namedtuple
 
 import numpy as np
-from graphblas import Matrix, Vector
+from graphblas import Matrix
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import connected_components
+
+from graphblas_algorithms.classes._labels import vector_from_ids
 
 from .._helpers import as_undirected_graph
 from ._labels import spanning_walk
@@ -122,7 +124,7 @@ def articulation_points(G):
     first = f.parent[up] == 0
     block[up[first]] = block[below[first]]
     cut = up[block[below] != block[up]]
-    return Vector.from_coo(f.ids[cut], True, size=len(G), name="articulation_points")
+    return vector_from_ids(f.ids[cut], size=len(G), name="articulation_points")
 
 
 def biconnected_components(G):
@@ -133,14 +135,18 @@ def biconnected_components(G):
     without an edge to another is in none.
     """
     f, below, block = _blocks(G)
+    name = "biconnected_components"
     rows = block[below]
+    if len(rows) == 0:
+        # Made of a scalar, as below, it would have a sum for each column in SuiteSparse 10.5
+        return Matrix(bool, 0, len(G), name=name)
     return Matrix.from_coo(
         np.r_[rows, rows],
         np.r_[f.ids[below], f.ids[f.parent[below]]],
         True,
-        nrows=rows.max(initial=-1) + 1,
+        nrows=rows.max() + 1,
         ncols=len(G),
-        name="biconnected_components",
+        name=name,
     )
 
 

@@ -1,10 +1,11 @@
-from graphblas import Matrix, Vector, binary, monoid, unary
+from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import (
     any_truediv,
     plus_second,
     plus_times,
 )
 
+from .._chunks import check_dense
 from .._helpers import (
     as_graph,
     check_argument,
@@ -41,6 +42,17 @@ def _flow(G):
     return for_products(AT), (1.0 / sums).new(name="share"), plus_times[float]
 
 
+def _chance(alpha):
+    """`alpha` as a float. In some libraries the name of the weights comes second."""
+    try:
+        return float(alpha)
+    except (TypeError, ValueError):
+        raise TypeError(
+            f"alpha must be a number, the chance of following an edge; got {alpha!r}. The weights "
+            "of a graph that has them count without being named"
+        ) from None
+
+
 def _distribution(G, v, name, ids=None):
     """`v`, or what it has at `ids`, scaled to sum to 1, with no entry for a 0."""
     check_argument(G, v, name)
@@ -50,7 +62,8 @@ def _distribution(G, v, name, ids=None):
     total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
     if total == 0:
         raise ZeroDivisionError(f"{name} sums to 0")
-    return (v / total).new(mask=v.V, name=name)
+    # Not with the mask `v.V`, which lets -0.0 through in SuiteSparse 10.5
+    return (select.valuene(v).new() / total).new(name=name)
 
 
 @no_negative_weights
@@ -136,7 +149,7 @@ def pagerank(
         dangling = _distribution(G, dangling, "dangling")
 
     AT, share, semiring = _flow(G)
-    share *= alpha
+    share *= _chance(alpha)
     xprev = Vector(float, n, name="pagerank")
     sent = Vector(float, n, name="sent")
     change = None
@@ -168,8 +181,10 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, weighted=True, max_iter=100, 
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
-    `seeds[i]`: a measure of how near each node is to that seed. If the nodes nearest to each seed
-    are enough, `approximate_personalized_pagerank` finds most of them sooner.
+    `seeds[i]`: a measure of how near each node is to that seed. For one ranking around several
+    seeds together, use `pagerank(G, personalization=G.list_to_vector(seeds))`, with
+    `G.dict_to_vector(d)` if some count more. If the nodes nearest to each seed are enough,
+    `approximate_personalized_pagerank` finds most of them sooner.
 
     Parameters
     ----------
@@ -226,7 +241,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, weighted=True, max_iter=100, 
     X(binary.plus) << P
 
     AT, share, semiring = _flow(G)
-    flow = new_sparse(semiring(AT @ (alpha * share).new().diag()), name="flow")
+    flow = new_sparse(semiring(AT @ (_chance(alpha) * share).new().diag()), name="flow")
     Xprev = Matrix(float, n, P.ncols)
     change = None
     for _ in range(max_iter):
@@ -369,6 +384,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     else:
         p = _distribution(G, personalization, "personalization", ids)
 
+    check_dense(N, N if personalization is None else p.nvals, 16)  # as measured
     row_sums = nonzero_out_weight_sums(A)
     is_dangling = row_sums.nvals < N
     if is_dangling:
@@ -386,7 +402,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     scale = A.reduce_rowwise(monoid.plus).new(float)
     scale << alpha / scale
     A << scale * A
-    p *= 1 - alpha
+    p *= 1.0 - alpha
     if personalization is None:
         # Add a scalar everywhere, which makes A dense
         A(binary.plus)[:, :] = p

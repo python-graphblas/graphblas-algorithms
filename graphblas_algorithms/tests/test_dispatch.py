@@ -1,6 +1,7 @@
 """Tests for the NetworkX backend protocol methods in `graphblas_algorithms.interface`."""
 
 import inspect
+import warnings
 from decimal import Decimal
 
 import networkx as nx
@@ -14,10 +15,12 @@ from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_
 
 
 def test_multigraph_conversion_is_refused_rather_than_collapsed():
-    """`gb.io.from_networkx` adds parallel edges together, so refuse before it can."""
+    """NetworkX's functions differ in what they make of parallel edges, so the caller has to say."""
     M = nx.MultiDiGraph()
     M.add_weighted_edges_from([(0, 1, 3.0), (0, 1, 4.0)])
-    with pytest.raises(NotImplementedError, match="multigraph"):
+    with pytest.raises(
+        NotImplementedError, match=r'multigraphs.*ga\.DiGraph\.from_networkx.*"min"'
+    ):
         Dispatcher.convert_from_nx(M)
 
 
@@ -163,10 +166,35 @@ def test_multigraph_declined_in_any_graph_argument():
     """`compose(G, H)` with a multigraph second: the first argument alone is not enough."""
     G = nx.Graph([(0, 1)])
     H = nx.MultiGraph([(1, 2)])
-    assert isinstance(Dispatcher.can_run("compose", (G, H), {}), str)
-    assert isinstance(Dispatcher.can_run("compose", (H, G), {}), str)
-    assert isinstance(Dispatcher.can_run("compose", (G,), {"H": H}), str)
+    for args, kwargs in [((G, H), {}), ((H, G), {}), ((G,), {"H": H})]:
+        assert isinstance(Dispatcher.should_run("compose", args, kwargs), str)
+        with pytest.raises(NotImplementedError):
+            nx.compose(*args, **kwargs, backend="graphblas")
+    assert isinstance(Dispatcher.should_run("compose_all", ([G, H],), {}), str)
     assert Dispatcher.can_run("compose", (G, nx.Graph([(1, 2)])), {}) is True
+
+
+def test_the_error_for_a_multigraph_says_what_to_do():
+    """NetworkX would only log it if `can_run` gave the reason."""
+    M = nx.MultiDiGraph([(0, 1, {"weight": 5}), (0, 1, {"weight": 3}), (1, 2, {"weight": 1})])
+    calls = [
+        lambda **kw: nx.shortest_path_length(M, 0, 2, weight="weight", **kw),
+        lambda **kw: nx.pagerank(M, **kw),
+        lambda **kw: list(nx.edge_boundary(M, [0], **kw)),  # one that reads less than it says
+        lambda **kw: nx.set_node_attributes(M, 1, "size", **kw),  # which would change it
+        lambda **kw: nx.union_all([M, nx.MultiDiGraph([(5, 6)])], **kw),
+    ]
+    for call in calls * 2:  # NetworkX remembers a failed conversion, but not why it failed
+        with pytest.raises(NotImplementedError) as exc:
+            call(backend="graphblas")
+        assert "`ga.DiGraph.from_networkx(G, weight=" in str(exc.value.__cause__)
+        assert '`dup_op="min"`' in str(exc.value.__cause__)
+    # Without `backend=`, NetworkX answers, and says nothing of a conversion
+    with nx.config(backend_priority=["graphblas"]), warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert calls[0]() == calls[0]() == 4
+        assert len(calls[2]()) == 2
+    assert not M.nodes[0]
 
 
 def test_a_graph_class_argument_is_not_asked_whether_it_is_a_multigraph():
@@ -512,7 +540,8 @@ def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted, m
             if converted:
                 converts.add(name)
     no_other_edges = {"is_cover", "is_partition", "is_triad", "mutual_weight"}
-    assert no_other_edges & functions.keys() <= declined
+    nearby = {"local_constraint", "normalized_mutual_weight"}
+    assert (no_other_edges | nearby) & functions.keys() <= declined
     # These look at the degrees first, and go on only where those allow the answer to be yes
     degrees_first = {"has_eulerian_path", "is_arborescence", "is_eulerian", "is_semieulerian"}
     # These are declined for the data on the edges of the result, not to save time

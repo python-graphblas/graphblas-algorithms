@@ -11,8 +11,16 @@ from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
-from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
+from graphblas_algorithms.classes._properties import (  # noqa: F401
+    as_sparse,
+    check_real,
+    new_sparse,
+    rowwise,
+)
 from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
+from graphblas_algorithms.classes.graph import _way_in
+
+from ._chunks import check_dense
 
 _ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
@@ -28,26 +36,33 @@ def as_graph(G, *, weighted=True):
     if output_type(G) is Matrix:
         G = DiGraph(G)
     elif not isinstance(G, Graph):
-        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
+        way = _way_in(Graph if hasattr(G, "is_directed") else DiGraph, G)
+        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; {way}")
     return G if weighted else drop_unrequested_values(G, None)
 
 
-def as_undirected_graph(G, *, weighted=True):
-    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+def as_undirected_graph(G, *, weighted=True, directed=""):
+    """`as_graph` for an algorithm that has no meaning on directed graphs.
+
+    `directed` is a sentence for the error that names what there is for those.
+    """
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
-            "Expected an undirected graph. Pass `Graph(A)` for a symmetric matrix A, or "
+            f"Expected an undirected graph. {directed}Pass `Graph(A)` for a symmetric matrix A, or "
             "`G.to_undirected()`, in which a one-way edge goes both ways. If the two directions "
             f"have different weights, also pass {TWO_WEIGHTS}"
         )
     return as_graph(G, weighted=weighted)
 
 
-def as_directed_graph(G):
+def as_directed_graph(G, *, weighted=True):
     """`as_graph` for an algorithm that has no meaning on undirected graphs."""
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     if not G.is_directed():
-        raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
+        raise TypeError(
+            "Expected a directed graph: a DiGraph or a graphblas Matrix. In a Graph every edge "
+            "goes both ways. `ga.DiGraph.from_edges` makes a graph of edges that go one way"
+        )
     return G
 
 
@@ -92,16 +107,17 @@ def checked_sum_type(G, kind, *, count=1):
     - "path": a length is a walk of at most `n` edges, and two lengths may be added, so `n`
       times the heaviest absolute value off the diagonal must stay below 2**62;
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63;
-    - "pair": only two values are added or subtracted, so each must be below 2**62 in size.
-    Other values never raise. They are added in FP64, or FC64 if complex, and a "pair" in its own
-    type: in FP32, 0.1 + 0.2 is equal to 0.3, so paths would tie that do not, and a sum of ones
+    - "pair": only two values are added or subtracted, so each must be below 2**62 in size;
+    - "product": two values are multiplied, so the square of each must be below 2**63.
+    Other values never raise. They are added in FP64, or FC64 if complex, and two values in their
+    own type: in FP32, 0.1 + 0.2 is equal to 0.3, so paths would tie that do not, and a sum of ones
     stops at 2**24.
     """
     A = G._A
     if kind == "path":
         check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
-        return A.dtype if kind == "pair" else float_type(A)
+        return A.dtype if kind in {"pair", "product"} else float_type(A)
     # No shortest path has a self-loop
     names = "min_element- max_element-" if kind == "path" else "min_element+ max_element+"
     least, greatest = G.get_properties(names)
@@ -114,6 +130,11 @@ def checked_sum_type(G, kind, *, count=1):
     if kind == "pair" and heaviest >= 2**62:
         raise OverflowError(
             f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or more, "
+            f"{_ADVICE}"
+        )
+    if kind == "product" and heaviest**2 >= 2**63:
+        raise OverflowError(
+            f"integer edge weights up to {heaviest} could have a product of 2**63 or more, "
             f"{_ADVICE}"
         )
     # The cheap bound first: the absolute sum is needed only when it fails.
@@ -163,6 +184,21 @@ def float_type(x):
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
 
 
+def writable(values):
+    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
+    return np.require(values, requirements="W")
+
+
+def to_array(A, fill_value=0, dtype=None):
+    """The Matrix `A` as an array that can be written to, or MemoryError if it surely does not fit.
+
+    For a sparse `A` there are two such arrays for a while, and one that is not sparse is as large.
+    """
+    dtype = A.dtype.np_type if dtype is None else np.dtype(dtype)
+    check_dense(*A.shape, 2 * dtype.itemsize)
+    return writable(A.to_dense(fill_value, dtype))
+
+
 def axb_options(mask, method="gustavson"):
     """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
 
@@ -170,6 +206,10 @@ def axb_options(mask, method="gustavson"):
     values, and is not complemented, and a row of `B` or `A` has more than 256 entries (seen in 9.3
     to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash method
     that does, so take another one.
+
+    This trusts a mask that is stored as sparse. So such a mask must be stored by row if the output
+    is, or by column if the output is, or be `B` itself. Otherwise SuiteSparse uses a copy that is,
+    and the copy is a bitmap if the mask is more than 40 percent full.
 
     Pass "dot" for `A @ x`, but never for `x @ A`: with few entries in `x` it took 350 ms, not 1.5.
     Pass it too where `A` or `B` is about as full as the mask, or is the mask. There Gustavson's
@@ -266,22 +306,23 @@ def _rows(G, nodes):
     return G._key_to_id[nodes]
 
 
-def as_set(G, S, name="S"):
+def as_set(G, S, name="S", *, many=False):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
-    other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
+    other value, a distance of 0 for one, is for a node in it. With `many`, `S` may also be a Matrix
+    with a row for each set, for a function that has an answer for each and not one for them all.
     """
     if S is None:
         return S
-    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+    if output_type(S) not in ({Vector, Matrix, TransposedMatrix} if many else {Vector}):
         raise TypeError(
             f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
         )
     check_size(G, S, name)
-    if S.dtype != dtypes.BOOL:
-        return S
-    return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+    if S.dtype == dtypes.BOOL:
+        return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+    return S.new() if output_type(S) is TransposedMatrix else S
 
 
 def as_memberships(G, S):
@@ -305,13 +346,16 @@ def as_memberships(G, S):
             )
         names, community = np.unique(labels, return_inverse=True)
         return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
-    return select.valuene(S, 0).new(dtypes.unify(S.dtype, dtypes.INT64))
+    dtype = dtypes.unify(S.dtype, dtypes.INT64)
+    if S.nvals == 0:  # SuiteSparse 10.5 may give each node a sum over no communities
+        return Matrix(dtype, S.nrows, max(S.ncols, 1))
+    return select.valuene(S, 0).new(dtype)
 
 
 def scipy_graph(indptr, indices):
     """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
     n = len(indptr) - 1
-    # SciPy takes no other type of index.
+    # Older releases of SciPy take no other type of index
     return csr_array(
         (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
     )

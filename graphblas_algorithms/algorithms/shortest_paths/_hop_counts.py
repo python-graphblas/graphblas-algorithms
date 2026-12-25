@@ -13,10 +13,15 @@ from ..components._labels import by_pieces
 
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
+# With 8, a shallow graph would often take half the time from 8 to 15 sources. But a deep one would
+# take up to twice as long, and one of many small components many times as long, as bits cost every
+# edge of the graph at each level.
 _FEWEST_FOR_BITS = 16
 _LENGTHS = 2**23  # to hold at once
 _TOGETHER = 2048  # sources to find the pieces of at a time
-_PATIENCE = 64  # levels before a walk that has found few nodes is given up
+# Levels before a walk that has found few nodes is given up. Trees and sparse random graphs are
+# often done after 15 to 45, and with less patience they would be searched twice.
+_PATIENCE = 64
 _NODES_PER_LEVEL = 30_000  # to be found, for each level to walk before SciPy; measured
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
@@ -107,6 +112,8 @@ def _bit_levels(P, ids):
 def _beyond(depth, G, ids):
     """What `hop_counts` yields past `depth` steps from `ids`, a source at a time.
 
+    A `depth` above 0 is how far a walk from `ids` has been, and it was not at its end.
+
     A level of the walk costs its calls to GraphBLAS however few nodes it has, and there are many
     levels on a road network. SciPy's cost is roughly known before: it searches from each source
     alone. So walk until a part of that is spent, and then change. The other sources of the same
@@ -124,11 +131,12 @@ def _beyond(depth, G, ids):
                 most = max(_PATIENCE, len(batch) * n // _NODES_PER_LEVEL)
                 if H._A.nvals >= 2**31:
                     most = n  # SciPy's indices have 32 bits
-                D, _ = walk_each(H, batch, max_level=most)
-                if D.reduce_scalar(monoid.max).get(0) < most:
-                    for d, where, counts in _by_source(D.to_dense(0), depth):
-                        yield d, keep[where], counts
-                    continue
+                if most > depth or len(batch) < len(ids):  # else the last walk had these sources
+                    D, _ = walk_each(H, batch, max_level=most)
+                    if D.reduce_scalar(monoid.max).get(0) < most:
+                        for d, where, counts in _by_source(D.to_dense(0), depth):
+                            yield d, keep[where], counts
+                        continue
                 graph = scipy_graph(*H._A.to_csr()[:2])
             for source in batch.tolist():
                 found, levels = scipy_levels(graph, source)

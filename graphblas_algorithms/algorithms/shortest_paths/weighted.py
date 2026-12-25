@@ -7,6 +7,8 @@ import scipy as sp
 from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, unary
 from graphblas.semiring import min_plus
 
+from graphblas_algorithms.classes._labels import vector_from_ids
+
 from .._bfs import lengths_of_walks, walk, walk_each
 from .._helpers import as_graph, node_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
@@ -32,7 +34,10 @@ __all__ = [
 # is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
 # finds those much sooner.
 _MOST_ROUNDS = 32
-# With fewer nodes and edges than this, Dijkstra is done before the rounds are, on any graph tried.
+# With fewer nodes and edges than this, Dijkstra is most often done before the rounds are, but not
+# if two or three of them are enough. With a limit twice as high, many graphs would take 0.3 to 0.7
+# of the time. But a search with a near cutoff would take up to twice as long, one of a dense graph
+# up to 4 times, and one of a star 7 times.
 _SMALL = 2**16
 # How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
 _MOST_LENGTHS = 2**22
@@ -353,7 +358,7 @@ def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     src_ids = np.unique(G.list_to_ids(sources))
     lengths, parents = _search(G, src_ids, cutoff)
     ids, paths = _paths_from(G.keys_by_id(), src_ids, lengths, parents, cutoff)
-    return Vector.from_coo(ids, lengths[ids], size=len(G), name="lengths"), paths
+    return vector_from_ids(ids, lengths[ids], size=len(G), name="lengths"), paths
 
 
 def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
@@ -388,7 +393,7 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
             if heights is not None:
                 lengths += heights[nodes] - heights[nodes[i]]
             ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
-            lengths = Vector.from_coo(nodes[ids], lengths[ids], size=n, name="lengths")
+            lengths = vector_from_ids(nodes[ids], lengths[ids], size=n, name="lengths")
             yield keys[row], (lengths, paths)
 
 

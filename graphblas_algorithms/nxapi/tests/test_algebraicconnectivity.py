@@ -32,7 +32,7 @@ def _weighted(seed, n=40):
 @pytest.mark.parametrize("normalized", [False, True])
 def test_against_networkx(normalized, weight, ours):
     kwargs = {"weight": weight, "normalized": normalized}
-    lu = {"method": "tracemin_lu", "backend": "networkx"}
+    lu = {"method": "tracemin_lu", "tol": 1e-12, "backend": "networkx"}  # by default 1e-7 off
     for seed in range(3):
         G = _weighted(seed)
         H = ga.Graph.from_networkx(G, weight=weight if weight == "w" else None) if ours else G
@@ -94,7 +94,7 @@ def test_method_and_seed():
         nx.algebraic_connectivity(G, method=method, seed=5, backend="graphblas")
         for method in ("tracemin", "tracemin_pcg", "tracemin_lu", "lanczos", "lobpcg")
     ]
-    assert values == [values[0]] * 5
+    assert values == pytest.approx([values[0]] * 5, rel=1e-12)
     for func in FUNCTIONS:
         with pytest.raises(nx.NetworkXError, match="unknown method 'cholesky'"):
             func(G, method="cholesky", backend="graphblas")
@@ -118,9 +118,9 @@ def test_groups_with_few_edges_between_them():
     assert nx.is_connected(G)
     for normalized in (False, True):
         kwargs = {"normalized": normalized, "method": "tracemin_lu", "seed": 0}
-        expected = nx.algebraic_connectivity(G, **kwargs)
+        expected = nx.algebraic_connectivity(G, tol=1e-12, **kwargs)  # by default 1e-4 off
         result = nx.algebraic_connectivity(G, **kwargs, backend="graphblas")
-        assert result == pytest.approx(expected, rel=1e-3)
+        assert result == pytest.approx(expected, rel=1e-5)
     parts = nx.spectral_bisection(G, backend="graphblas")
     assert all(
         len({node in parts[0] for node in range(40 * i, 40 * i + 40)}) == 1 for i in range(10)

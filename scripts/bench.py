@@ -100,6 +100,7 @@ functionpaths = {
     "intra_community_edges": "community.quality.intra_community_edges",
     "is_tournament": "tournament.is_tournament",
     "mutual_weight": "structuralholes.mutual_weight",
+    "normalized_mutual_weight": "structuralholes.normalized_mutual_weight",
     "score_sequence": "tournament.score_sequence",
     "tournament_matrix": "tournament.tournament_matrix",
 }

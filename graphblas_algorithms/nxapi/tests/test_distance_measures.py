@@ -1,5 +1,6 @@
 """The distance measures against NetworkX."""
 
+import itertools
 import math
 
 import networkx as nx
@@ -216,7 +217,7 @@ def test_fewer_nodes_are_walked_from_where_the_bounds_hold(name, monkeypatch):
 def test_a_later_batch_that_misses_a_node_raises(monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     G = DISCONNECTED["reaches all, not reached"]()
     # Node 0 reaches every node; 1, in the second batch, does not reach 0.
     assert nx.eccentricity(G, v=[0], backend="graphblas") == {0: 2}
@@ -230,7 +231,7 @@ def test_batches_of_one_source_give_the_same_answer(name, weight, monkeypatch):
 
     G = with_weights(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     assert _distance_batches.batch_size(len(G)) == 1
     assert typed(answer(name, G.copy(), weight=weight, backend="graphblas")) == typed(whole)
 
@@ -527,7 +528,7 @@ def test_sums_in_batches_of_one_source_give_the_same_answer(name, weight, monkey
 
     G = with_weights(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     assert_close(answer(name, G.copy(), weight=weight, backend="graphblas"), whole)
 
 
@@ -617,6 +618,69 @@ def test_resistance_distance_declines_what_is_no_resistance(bad):
         with pytest.raises(NotImplementedError):
             nx.resistance_distance(graph, 0, 1, weight="weight", backend="graphblas")
         assert nx.resistance_distance(graph, 0, 1, backend="graphblas") == approx(2 / 3)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_kemeny_constant_and_effective_graph_resistance(seed):
+    """With self-loops, and with weights that some edges lack."""
+    G = nx.gnp_random_graph(12, 0.4, seed=seed)
+    G.add_edges_from([(seed, seed), *nx.utils.pairwise(range(12))])
+    for i, (_, _, data) in enumerate(G.edges(data=True)):
+        data["ohm"] = 0.5 + i % 7
+    H = native(G, weight="ohm")
+    calls = [
+        (nx.kemeny_constant, {}),
+        (nx.effective_graph_resistance, {}),
+        (nx.effective_graph_resistance, {"invert_weight": True}),
+        (nx.effective_graph_resistance, {"invert_weight": False}),
+    ]
+    for (func, options), weight in itertools.product(calls, [None, "ohm"]):
+        options = options | {"weight": weight}
+        expected = func(G, **options, backend="networkx")
+        for result in [func(H, **options), func(G, **options, backend="graphblas")]:
+            assert type(result) is float
+            assert result == approx(expected, rel=1e-9)
+    G = G.copy()  # which has no conversion yet
+    del G[0][1]["ohm"]
+    expected = nx.kemeny_constant(G, weight="ohm", backend="networkx")
+    assert nx.kemeny_constant(G, weight="ohm", backend="graphblas") == approx(expected)
+
+
+@pytest.mark.parametrize("func", [nx.kemeny_constant, nx.effective_graph_resistance])
+def test_kemeny_constant_and_effective_graph_resistance_errors(func):
+    in_two = nx.Graph([(0, 1), (2, 3)])
+    graphs = [nx.Graph(), nx.DiGraph([(0, 1)]), nx.DiGraph()]
+    if func is nx.kemeny_constant:
+        negative = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": -1})])
+        graphs += [in_two, negative]
+    else:
+        zero = nx.Graph([(0, 1, {"weight": 2}), (1, 1, {"weight": 0})])
+        graphs.append(zero)
+        assert func(native(in_two)) == func(in_two, backend="networkx") == np.inf
+    for G in graphs:
+        weight = "weight" if any(data for *_, data in G.edges(data=True)) else None
+        with pytest.raises(Exception) as expected:  # noqa: PT011
+            func(G, weight=weight, backend="networkx")
+        with pytest.raises(expected.type) as info:
+            func(native(G), weight=weight)
+        assert str(info.value) == str(expected.value)
+
+
+def test_an_edge_of_strength_0_is_as_no_edge():
+    """If that leaves the graph in two, NetworkX has a number, which a bare call still gives."""
+    in_two = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 0})])
+    G = native(in_two)
+    for graph, backend in [(G, None), (in_two, "graphblas")]:
+        with pytest.raises(nx.NetworkXError, match="must be connected"):
+            nx.kemeny_constant(graph, weight="weight", backend=backend)
+    with nx.config.backend_priority(algos=["graphblas"]):
+        assert nx.kemeny_constant(in_two, weight="weight") == approx(1.5)
+        assert nx.kemeny_constant(in_two) == approx(1.5)  # ours, of a path of three nodes
+    options = {"weight": "weight", "invert_weight": False}
+    assert nx.effective_graph_resistance(G, **options) == np.inf
+    G = native(nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 0}), (0, 2, {"weight": 1})]))
+    assert nx.effective_graph_resistance(G, **options) == approx(0.5 + 1 + 1.5)
+    assert nx.kemeny_constant(G, weight="weight") == approx(1.5)  # of a path of three nodes
 
 
 @pytest.mark.parametrize("seed", range(20))

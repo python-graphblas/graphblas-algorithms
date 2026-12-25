@@ -21,13 +21,17 @@ REFUSE = {
     "classify_nodes": {"labels": Vector.from_coo([0, 3], [0, 1], size=6)},
     "conductance": {"S": GROUP},
     "constraint": {},
+    "directed_laplacian_matrix": {},
     "directed_modularity_matrix": {},
     "effective_size": {},
     "fast_random_projection": {},
     "flow_hierarchy": {},
+    "global_minimum_cut": {},
     "google_matrix": {},
+    "kemeny_constant": {},
     "label_propagation": {},
     "local_cluster": {"seeds": [0], "size": 3},
+    "local_constraint": {"u": 2, "v": 1},
     "modularity": {"S": LABELS},
     "modularity_matrix": {},
     "modularity_spectrum": {},
@@ -39,12 +43,24 @@ REFUSE = {
     "personalized_pagerank": {"seeds": [0]},
     "simrank_similarity": {},
     "spectral_ordering": {},
+    "trophic_differences": {},
+    "trophic_incoherence_parameter": {},
+    "trophic_levels": {},
+}
+ONLY_DIRECTED = {
+    "directed_laplacian_matrix",
+    "flow_hierarchy",
+    "trophic_differences",
+    "trophic_incoherence_parameter",
+    "trophic_levels",
 }
 ONLY_UNDIRECTED = {
     "algebraic_connectivity",
     "bethe_hessian_matrix",
     "bethe_hessian_spectrum",
     "classify_nodes",
+    "global_minimum_cut",
+    "kemeny_constant",
     "local_cluster",
     "overlapping_modularity",
 }
@@ -68,7 +84,7 @@ def _call(name, G):
 
 @pytest.mark.parametrize("name", REFUSE)
 def test_shares_of_negative_weights_are_refused(name):
-    G = _signed()
+    G = _signed(directed=name in ONLY_DIRECTED)
     graphs = [G] if name in ONLY_UNDIRECTED else [G, _signed(directed=True), G.matrix, G.matrix.T]
     for graph in graphs:
         with pytest.raises(ValueError, match="weights must not be negative here") as info:
@@ -95,10 +111,12 @@ NETWORKX = {
     "conductance": lambda G: nx.conductance(G, [0, 1, 2], weight="weight"),
     # Without `nodes`, NetworkX has other formulas, which differ for negative weights
     "constraint": lambda G: nx.constraint(G, nodes=list(G), weight="weight"),
+    "directed_laplacian_matrix": nx.directed_laplacian_matrix,
     "directed_modularity_matrix": nx.directed_modularity_matrix,
     "effective_size": lambda G: nx.effective_size(G, nodes=list(G), weight="weight"),
     "flow_hierarchy": lambda G: nx.flow_hierarchy(G, weight="weight"),
     "google_matrix": nx.google_matrix,
+    "local_constraint": lambda G: nx.local_constraint(G, 2, 1, weight="weight"),
     "modularity": lambda G: nx.community.modularity(G, [{0, 1, 2}, {3, 4, 5}]),
     "modularity_matrix": nx.modularity_matrix,
     "normalized_cut_size": lambda G: nx.normalized_cut_size(G, [0, 1, 2], weight="weight"),
@@ -111,7 +129,7 @@ NETWORKX = {
 
 @pytest.mark.parametrize("name", NETWORKX)
 def test_functions_of_networkx_answer_as_networkx_does(name):
-    H = _signed(directed=name in {"directed_modularity_matrix", "flow_hierarchy"})
+    H = _signed(directed=name.startswith("directed_") or name == "flow_hierarchy")
     expected, got = NETWORKX[name](H.to_networkx()), NETWORKX[name](H)
     if isinstance(expected, dict):
         assert got == pytest.approx(expected, abs=1e-5)

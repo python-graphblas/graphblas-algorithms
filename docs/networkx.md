@@ -93,8 +93,8 @@ cat      7          1
 dan     11          0
 ```
 
-From a table of a million rows with names to a table of PageRank and triangles took 0.22 seconds this way,
-and 2.2 with an `nx.Graph` in between.
+From a table of a million rows with names to a table of PageRank and triangles took 0.21 seconds this way,
+and 2.1 with an `nx.Graph` in between.
 
 [Make a graph](make-a-graph.md) shows the other ways, from arrays, a matrix or an `nx.Graph`, and what to look
 for in real data, such as missing weights.
@@ -190,7 +190,8 @@ attributes, or node data that you did not keep, can give a wrong answer without 
 functions on your `nx.Graph`.
 
 [Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are
-not: a matrix has one value for each pair of nodes.
+not: a matrix has one value for each pair of nodes. For a multigraph,
+[make a graph with one edge in place of parallel ones](make-a-graph.md#parallel-edges), and call the function on that.
 
 The last line of an error does not give the reason. If it says `'graphblas' backend raised NotImplementedError`,
 the reason is higher up, just above the last "The above exception was the direct cause". If it says

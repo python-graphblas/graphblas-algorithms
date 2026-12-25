@@ -96,12 +96,14 @@ def contracted_nodes(G, u, v, *, self_loops=True):
     A = G._A
     B = A.dup()
     B[i, :] << binary.first(A[i, :].new() | A[j, :].new())
-    B[:, i] << binary.first(A[:, i].new() | A[:, j].new())
-    # The self-loop of `u`, in the order NetworkX finds the edges that become one
-    del B[i, i]
+    column = binary.first(A[:, i].new() | A[:, j].new()).new()
+    # The self-loop of `u`, in the order NetworkX finds the edges that become one. To delete it from
+    # `B`, which may have changes that wait, can crash SuiteSparse 10.5.
+    del column[i]
     for edge in [(i, i), (i, j), (j, j), (j, i)] if self_loops else [(i, i), (j, j)]:
         if edge in A:
-            B[i, i] = A.get(*edge)
+            column[i] = A.get(*edge)
             break
+    B[:, i] << column
     kept = np.delete(np.arange(len(G)), j)
-    return G.subgraph_of(B[kept, kept].new(), kept.tolist())
+    return G.subgraph_of(B[kept, kept].new(), kept)

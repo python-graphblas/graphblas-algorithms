@@ -103,6 +103,17 @@ def test_a_node_named_zero_times_is_not_covered():
     assert not ga.algorithms.is_partition(G, S)
 
 
+@pytest.mark.parametrize("dtype", [bool, int])
+def test_no_communities(dtype):
+    """SuiteSparse 10.5 may give each node a sum over no columns."""
+    G = ga.Graph.from_coo([0, 1, 2, 2], [1, 2, 0, 2], n=3)
+    S = Matrix(dtype, 3, 0)
+    assert not ga.is_cover(G, S)
+    assert not ga.is_partition(G, S)
+    assert ga.inter_community_edges(G, S) == ga.intra_community_edges(G, S) == 0
+    assert ga.modularity(G, S) == ga.overlapping_modularity(G, S) == 0
+
+
 def test_communities_larger_than_their_dtype_can_count():
     G = ga.Graph.from_networkx(nx.path_graph(300))
     S = Matrix.from_dense(np.ones((300, 1), np.uint8))
@@ -118,6 +129,26 @@ def test_communities_larger_than_their_dtype_can_count():
 def test_a_list_is_not_a_set(name):
     with pytest.raises(TypeError, match="Expected a set of nodes as a Vector"):
         answer((ONE_SET | TWO_SETS)[name], [0, 2])
+
+
+@pytest.mark.parametrize("dtype", [bool, int])
+def test_a_matrix_of_sets(dtype):
+    """One answer for each, or an error where there is only one answer."""
+    G = ga.Graph.from_networkx(nx.path_graph(5))
+    rows = Matrix.from_dense(np.array([[1, 0, 0, 0, 0], [0, 1, 0, 0, 0]], dtype), missing_value=0)
+    columns = rows.T.new()
+    for S in [rows, columns.T]:
+        nbrs = ga.node_boundary(G, S)
+        assert nbrs.isequal(Matrix.from_coo([0, 1, 1], [1, 0, 2], True, ncols=5))
+        forests = ga.minimum_spanning_forest_per_group(G, S)
+        assert forests.isequal(Matrix.from_coo([0, 1], [0, 1], [0, 1], ncols=5))
+        # Together these two reach as many nodes as there are, so they seemed to dominate
+        for func in [*ONE_SET.values(), *TWO_SETS.values(), ga.is_connected_dominating_set]:
+            if func is not ga.node_boundary:
+                with pytest.raises(TypeError, match="Expected a set of nodes as a Vector"):
+                    func(G, S)
+        with pytest.raises(TypeError, match="Expected a set of nodes as a Vector"):
+            ga.cut_size(G, Vector.from_coo([0], True, size=5), S)
 
 
 @pytest.mark.parametrize("name", ["is_cover", "is_partition", "modularity", "partition_quality"])

@@ -10,7 +10,7 @@ from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from ._utils import adds_bare_edges, check_node, few_nodes, networkx_errors, should_run
 from .exception import NetworkXError, NetworkXUnfeasible
 
-# NetworkX keeps `has_cycle` out of its top level.
+# NetworkX keeps `antichain_width` and `has_cycle` out of its top level.
 __all__ = [
     "ancestors",
     "dag_longest_path",
@@ -44,6 +44,14 @@ def ancestors(G, source):
 def is_directed_acyclic_graph(G):
     G = to_graph(G)
     return G.is_directed() and algorithms.is_acyclic(G)
+
+
+def antichain_width(G):
+    G = to_directed_graph(G)
+    try:
+        return algorithms.antichain_width(G)
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnfeasible("Graph contains a cycle.") from e
 
 
 def _refuse_undirected(G):

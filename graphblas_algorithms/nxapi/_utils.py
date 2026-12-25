@@ -8,11 +8,13 @@ import networkx as nx
 import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
+from graphblas import select
 from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import exceptions
 from graphblas_algorithms.algorithms._chunks import normalize_chunksize
+from graphblas_algorithms.algorithms._helpers import writable
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
@@ -49,6 +51,15 @@ def networkx_errors(no_path=None, *, dijkstra=False):
         raise PowerIterationFailedConvergence(e.iterations) from e
     except exceptions.GraphBlasAlgorithmException as e:
         raise NetworkXError(*e.args) from e
+
+
+@contextmanager
+def left_to_networkx(*errors):
+    """Where the library raises these, let NetworkX give what it has for its own graphs."""
+    try:
+        yield
+    except errors as e:
+        raise NotImplementedError(*e.args) from e
 
 
 def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):
@@ -190,6 +201,24 @@ def needs_positive_weights(bound, *, zero=False):
     return None if usable else "the weights must be positive and finite"
 
 
+def weights_of_0(bound):
+    """The `should_run` rule if an edge of weight 0 counts either here or in NetworkX, not in both.
+
+    Some of its functions read the "weight" of an edge without a `weight` argument.
+    """
+    weight = bound.get("weight", "weight")
+    if weight is not None and any(w == 0 for *_, w in bound["G"].edges(data=weight)):
+        return "NetworkX may have another answer if an edge has the weight 0"
+    return None
+
+
+def without_zeros(G):
+    """`G` without its edges of weight 0, which carry nothing if weights are strengths."""
+    if G._weight is None:
+        return G
+    return G._of(select.valuene(G._A, 0).new(), G._weight, G._key_to_id)
+
+
 def draw_seed(seed):
     """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
     # On Windows, a `RandomState` draws integers of 32 bits with a sign
@@ -314,11 +343,6 @@ def undeclared_weight(bound):
     return None
 
 
-def writable(values):
-    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
-    return np.require(values, requirements="W")
-
-
 def to_scipy(A):
     """The Matrix `A` as a SciPy CSR array that the caller can write to."""
     rv = gb_io.to_scipy_sparse(A)
@@ -428,8 +452,6 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     labels = kwargs.get("id_to_key")
     if labels is not None and any(label is None for label in labels):
         raise ValueError("None cannot be a node")
-    try:
+    # For a label that is missing, or a value that is not a number: NetworkX may take them
+    with left_to_networkx(TypeError, ValueError):
         return constructor(source, target, **kwargs)
-    except (TypeError, ValueError) as exc:
-        # A label that is missing, or a value that is not a number: NetworkX may take them.
-        raise NotImplementedError(str(exc)) from exc

@@ -5,6 +5,7 @@ import scipy as sp
 from graphblas import Matrix, Vector
 
 from ._helpers import as_graph, check_real
+from .components._labels import spanning_walk
 from .exceptions import Unbounded
 
 __all__ = ["maximum_flow", "minimum_cut"]
@@ -54,14 +55,14 @@ def maximum_flow(G, source, target):
     Notes
     -----
     The time depends on how much flows how far, more than on the size of the graph. Between two
-    nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
-    road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds. A
-    path of 32,000 nodes that each have an edge to `target` took 28 seconds.
+    nodes of a graph with a million edges it was 0.1 seconds if the edges are random, and up to 0.8
+    in a road-like grid. From one side of a grid to the other, 360,000 edges took 4.5 seconds. A
+    path of 32,000 nodes that each have an edge to `target` took 11 seconds.
 
     Examples
     --------
     How many liters a second get from the spring to the town, and through which pipes? Rows with the
-    same ends are one pipe, so for pipes side by side say `dup_op=gb.binary.plus` to `from_edges`:
+    same ends are one pipe, so for pipes side by side say `dup_op="plus"` to `from_edges`:
 
     >>> import graphblas_algorithms as ga
     >>> start = ["spring", "spring", "mill", "mill", "farm"]
@@ -87,7 +88,8 @@ def maximum_flow(G, source, target):
 def minimum_cut(G, source, target):
     """The least capacity to take away so that nothing flows from `source` to `target`.
 
-    `G`, `value` and the errors are as for `maximum_flow`.
+    `G`, `value` and the errors are as for `maximum_flow`. Without two nodes to name, see
+    `global_minimum_cut`.
 
     Returns
     -------
@@ -149,6 +151,23 @@ def _scipy_flow(capacities, source, target, *, is_symmetric):
 def _check_edge_count(count):
     if count >= 2**30:  # SciPy adds the opposite of each edge, and counts them in 32 bits
         raise NotImplementedError("SciPy cannot find the flow in a graph with 2**30 edges or more")
+
+
+def _numbers_by_place(tails, heads, n):
+    """A number for each of `n` nodes, such that neighbors have numbers near each other.
+
+    Dinic's algorithm tries the edges of a node in the order of the numbers. In this order the paths
+    that it finds are side by side, and seldom in each other's way: `antichain_width` of a grid of
+    360,000 nodes takes 0.2 seconds, and 10 if the nodes are numbered at random.
+
+    It is the order of a breadth-first search from a node of each component. SciPy's
+    `reverse_cuthill_mckee` does as well, but its time grows with the square of a hub's edges.
+    """
+    edges = sp.sparse.csr_array((np.ones(len(tails), np.int8), (tails, heads)), shape=(n, n))
+    order, _ = spanning_walk(edges.indptr, edges.indices, directed=False)
+    number = np.empty(n, np.int64)
+    number[order[1:]] = np.arange(n)
+    return number
 
 
 def _capacities(G, source, target):

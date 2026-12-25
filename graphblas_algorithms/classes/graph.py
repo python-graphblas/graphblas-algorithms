@@ -7,15 +7,26 @@ import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, monoid, select
 from graphblas.core.utils import output_type
+from graphblas.dtypes import lookup_dtype
 
 import graphblas_algorithms as ga
 
 from . import _build, _networkx
 from ._adjacency import Adjacency, Nodes
-from ._labels import IdLabels, Labels, check_pairs, has_label, ids_of, label_rows
+from ._labels import (
+    IdLabels,
+    Labels,
+    check_not_masked,
+    check_pairs,
+    has_label,
+    ids_of,
+    label_rows,
+    python_items,
+    vector_from_ids,
+)
 from ._networkx import import_networkx
-from ._properties import ALIASES, compute_property
-from ._values import AUTO, check_symmetric, edge_values
+from ._properties import ALIASES, compute_property, rowwise
+from ._values import AUTO, as_integers, as_stored, check_symmetric, edge_values
 
 # The methods of a NetworkX graph that change it
 _CHANGES = {
@@ -55,6 +66,8 @@ def _way_in(cls, data):
     if kind.__name__ == "TransposedMatrix":
         return "use `.new()` to make one of a TransposedMatrix"
     if package == "networkx":
+        if hasattr(data, "is_directed") and data.is_directed():
+            cls = ga.DiGraph
         return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
     if package == "pandas":
         way = f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
@@ -64,10 +77,14 @@ def _way_in(cls, data):
     if package == "scipy":
         return "use `graphblas.io.from_scipy_sparse` to make one of a SciPy array"
     if package == "numpy":
-        return f"use `ga.{cls.__name__}.from_dense` for an array"
+        return (
+            f"use `ga.{cls.__name__}.from_dense` for an array with a row and a column for each "
+            "node, or `from_edges(a[:, 0], a[:, 1])` for one with a row for each edge"
+        )
+    make = f"ga.{cls.__name__}.from_edges"
     return (
-        f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
-        "for edges between row numbers"
+        f"got {kind.__name__}. Use `{make}(source, target)`, or `{make}(*zip(*pairs))` for a list "
+        "of pairs. If the nodes are row numbers, `from_coo` is faster"
     )
 
 
@@ -265,21 +282,44 @@ class Graph:
         return [self.get_property(name, mask=mask) for name in names]
 
     def dict_to_vector(self, d, *, dtype=None, name=None):
+        """A Vector of the values of `d`, a dict by node.
+
+        A key that is not a node is left out without an error, as `d` may know more than the graph.
+        `dtype` is the type of the values, by default the one that NumPy gives them, or uint64 for
+        integers of 2**63 and more beside smaller ones.
+        """
         if d is None:
             return None
         key_to_id = self._key_to_id
         # NetworkX looks up each node, and so does not notice other keys
         items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
-        return Vector.from_dict(items, dtype, size=len(self), name=name)
+        ids, values = np.fromiter(items, np.uint64), list(items.values())
+        if dtype is None:
+            values = as_integers(np.array(values), values)
+        else:
+            values = np.fromiter(values, lookup_dtype(dtype).np_type)
+        return vector_from_ids(ids, values, dtype, size=len(self), name=name)
 
     def list_to_vector(self, nodes, *, values=True):
+        """A Vector with True at each of `nodes`: a list of labels, or a Vector.
+
+        In a Vector of bools, False means that the node is not one of them. `values` is another
+        value for all of them, or a list with one for each. A label that is not a node raises
+        KeyError.
+        """
         if nodes is None:
             return None
         if isinstance(values, Iterable):
             check_pairs(nodes=nodes, values=values)
-        return Vector.from_coo(self.list_to_ids(nodes), values, size=len(self))
+            if isinstance(values, (list, tuple)):
+                values = as_integers(np.array(values), values)
+            elif hasattr(values, "__array__"):
+                check_not_masked(values, "values")
+                values = as_stored(np.asarray(values))
+        return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
     def list_to_mask(self, nodes):
+        """The mask of `nodes`, `list_to_vector(nodes).S`, to write only there."""
         return None if nodes is None else self.list_to_vector(nodes).S
 
     def list_to_ids(self, nodes):
@@ -297,14 +337,15 @@ class Graph:
     def to_edges(self):
         """The edges in three arrays, `source, target, values`, as `from_edges` takes them.
 
-        The first two hold labels. An undirected edge is there once. `values` is None for a graph
-        without weights. The arrays leave out the nodes without edges, so to make the same graph
-        again, use `from_edges(*G.to_edges(), nodes=list(G))`.
+        The first two hold labels. An undirected edge is there once, as `source` the node that comes
+        first in `list(G)`. `values` is None for a graph without weights. The arrays leave out the
+        nodes without edges, so to make the same graph again, use
+        `from_edges(*G.to_edges(), nodes=list(G))`.
 
         For row numbers in place of labels, use `G.matrix.to_coo()`.
         """
         A = self._A if self.is_directed() else self.get_property("U+")
-        rows, cols, values = A.to_coo(values=self._weight is not None, sort=True)
+        rows, cols, values = rowwise(A).to_coo(values=self._weight is not None)
         if isinstance(self._key_to_id, IdLabels):
             return rows.astype(np.int64), cols.astype(np.int64), values
         keys = self.keys_by_id()
@@ -321,23 +362,34 @@ class Graph:
             if indices.dtype == bool:  # else rows 0 and 1
                 raise TypeError("Expected row numbers; np.flatnonzero gives those of a bool array")
             indices = indices.tolist()  # Python's integers are the faster index
+        elif output_type(indices) is Vector:  # are they its indices or its values?
+            raise TypeError(
+                "Expected a list or an array of row numbers; got a Vector. `G.vector_to_list(v)` "
+                "gives the nodes in it. If its values are row numbers, use "
+                "`G.vector_to_dict(v, values_are_keys=True)`"
+            )
         id_to_key = self.id_to_key
         return [id_to_key[idx] for idx in indices]
 
     def set_to_vector(self, nodes, *, ignore_extra=False):
+        """A Vector with True at each of `nodes`: a set or list of labels, or a Vector.
+
+        In a Vector of bools, False means that the node is not one of them. A label that is not a
+        node raises KeyError, or is left out with `ignore_extra=True`.
+        """
         if nodes is None:
             return None
         ids = None
         if ignore_extra and output_type(nodes) is not Vector:
             if not isinstance(nodes, set):
-                nodes = set(nodes)
+                nodes = set(python_items(nodes))
             if isinstance(self._key_to_id, IdLabels):
                 ids = self._key_to_id.ids_of(nodes)
             if ids is None:
                 nodes = nodes & self._key_to_id.keys()
         if ids is None:
             ids = self.list_to_ids(nodes)
-        return Vector.from_coo(ids, True, size=len(self))
+        return vector_from_ids(ids, size=len(self))
 
     def vector_to_dict(self, v, *, nodes=None, fill_value=None, values_are_keys=False):
         """`v` as a dict by node, with `fill_value` at the nodes it lacks.
@@ -382,12 +434,17 @@ class Graph:
         }
 
     def vector_to_list(self, v):
+        """The nodes in `v`, in the order of `list(G)`.
+
+        They are the nodes with a value, even 0. In a Vector of bools they are those with True, as
+        where an algorithm takes a set: `G.vector_to_list(ga.core_number(G) >= 3)`.
+        """
         _check_size(self, v)
-        return self.list_to_keys(v.to_coo(values=False, sort=True)[0])
+        return self.list_to_keys(ids_of(self._key_to_id, v))
 
     def vector_to_set(self, v):
-        _check_size(self, v)
-        return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0]))
+        """The nodes in `v`, those of `vector_to_list`, as a set."""
+        return set(self.vector_to_list(v))
 
     def _cacheit(self, key, func, *args, **kwargs):
         cache = self._cache  # one dict throughout: another thread may call `clear_cache`
@@ -400,12 +457,25 @@ class Graph:
     def subgraph_of(self, A, indices=None, *, weight=AUTO, cls=None):
         """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
 
+        `indices` is a list or an array of different row numbers of this graph, and `A` has a row
+        and a column for each. For an undirected graph it must be symmetric, which only
+        `with_matrix` checks.
+
         `weight` is what the values of `A` are, by default what this graph's are. The result is a
         `cls`, by default what this graph is.
         """
         key_to_id = self._key_to_id
         if indices is not None:
-            key_to_id = {key: i for i, key in enumerate(self.list_to_keys(indices))}
+            hint = "`np.flatnonzero` gives those of a mask, and `G.list_to_ids` those of labels"
+            rows = _build.row_numbers(indices, "indices", hint)
+            if rows.size and rows.max() >= len(self):
+                raise ValueError(f"indices has row {rows.max()}, but there are {len(self)} nodes")
+            key_to_id = {key: i for i, key in enumerate(self.list_to_keys(rows))}
+            if len(key_to_id) < len(rows):
+                raise ValueError("indices has a row more than once")
+        n = len(key_to_id)
+        if A.shape != (n, n):
+            raise ValueError(f"There are {n} nodes, and the matrix is {A.nrows} x {A.ncols}")
         rv = (cls or self)._of(A, self._weight if weight is AUTO else weight, key_to_id)
         rv.graph.update(self.graph)
         rv._node_attrs = {
@@ -520,6 +590,7 @@ class Graph:
             nodes = self.list_to_keys(self.list_to_ids(nodes))
         elif nodes in self:
             nodes = [nodes]
+        nodes = python_items(nodes)
         try:
             ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
         except TypeError as exc:
@@ -529,7 +600,7 @@ class Graph:
                 NetworkXError = TypeError
             raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
-        return self.subgraph_of(self._A[rows, rows].new(), ids)
+        return self.subgraph_of(self._A[rows, rows].new(), rows)
 
     edge_subgraph = _from_networkx("edge_subgraph")
 
@@ -568,9 +639,9 @@ class Graph:
         """A new undirected graph; also with `as_view=True`, as for `to_directed`."""
         return self._copied(self._A.dup(), Graph)
 
-    def _copied(self, A, cls):
+    def _copied(self, A, cls, *, weight=AUTO):
         """A `cls` of `A` with this graph's nodes and copies of its data, as NetworkX makes one."""
-        rv = cls._of(A, self._weight, self._key_to_id)
+        rv = cls._of(A, self._weight if weight is AUTO else weight, self._key_to_id)
         rv.graph.update(deepcopy(self.graph))
         rv._node_attrs = {
             name: {node: deepcopy(value) for node, value in column.items()}
@@ -589,9 +660,6 @@ class Graph:
         for every edge, True or False, and each entry is an edge.
         """
         G = type(self)(A.new() if hasattr(A, "new") else A)  # an expression, or `A.T`
-        n = len(G)
-        if n != len(self):
-            raise ValueError(f"The graph has {len(self)} nodes, and the matrix is {n} x {n}")
         weight = None if G._weight is None else self._weight or G._weight
         return self.subgraph_of(G._A, weight=weight)
 
@@ -602,13 +670,24 @@ class Graph:
     def with_edges(self, source, target, values=None, *, dup_op=None):
         """A new graph that also has the edges between `source[k]` and `target[k]`.
 
-        The arguments are as for `from_edges`. New names become nodes, after those of this graph. An
-        edge that this graph has gets the new value, or keeps its own if there are no `values`. In a
-        graph without weights, giving `values` makes every other edge weigh 1.
+        The arguments are as for `from_edges`. New names become nodes, after those of this graph.
+
+        An edge that this graph has gets the new value, or keeps its own if there are no `values`.
+        With a `dup_op`, its own value is combined with the new ones, as if it were the first of
+        them: "plus" adds to it, and "min" keeps the smallest of all. As in `from_edges`, an edge
+        without a value then counts 1, so "plus" goes on counting. In a graph without weights,
+        giving `values` or a `dup_op` makes every other edge weigh 1.
+
+        Raises OverflowError if no type holds all weights exactly, such as 2**53 + 1 and 0.5.
         """
         _check_lists(self, source, target)
+        if values is None and dup_op is not None:
+            values = 1  # as in `from_coo`
         weight = {} if values is None or self._weight is None else {"weight": self._weight}
-        edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
+        source, target, labels = _build.number_ends(source, target)
+        if dup_op is not None:
+            source, target, values = _build.after_old_edges(self, source, target, labels, values)
+        edges = self.from_coo(source, target, values, id_to_key=labels, dup_op=dup_op, **weight)
         rv = ga.compose(self, edges)
         rv._A.name = self._A.name
         return rv

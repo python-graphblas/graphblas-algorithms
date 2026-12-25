@@ -8,8 +8,6 @@ import pytest
 
 import graphblas_algorithms as ga
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 INF = float("inf")
 WEIGHTS = {
     "none": None,
@@ -293,11 +291,10 @@ def test_many_small_components_make_one_batch():
     G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
     H = ga.Graph.from_networkx(G, weight=None)
     distance_batches = ga.algorithms.shortest_paths._distance_batches
-    size = distance_batches._BYTES_PER_PAIR * 5 * 60
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(distance_batches, "_BATCH_BUDGET", size)
+        patch.setattr(distance_batches, "_PAIRS_PER_BATCH", 5 * 60)
         assert [len(ids) for ids, _ in distance_batches.distance_batches(H)] == [60]
-        patch.setattr(distance_batches, "_BATCH_BUDGET", size // 6)
+        patch.setattr(distance_batches, "_PAIRS_PER_BATCH", 5 * 10)
         assert [len(ids) for ids, _ in distance_batches.distance_batches(H)] == [10] * 6
 
 

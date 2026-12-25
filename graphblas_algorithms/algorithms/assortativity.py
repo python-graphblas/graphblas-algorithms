@@ -1,7 +1,7 @@
 import math
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, dtypes, monoid
+from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
 from graphblas.semiring import plus_pair, plus_second, plus_times
 
 from ._helpers import (
@@ -23,6 +23,8 @@ __all__ = [
     "degree_mixing",
     "numeric_assortativity_coefficient",
 ]
+
+_ROUNDING = 1e-12  # sums of weights that differ by less than this, relatively, count as equal
 
 
 def _degrees(G, kind, *, weighted=False):
@@ -114,13 +116,19 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     )
 
 
-def _mixing(G, x_ids, x, y_ids, y):
+def _mixing(G, x_ids, x, y_ids, y, rounding=0):
     """Count the edges from the nodes `x_ids` to the nodes `y_ids` by the values `x` and `y` there.
 
     Returns the values at the ends of these edges in increasing order, and a Matrix of the counts.
+    Floats that differ by less than `rounding` times their size count as the least of them.
     """
     both = x if x is y else np.concatenate([x, y])  # sort them once if they are the same
     values, codes = np.unique(both, return_inverse=True)
+    if rounding and values.dtype.kind == "f":
+        size = np.abs(values)
+        is_new = np.ones(values.size, bool)
+        is_new[1:] = ~(np.diff(values) < rounding * np.minimum(size[1:], size[:-1]))  # also NaN
+        values, codes = values[is_new], (np.cumsum(is_new) - 1)[codes]
     n = len(G)
     starts = Matrix.from_coo(codes[: x.size], x_ids, True, nrows=values.size, ncols=n)
     ends = Matrix.from_coo(y_ids, codes[both.size - y.size :], True, nrows=n, ncols=values.size)
@@ -131,11 +139,8 @@ def _mixing(G, x_ids, x, y_ids, y):
     return values[present], counts[present, present].new(name="mixing")
 
 
-def _correlation(values, counts, rounding=0):
-    """The correlation between the values at the two ends of an edge, given what `_mixing` does.
-
-    Values that differ by at most `rounding` times the greatest count as the same.
-    """
+def _correlation(values, counts):
+    """The correlation between the values at the two ends of an edge, given what `_mixing` does."""
     if values.dtype.kind == "c":
         raise TypeError("The values must be real numbers, not complex")
     rows, cols, counts = counts.to_coo()
@@ -150,7 +155,7 @@ def _correlation(values, counts, rounding=0):
         return math.nan
     deviations = []
     for ends in [values[rows], values[cols]]:
-        if np.ptp(ends) <= rounding * np.abs(ends).max():
+        if np.ptp(ends) == 0:
             return math.nan
         deviations.append(ends - share @ ends)
     dx, dy = deviations
@@ -165,12 +170,46 @@ def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     kind of degree of the first node, and `y` of the second ("in", "out" or "in+out"). An undirected
     edge counts once in each direction, and a self-loop once. With `nodes`, count only the edges
     between them.
+
+    With `weighted`, a degree is the sum of the weights. Sums that differ by less than 1e-12 of
+    their size count as one degree, since rounding depends on the order in which they are added.
     """
-    G = as_graph(G)
+    return _mix_degrees(as_graph(G), x, y, weighted=weighted, nodes=nodes)
+
+
+def _mix_degrees(G, x, y, *, weighted, nodes, keys=None):
+    """`degree_mixing`, or with `keys`, a sorted array, for degrees that were added elsewhere.
+
+    A degree that differs from the nearest key only by rounding becomes that key.
+    """
     ids = np.arange(len(G)) if nodes is None else G.list_to_ids(nodes)
-    kinds = [x, y] if G.is_directed() and x != y else [x]
-    degrees = [_degrees(G, kind, weighted=weighted).to_dense(fill_value=0)[ids] for kind in kinds]
-    return _mixing(G, ids, degrees[0], ids, degrees[-1])
+    degrees = []
+    for kind in [x, y] if G.is_directed() and x != y else [x]:
+        degree = _degrees(G, kind, weighted=weighted).to_dense(fill_value=0)
+        if keys is not None and keys.size and degree.dtype.kind == "f":
+            degree = _at_keys(G, kind, degree, keys)
+        degrees.append(degree[ids])
+    # What is a key now stays one, and what is none is not merged with others
+    return _mixing(G, ids, degrees[0], ids, degrees[-1], _ROUNDING if keys is None else 0)
+
+
+def _at_keys(G, kind, degrees, keys):
+    weights = G._A.to_coo(rows=False, columns=False)[2]
+    if (weights == np.floor(weights)).all():
+        return degrees  # sums of whole numbers are exact
+    size = np.abs(degrees)
+    if G.get_property("has_negative_edges+"):
+        # Where weights cancel, the rounding is that of the weights
+        H = G.with_matrix(G._A.apply(unary.abs))
+        size = _degrees(H, kind, weighted=True).to_dense(fill_value=0)
+    # Two sums of `num` numbers, added in any order, differ by less than `num * eps * size`. The key
+    # may also be from another node, if `degree_mixing` took both degrees for one
+    num = _degrees(G, kind).to_dense(fill_value=0)
+    rounding = np.maximum(num * float(np.finfo(weights.dtype).eps), _ROUNDING) * size
+    above = np.searchsorted(keys, degrees).clip(max=keys.size - 1)
+    above, below = keys[above], keys[(above - 1).clip(min=0)]
+    nearest = np.where(degrees - below < above - degrees, below, above)
+    return np.where(np.abs(nearest - degrees) < rounding, nearest, degrees)
 
 
 def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, nodes=None):
@@ -179,9 +218,7 @@ def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, node
     It is positive if nodes tend to be joined to nodes of a similar degree, and nan if all edges
     start, or all end, at nodes of one degree. The arguments are as in `degree_mixing`.
     """
-    degrees, counts = degree_mixing(G, x, y, weighted=weighted, nodes=nodes)
-    # Sums of weights that should be equal may differ by rounding
-    return _correlation(degrees, counts, rounding=1e-12 if weighted else 0)
+    return _correlation(*degree_mixing(G, x, y, weighted=weighted, nodes=nodes))
 
 
 def attribute_mixing(G, groups, nodes=None):
