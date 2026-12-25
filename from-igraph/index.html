@@ -1749,6 +1749,10 @@ NetworkX for the examples:<br />
 <td><code>ga.maximum_flow(G, s, t).value</code></td>
 </tr>
 <tr>
+<td><code>u.mincut(capacity="weight")</code></td>
+<td><code>ga.global_minimum_cut(U)</code></td>
+</tr>
+<tr>
 <td><code>g.delete_vertices(S)</code></td>
 <td><code>G.without_nodes(S)</code></td>
 </tr>
@@ -1767,8 +1771,12 @@ graph.</p>
 <ul>
 <li><strong>Components</strong> have the row number of one of their nodes as a label, such as 0, 0, 3 where igraph has 0, 0, 1.
   <code>ga.number_weakly_connected_components(G)</code> counts them.</li>
+<li><strong>PageRank</strong> stops when the values, which add up to 1, are off by less than 0.00001 together. For more digits, say
+  <code>tol=1e-10, max_iter=1000</code>. <code>nx.pagerank</code> <a href="../differences/#when-a-ranking-is-good-enough">stops sooner</a> in a large
+  graph.</li>
 <li><strong>Betweenness</strong> of an undirected graph is twice igraph's, so the table has <code>/ 2</code>. If the weights have decimals, <a href="../important/#with-weights">round
-  them</a>: paths that igraph takes for equally long may differ here in the last digit.</li>
+  them</a>: paths that igraph takes for equally long may differ here in the last digit. Where
+  there are <a href="../differences/#very-many-shortest-paths">very many shortest paths</a>, igraph has NaN.</li>
 <li><strong>Clustering</strong> of a directed graph counts directed triangles, as in NetworkX. igraph ignores the direction, so ask
   <code>U</code>.</li>
 <li><strong>Closeness</strong> is about the paths that lead to a node, and in igraph about both directions. Without

@@ -1440,6 +1440,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.laplacianmatrix.directed_laplacian_matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        directed_laplacian_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.modularitymatrix.directed_modularity_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1704,6 +1715,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         bethe_hessian_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.laplacianmatrix.directed_laplacian_matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        directed_laplacian_matrix
       </span>
     </span>
   </a>
@@ -2057,6 +2079,133 @@ value, and EmptyGraphError is raised.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="graphblas_algorithms.linalg.laplacianmatrix.directed_laplacian_matrix" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">directed_laplacian_matrix</span>
+
+
+<a href="#graphblas_algorithms.linalg.laplacianmatrix.directed_laplacian_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">directed_laplacian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">walk_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The symmetric Laplacian of a directed graph, from where a random walk is in the long run.</p>
+<p><code>P</code> has the chance that the walk goes from the node of the row to that of the column in one
+step, and the diagonal matrix <code>D</code> how often it is at each node. The result is
+<code>D - (D @ P + P.T @ D) / 2</code> or, if <code>normalized</code>, <code>D**-0.5</code> times that times <code>D**-0.5</code> (Chung,
+2005). The walk takes each outgoing edge as often as its weight says.</p>
+<p>This is for small graphs, or for few <code>nodes</code>, as the result of a "pagerank" walk has all
+<code>n**2</code> entries, and that is the walk if <code>G</code> is not strongly connected. For up to 4,000 nodes,
+nearly all digits are right. For more, three are certain, and usually there are many more.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>An undirected <code>Graph</code> raises TypeError.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code>list of labels or Vector</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The nodes to take, as in <code>adjacency_matrix</code>. Edges to other nodes are left out.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>walk_type</code></b>
+              (<code>(&#39;random&#39;, &#39;lazy&#39;, &#39;pagerank&#39;)</code>, default:
+                  <code>&#34;random&#34;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>"random" always takes an edge, and "lazy" stays where it is half of the time. The nodes
+must be strongly connected for these two. "pagerank" is the walk of <code>google_matrix</code>, for any
+graph. By default it is "pagerank" if <code>G</code> is not strongly connected, "random" if it is and
+also <code>is_aperiodic</code>, and else "lazy".</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>alpha</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>0.95</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How often the "pagerank" walk takes an edge. Otherwise it goes to a random node.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>normalized</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to divide each entry by the square roots of its two nodes' parts in <code>D</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to use the weights, or 1 for every edge. A weight of 0 is as no edge.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Floats. A missing entry is 0.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.GraphBlasAlgorithmException">GraphBlasAlgorithmException</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the nodes are not strongly connected and <code>walk_type</code> needs that.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight is negative, or if a node is visited too rarely for a float. With more than
+4,000 nodes or an <code>alpha</code> of almost 1, also if parts of the graph hardly lead to each other,
+so that three digits of the result are not certain.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L76">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_laplacian_matrix.html#networkx.linalg.laplacianmatrix.directed_laplacian_matrix"><code>nx.directed_laplacian_matrix</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="graphblas_algorithms.linalg.modularitymatrix.directed_modularity_matrix" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">directed_modularity_matrix</span>
 
@@ -2072,7 +2221,7 @@ value, and EmptyGraphError is raised.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L43">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L45">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2196,9 +2345,9 @@ eigenvalue, as for a square grid, it is any mix of them.</p>
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
             –
           <div class="doc-md-description">
-            <p>If the eigenvalue is so far below the degrees, about 5e12 times, that rounding leaves less
-than three digits of it. Then some edges are too weak beside the others. With 30,000 edges
-at a node, 1e10 times is too much.</p>
+            <p>If the eigenvalue is so far below the degrees that rounding hides it: about 5e12 times, or
+1e10 times with 30,000 edges at a node. With up to 2,000 nodes, it takes more than 1e18
+times. Then some edges are too weak beside the others.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2247,13 +2396,14 @@ of 1,000 by 1,000. See <code>spectral_embedding</code>.</p>
 <p><code>A</code> is the <code>adjacency_matrix</code> for the same arguments, so the sums are of weights, or out-degrees
 if not <code>weighted</code>, and edges to nodes that are not among <code>nodes</code> do not count. A missing entry
 is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
-Weights may be negative, but then so may eigenvalues.</p>
+Weights may be negative, but then so may eigenvalues. For a directed graph it is not symmetric:
+see <code>directed_laplacian_matrix</code> and <code>magnetic_laplacian_matrix</code>.</p>
 <p>Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html#networkx.linalg.laplacianmatrix.laplacian_matrix"><code>nx.laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L47">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html#networkx.linalg.laplacianmatrix.laplacian_matrix"><code>nx.laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2304,7 +2454,7 @@ both ways. <code>D</code> holds on its diagonal the sum of the absolute values o
     <ul>
         <li class="doc-section-item field-body">
             <b><code>G</code></b>
-              (<code><span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix</code>)
+              (<code><span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>)
           –
           <div class="doc-md-description">
             <p>An undirected <code>Graph</code> raises TypeError.</p>
@@ -2359,7 +2509,7 @@ their absolute values. With complex weights the result is not Hermitian.</p>
 <p><span class="doc-section-title">Returns:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code>Matrix</code>
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
           –
           <div class="doc-md-description">
             <p>FC64. A missing entry is 0.</p>
@@ -2382,7 +2532,7 @@ their absolute values. With complex weights the result is not Hermitian.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L53">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.magnetic_laplacian_matrix.html#networkx.linalg.laplacianmatrix.magnetic_laplacian_matrix"><code>nx.magnetic_laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L228">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.magnetic_laplacian_matrix.html#networkx.linalg.laplacianmatrix.magnetic_laplacian_matrix"><code>nx.magnetic_laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2436,7 +2586,7 @@ infinite or NaN. ValueError is raised if a weight is negative.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.modularity_matrix.html#networkx.linalg.modularitymatrix.modularity_matrix"><code>nx.modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.modularity_matrix.html#networkx.linalg.modularitymatrix.modularity_matrix"><code>nx.modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2483,7 +2633,7 @@ ValueError is raised if a weight is negative.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L116">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L291">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">

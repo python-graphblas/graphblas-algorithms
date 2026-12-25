@@ -1697,6 +1697,17 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.connectivity.global_minimum_cut" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        global_minimum_cut
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.connectivity.minimum_edge_cut" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2543,6 +2554,17 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.connectivity.global_minimum_cut" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        global_minimum_cut
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.connectivity.minimum_edge_cut" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3253,7 +3275,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/dense.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance.html#networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance"><code>nx.floyd_warshall_predecessor_and_distance</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/dense.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance.html#networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance"><code>nx.floyd_warshall_predecessor_and_distance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3889,7 +3911,7 @@ same ends are one pipe, so for pipes side by side say <code>dup_op="plus"</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/flow.py#L23">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.maximum_flow.html#networkx.algorithms.flow.maximum_flow"><code>nx.maximum_flow</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/flow.py#L24">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.maximum_flow.html#networkx.algorithms.flow.maximum_flow"><code>nx.maximum_flow</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3906,7 +3928,8 @@ same ends are one pipe, so for pipes side by side say <code>dup_op="plus"</code>
     <div class="doc doc-contents first">
 
         <p>The least capacity to take away so that nothing flows from <code>source</code> to <code>target</code>.</p>
-<p><code>G</code>, <code>value</code> and the errors are as for <code>maximum_flow</code>.</p>
+<p><code>G</code>, <code>value</code> and the errors are as for <code>maximum_flow</code>. Without two nodes to name, see
+<code>global_minimum_cut</code>.</p>
 
 
 <p><span class="doc-section-title">Returns:</span></p>
@@ -3932,7 +3955,7 @@ this is the one that leaves the fewest nodes on the side of <code>target</code>.
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/flow.py#L87">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut.html#networkx.algorithms.flow.minimum_cut"><code>nx.minimum_cut</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/flow.py#L88">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut.html#networkx.algorithms.flow.minimum_cut"><code>nx.minimum_cut</code></a></p>
 <h2 id="connectivity-and-disjoint-paths">Connectivity and disjoint paths<a class="headerlink" href="#connectivity-and-disjoint-paths" title="Permanent link">&para;</a></h2>
 
 
@@ -3958,7 +3981,7 @@ is so already, and for a single node. Weights and self-loops do not count.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L24">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.edge_connectivity.html#networkx.algorithms.connectivity.connectivity.edge_connectivity"><code>nx.edge_connectivity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L39">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.edge_connectivity.html#networkx.algorithms.connectivity.connectivity.edge_connectivity"><code>nx.edge_connectivity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3982,7 +4005,85 @@ so the paths need not be short.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L107">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.edge_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.edge_disjoint_paths"><code>nx.edge_disjoint_paths</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L193">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.edge_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.edge_disjoint_paths"><code>nx.edge_disjoint_paths</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.connectivity.global_minimum_cut" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">global_minimum_cut</span>
+
+
+<a href="#graphblas_algorithms.algorithms.connectivity.global_minimum_cut" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">global_minimum_cut</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Where an undirected graph is weakest: the least weight to remove so that it falls in two.</p>
+<p><code>minimum_cut</code> parts two nodes that you name, and <code>minimum_edge_cut</code> counts edges.
+<code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>value</code></b> (              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> or <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>The weights of the removed edges, added up: exact for integers. It is 0 if the graph is
+already in parts, and inf if every cut has an edge of weight inf.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<b><code>side</code></b> (              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>True for each node of one of the two parts, which is the one with fewer nodes. The edges to
+remove are those of <code>edge_boundary(G, side)</code>. Other cuts can have the same <code>value</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.PointlessConcept">PointlessConcept</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the graph has fewer than two nodes.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight is negative or NaN.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#OverflowError">OverflowError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If integer weights add up to 2**62 or more.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>This goes over the edges in the order of Stoer and Wagner's algorithm, and then joins all nodes
+that no smaller cut can part, not only two (Nagamochi, Ono and Ibaraki, 1994). A few such rounds
+are most often enough. If weights differ, but add up to the same at each node, it can take as
+many rounds as there are nodes.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L123">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4001,13 +4102,14 @@ so the paths need not be short.</p>
         <p>The fewest edges to remove so that <code>source</code> no longer reaches <code>target</code>, as a Matrix.</p>
 <p>An edge of an undirected graph appears once, with its end on the side of <code>source</code> as its row.
 Without the two nodes, these are the fewest edges to remove so that some node no longer reaches
-some other. There may be other sets of as few edges. There are <code>edge_connectivity</code> of them.</p>
+some other. There may be other sets of as few edges. There are <code>edge_connectivity</code> of them.
+Weights do not count. They do in <code>minimum_cut</code> and <code>global_minimum_cut</code>.</p>
 <p>Raises PointlessConcept if the graph has no nodes.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L62">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_edge_cut.html#networkx.algorithms.connectivity.cuts.minimum_edge_cut"><code>nx.minimum_edge_cut</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L77">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_edge_cut.html#networkx.algorithms.connectivity.cuts.minimum_edge_cut"><code>nx.minimum_edge_cut</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4033,7 +4135,7 @@ PointlessConcept if the graph has no nodes. It takes as long as <code>node_conne
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L82">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_node_cut.html#networkx.algorithms.connectivity.cuts.minimum_node_cut"><code>nx.minimum_node_cut</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L98">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_node_cut.html#networkx.algorithms.connectivity.cuts.minimum_node_cut"><code>nx.minimum_node_cut</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4067,7 +4169,7 @@ the nearest few.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L39">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.node_connectivity.html#networkx.algorithms.connectivity.connectivity.node_connectivity"><code>nx.node_connectivity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L54">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.node_connectivity.html#networkx.algorithms.connectivity.connectivity.node_connectivity"><code>nx.node_connectivity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4091,7 +4193,7 @@ so the paths need not be short.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L120">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths"><code>nx.node_disjoint_paths</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L206">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths"><code>nx.node_disjoint_paths</code></a></p>
 <h2 id="effective-resistance">Effective resistance<a class="headerlink" href="#effective-resistance" title="Permanent link">&para;</a></h2>
 
 
@@ -4173,7 +4275,7 @@ magnitude that rounding would leave fewer than three digits.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L97">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L98">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4193,12 +4295,12 @@ magnitude that rounding would leave fewer than three digits.</p>
 <p>It is one number for how well a graph is connected, also called the Kirchhoff index. The smaller
 the better: each edge that is added, and each that gets stronger, makes it less. It is a float,
 and inf if the graph is not connected. The arguments, the memory and the errors are those of
-<code>all_pairs_effective_resistance</code>.</p>
+<code>all_pairs_effective_resistance</code>, and PointlessConcept is raised if there are no nodes.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L134">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.effective_graph_resistance.html#networkx.algorithms.distance_measures.effective_graph_resistance"><code>nx.effective_graph_resistance</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L135">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.effective_graph_resistance.html#networkx.algorithms.distance_measures.effective_graph_resistance"><code>nx.effective_graph_resistance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4329,7 +4431,7 @@ this can use 1.5 GB more memory. The error is then far below <code>tol</code>.</
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L31">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L32">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4353,12 +4455,12 @@ everything is near, and large if there are bottlenecks.</p>
 <p>It is a float, and inf if the graph is not connected. <code>weighted=False</code> leaves out the weights,
 so each edge counts as 1. It takes as much memory as <code>all_pairs_effective_resistance</code>, and
 raises ValueError for the same weights, and if a self-loop is some 300 orders of magnitude
-heavier than an edge.</p>
+heavier than an edge. Without nodes it raises PointlessConcept.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L149">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.kemeny_constant.html#networkx.algorithms.distance_measures.kemeny_constant"><code>nx.kemeny_constant</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L150">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.kemeny_constant.html#networkx.algorithms.distance_measures.kemeny_constant"><code>nx.kemeny_constant</code></a></p>
 <h2 id="efficiency">Efficiency<a class="headerlink" href="#efficiency" title="Permanent link">&para;</a></h2>
 
 
@@ -4591,7 +4693,7 @@ of the graph, not on the number of ways into its dead ends.</p>
 )
           –
           <div class="doc-md-description">
-            <p>The most edges a path may have.</p>
+            <p>The most edges a path may have. There is no path if it is NaN or below 0.</p>
           </div>
         </li>
     </ul>

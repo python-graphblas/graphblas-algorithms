@@ -1671,45 +1671,45 @@ road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100
 <tbody>
 <tr>
 <td><code>nx.pagerank</code></td>
-<td>0.47</td>
-<td>0.0096</td>
+<td>0.48</td>
+<td>0.0095</td>
 <td>0.46</td>
-<td>0.021</td>
+<td>0.020</td>
 </tr>
 <tr>
 <td><code>nx.connected_components</code></td>
-<td>0.10</td>
+<td>0.096</td>
 <td>0.014</td>
-<td>0.095</td>
-<td>0.031</td>
+<td>0.10</td>
+<td>0.017</td>
 </tr>
 <tr>
 <td><code>nx.single_source_dijkstra_path_length</code></td>
-<td>0.50</td>
-<td>0.020</td>
 <td>0.48</td>
+<td>0.020</td>
+<td>0.49</td>
 <td>0.073</td>
 </tr>
 <tr>
 <td><code>nx.minimum_spanning_edges</code></td>
-<td>0.93</td>
-<td>0.16</td>
+<td>0.92</td>
+<td>0.039</td>
 <td>1.2</td>
-<td>0.23</td>
+<td>0.11</td>
 </tr>
 <tr>
 <td><code>nx.core_number</code></td>
-<td>2.4</td>
-<td>0.060</td>
-<td>0.47</td>
-<td>0.091</td>
+<td>2.3</td>
+<td>0.028</td>
+<td>0.48</td>
+<td>0.043</td>
 </tr>
 <tr>
 <td><code>nx.clustering</code></td>
-<td>47</td>
-<td>0.29</td>
+<td>46</td>
+<td>0.11</td>
 <td>1.2</td>
-<td>0.021</td>
+<td>0.023</td>
 </tr>
 <tr>
 <td><code>nx.square_clustering</code></td>
@@ -1720,10 +1720,10 @@ road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100
 </tr>
 <tr>
 <td><code>nx.betweenness_centrality</code> with <code>k=16</code></td>
-<td>4.2</td>
-<td>0.073</td>
+<td>3.9</td>
+<td>0.072</td>
 <td>10</td>
-<td>2.5</td>
+<td>0.53</td>
 </tr>
 </tbody>
 </table>
@@ -1731,18 +1731,19 @@ road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100
 table. If you have an <code>nx.Graph</code>, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
 the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
 NetworkX. Of the functions in the table, only <code>nx.connected_components</code> is then no faster.</p>
-<p><strong>On this road map NetworkX's betweenness is NaN for nearly every node.</strong> It has <a href="../differences/#very-many-shortest-paths">more shortest paths than a float can
-hold</a>. Here the values are right.</p>
+<p><strong>On this road map NetworkX's betweenness is NaN for nearly every node,</strong> and so is igraph's. It has <a href="../differences/#very-many-shortest-paths">more shortest paths
+than a float can hold</a>. Here the values are right.</p>
 <p><strong>These are large graphs.</strong> With a thousand edges, two of three functions are faster in NetworkX, counting the
 conversion. Those that search from every node, such as closeness, gain even there. With a hundred thousand edges, three
 of five are faster here, counting the conversion.</p>
 <p>The times are medians of up to five calls on a quiet machine, an Apple M5 Pro, in December 2026, with four threads and
-NetworkX 3.7. Making the graph is in neither. A second call on the same graph saved a sixth at most, but a third to
-three quarters in <code>nx.connected_components</code>. <a href="#the-jit">The JIT</a> was on, which made a difference only for PageRank.</p>
-<p>Other libraries can be faster still. Next to the times here, igraph took less than a quarter for core numbers, and two
-fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a third for a
-breadth-first search, which is not in the table. If you have one such question about one graph, you may be better off
-there. This package is for you if you want NetworkX's functions and names, or have many questions about one graph.</p>
+NetworkX 3.7. Making the graph is in neither. A second call on the same graph saved less than a fifth, but a third to
+a half in <code>nx.connected_components</code>. <a href="#the-jit">The JIT</a> was on, which made a difference only for PageRank.</p>
+<p>Other libraries can be faster still. Next to the times here, igraph took less than half for core numbers. On the road
+map it took about half for connected components. There SciPy took two fifths for these, two thirds for Dijkstra, and a
+third for a breadth-first search, which is not in the table. If you have one such question about one graph, you may be
+better off there. This package is for you if you want NetworkX's functions and names, or have many questions about one
+graph.</p>
 <h2 id="skip-the-conversion">Skip the conversion<a class="headerlink" href="#skip-the-conversion" title="Permanent link">&para;</a></h2>
 <p>Turning an <code>nx.Graph</code> into a matrix walks every edge in Python, and that can take longer than a quick algorithm.
 <a href="../make-a-graph/">Make a GraphBLAS graph</a> from your data, or convert once and keep the result:</p>

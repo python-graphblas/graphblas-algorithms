@@ -1138,6 +1138,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#communicability" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Communicability
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#communities" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1435,17 +1446,6 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
-  <a href="#new-names-for-nodes" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New names for nodes
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#operators" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1472,6 +1472,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         Regular graphs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renaming-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Renaming nodes
       </span>
     </span>
   </a>
@@ -2162,6 +2173,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#communicability" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Communicability
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#communities" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2459,17 +2481,6 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
-  <a href="#new-names-for-nodes" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New names for nodes
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#operators" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2496,6 +2507,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         Regular graphs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renaming-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Renaming nodes
       </span>
     </span>
   </a>
@@ -3077,6 +3099,11 @@ something that is not supported depends on
 <td></td>
 </tr>
 <tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.communicability_betweenness_centrality.html#networkx.algorithms.centrality.communicability_betweenness_centrality"><code>nx.communicability_betweenness_centrality</code></a></td>
+<td><a class="autorefs autorefs-internal" title="communicability_betweenness_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.subgraph_alg.communicability_betweenness_centrality">API</a></td>
+<td>Two nodes that no walk joins count as 0, where NetworkX has only <code>nan</code>. Graphs with nodes some 160 edges apart or more, or with some 700 neighbors or more, are not supported, nor are some with a little less of both. Edges of weight 0 count, unlike in NetworkX.</td>
+</tr>
+<tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.current_flow_betweenness_centrality.html#networkx.algorithms.centrality.current_flow_betweenness_centrality"><code>nx.current_flow_betweenness_centrality</code></a></td>
 <td><a class="autorefs autorefs-internal" title="current_flow_betweenness_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_betweenness_centrality">API</a></td>
 <td>Negative and zero weights are not supported. Unlike in NetworkX, no current goes through a self-loop.</td>
@@ -3115,6 +3142,11 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.eigenvector_centrality_numpy.html#networkx.algorithms.centrality.eigenvector_centrality_numpy"><code>nx.eigenvector_centrality_numpy</code></a></td>
 <td></td>
 <td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.estrada_index.html#networkx.algorithms.centrality.estrada_index"><code>nx.estrada_index</code></a></td>
+<td><a class="autorefs autorefs-internal" title="estrada_index" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.subgraph_alg.estrada_index">API</a></td>
+<td>Edges of weight 0 count, unlike in NetworkX.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.global_reaching_centrality.html#networkx.algorithms.centrality.global_reaching_centrality"><code>nx.global_reaching_centrality</code></a></td>
@@ -3159,7 +3191,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.katz_centrality_numpy.html#networkx.algorithms.centrality.katz_centrality_numpy"><code>nx.katz_centrality_numpy</code></a></td>
 <td></td>
-<td>With more than 10,000 nodes, there may be no answer unless <code>alpha</code> is well below 1 over the greatest eigenvalue of the graph's matrix. Above that, the values count no walks.</td>
+<td><code>alpha</code> should be below 1 over the largest eigenvalue. Above it, the values are not Katz centralities, as in NetworkX. With more than 10,000 nodes, this may raise <code>NetworkXError</code>, most often for an <code>alpha</code> near or above that limit.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.laplacian_centrality.html#networkx.algorithms.centrality.laplacian_centrality"><code>nx.laplacian_centrality</code></a></td>
@@ -3185,6 +3217,16 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.percolation_centrality.html#networkx.algorithms.centrality.percolation_centrality"><code>nx.percolation_centrality</code></a></td>
 <td></td>
 <td>With <code>weight</code>, every cycle needs a positive total weight, so an undirected graph needs positive weights. With negative weights, values may differ from NetworkX's.<br><code>chunksize</code>: How many nodes to process at once: a count, or about how much memory to use, such as <code>"1 GiB"</code>. Smaller values use less memory. <code>None</code> means all nodes. Default <code>"256 MiB"</code>.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.subgraph_centrality.html#networkx.algorithms.centrality.subgraph_centrality"><code>nx.subgraph_centrality</code></a></td>
+<td><a class="autorefs autorefs-internal" title="subgraph_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.subgraph_alg.subgraph_centrality">API</a></td>
+<td>Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported. With <code>normalized=True</code> they are. Edges of weight 0 count, unlike in NetworkX.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.subgraph_centrality_exp.html#networkx.algorithms.centrality.subgraph_centrality_exp"><code>nx.subgraph_centrality_exp</code></a></td>
+<td></td>
+<td>Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported. With <code>normalized=True</code> they are. Edges of weight 0 count, unlike in NetworkX.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.trophic_differences.html#networkx.algorithms.centrality.trophic_differences"><code>nx.trophic_differences</code></a></td>
@@ -3247,6 +3289,28 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.triangles.html#networkx.algorithms.cluster.triangles"><code>nx.triangles</code></a></td>
 <td><a class="autorefs autorefs-internal" title="triangles" href="../reference/clustering/#graphblas_algorithms.algorithms.cluster.triangles">API</a></td>
 <td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="communicability">Communicability<a class="headerlink" href="#communicability" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Library</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.communicability_alg.communicability.html#networkx.algorithms.communicability_alg.communicability"><code>nx.communicability</code></a></td>
+<td><a class="autorefs autorefs-internal" title="communicability" href="../reference/centrality/#graphblas_algorithms.algorithms.communicability_alg.communicability">API</a></td>
+<td>Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported. Edges of weight 0 count, unlike in NetworkX before 3.7.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.communicability_alg.communicability_exp.html#networkx.algorithms.communicability_alg.communicability_exp"><code>nx.communicability_exp</code></a></td>
+<td></td>
+<td>Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported. Edges of weight 0 count, unlike in NetworkX.</td>
 </tr>
 </tbody>
 </table>
@@ -3441,29 +3505,29 @@ something that is not supported depends on
 </thead>
 <tbody>
 <tr>
-<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.local_edge_connectivity.html#networkx.algorithms.connectivity.connectivity.local_edge_connectivity"><code>networkx.algorithms.connectivity.connectivity.local_edge_connectivity</code></a></td>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.edge_kcomponents.bridge_components.html#networkx.algorithms.connectivity.edge_kcomponents.bridge_components"><code>nx.connectivity.bridge_components</code></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.local_edge_connectivity.html#networkx.algorithms.connectivity.connectivity.local_edge_connectivity"><code>nx.connectivity.local_edge_connectivity</code></a></td>
 <td></td>
 <td><code>auxiliary</code> and <code>residual</code> are not supported.</td>
 </tr>
 <tr>
-<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.local_node_connectivity.html#networkx.algorithms.connectivity.connectivity.local_node_connectivity"><code>networkx.algorithms.connectivity.connectivity.local_node_connectivity</code></a></td>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.local_node_connectivity.html#networkx.algorithms.connectivity.connectivity.local_node_connectivity"><code>nx.connectivity.local_node_connectivity</code></a></td>
 <td></td>
 <td><code>auxiliary</code> and <code>residual</code> are not supported.</td>
 </tr>
 <tr>
-<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_st_edge_cut.html#networkx.algorithms.connectivity.cuts.minimum_st_edge_cut"><code>networkx.algorithms.connectivity.cuts.minimum_st_edge_cut</code></a></td>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_st_edge_cut.html#networkx.algorithms.connectivity.cuts.minimum_st_edge_cut"><code>nx.connectivity.minimum_st_edge_cut</code></a></td>
 <td></td>
 <td><code>auxiliary</code> and <code>residual</code> are not supported. Among several minimum cuts, the one returned may differ from NetworkX's.</td>
 </tr>
 <tr>
-<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_st_node_cut.html#networkx.algorithms.connectivity.cuts.minimum_st_node_cut"><code>networkx.algorithms.connectivity.cuts.minimum_st_node_cut</code></a></td>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_st_node_cut.html#networkx.algorithms.connectivity.cuts.minimum_st_node_cut"><code>nx.connectivity.minimum_st_node_cut</code></a></td>
 <td></td>
 <td><code>auxiliary</code> and <code>residual</code> are not supported. Among several minimum cuts, the one returned may differ from NetworkX's.</td>
-</tr>
-<tr>
-<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.edge_kcomponents.bridge_components.html#networkx.algorithms.connectivity.edge_kcomponents.bridge_components"><code>networkx.algorithms.connectivity.edge_kcomponents.bridge_components</code></a></td>
-<td></td>
-<td></td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.edge_connectivity.html#networkx.algorithms.connectivity.connectivity.edge_connectivity"><code>nx.edge_connectivity</code></a></td>
@@ -3504,6 +3568,11 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths"><code>nx.node_disjoint_paths</code></a></td>
 <td><a class="autorefs autorefs-internal" title="node_disjoint_paths" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.node_disjoint_paths">API</a></td>
 <td><code>auxiliary</code> and <code>residual</code> are not supported. Among several sets of paths, the one returned may differ from NetworkX's.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.stoerwagner.stoer_wagner.html#networkx.algorithms.connectivity.stoerwagner.stoer_wagner"><code>nx.stoer_wagner</code></a></td>
+<td></td>
+<td>Among several minimum cuts, the one returned may differ from NetworkX's. <code>heap</code> makes no difference.</td>
 </tr>
 </tbody>
 </table>
@@ -3547,7 +3616,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.convert.from_dict_of_dicts.html#networkx.convert.from_dict_of_dicts"><code>nx.from_dict_of_dicts</code></a></td>
 <td></td>
-<td><code>create_using</code> must be the class <code>nx.Graph</code> or <code>nx.DiGraph</code>, not a graph instance. Edge values must be numbers. At most one edge attribute is supported. <code>multigraph_input=True</code> is not supported.</td>
+<td><code>create_using</code> must be the class <code>nx.Graph</code> or <code>nx.DiGraph</code>, not a graph instance. Edge data, if any, must be one numeric attribute, present on every edge. <code>multigraph_input=True</code> is not supported.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.convert.from_dict_of_lists.html#networkx.convert.from_dict_of_lists"><code>nx.from_dict_of_lists</code></a></td>
@@ -3557,7 +3626,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.convert.from_edgelist.html#networkx.convert.from_edgelist"><code>nx.from_edgelist</code></a></td>
 <td></td>
-<td><code>create_using</code> must be the class <code>nx.Graph</code> or <code>nx.DiGraph</code>, not a graph instance. Edge values must be numbers. At most one edge attribute is supported.</td>
+<td><code>create_using</code> must be the class <code>nx.Graph</code> or <code>nx.DiGraph</code>, not a graph instance. Edge data, if any, must be one numeric attribute, present on every edge.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.convert_matrix.from_numpy_array.html#networkx.convert_matrix.from_numpy_array"><code>nx.from_numpy_array</code></a></td>
@@ -3842,7 +3911,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.effective_graph_resistance.html#networkx.algorithms.distance_measures.effective_graph_resistance"><code>nx.effective_graph_resistance</code></a></td>
 <td><a class="autorefs autorefs-internal" title="effective_graph_resistance" href="../reference/paths/#graphblas_algorithms.algorithms.resistance.effective_graph_resistance">API</a></td>
-<td>Negative weights are not supported.</td>
+<td>Negative and zero weights are not supported.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.harmonic_diameter.html#networkx.algorithms.distance_measures.harmonic_diameter"><code>nx.harmonic_diameter</code></a></td>
@@ -3852,7 +3921,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.kemeny_constant.html#networkx.algorithms.distance_measures.kemeny_constant"><code>nx.kemeny_constant</code></a></td>
 <td><a class="autorefs autorefs-internal" title="kemeny_constant" href="../reference/paths/#graphblas_algorithms.algorithms.resistance.kemeny_constant">API</a></td>
-<td></td>
+<td>An edge of weight 0 counts as no edge.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.periphery.html#networkx.algorithms.distance_measures.periphery"><code>nx.periphery</code></a></td>
@@ -3867,7 +3936,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.resistance_distance.html#networkx.algorithms.distance_measures.resistance_distance"><code>nx.resistance_distance</code></a></td>
 <td></td>
-<td>Negative weights are not supported.</td>
+<td>Negative and zero weights are not supported.</td>
 </tr>
 </tbody>
 </table>
@@ -4072,6 +4141,16 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></td>
 <td><a class="autorefs autorefs-internal" title="bethe_hessian_spectrum" href="../reference/linalg/#graphblas_algorithms.linalg.spectrum.bethe_hessian_spectrum">API</a></td>
 <td>Weighted NetworkX graphs are not supported.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_combinatorial_laplacian_matrix.html#networkx.linalg.laplacianmatrix.directed_combinatorial_laplacian_matrix"><code>nx.directed_combinatorial_laplacian_matrix</code></a></td>
+<td></td>
+<td>With the <code>walk_type</code> <code>random</code> or <code>lazy</code>, this raises an error if the nodes are not strongly connected. NetworkX's values then have no meaning.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_laplacian_matrix.html#networkx.linalg.laplacianmatrix.directed_laplacian_matrix"><code>nx.directed_laplacian_matrix</code></a></td>
+<td><a class="autorefs autorefs-internal" title="directed_laplacian_matrix" href="../reference/linalg/#graphblas_algorithms.linalg.laplacianmatrix.directed_laplacian_matrix">API</a></td>
+<td>With the <code>walk_type</code> <code>random</code> or <code>lazy</code>, this raises an error if the nodes are not strongly connected. NetworkX's values then have no meaning.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></td>
@@ -4405,28 +4484,6 @@ something that is not supported depends on
 </tr>
 </tbody>
 </table>
-<h2 id="new-names-for-nodes">New names for nodes<a class="headerlink" href="#new-names-for-nodes" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Function</th>
-<th>Library</th>
-<th>Notes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.relabel.convert_node_labels_to_integers.html#networkx.relabel.convert_node_labels_to_integers"><code>nx.convert_node_labels_to_integers</code></a></td>
-<td></td>
-<td>Edge data, if any, must be one numeric attribute, present on every edge.</td>
-</tr>
-<tr>
-<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.relabel.relabel_nodes.html#networkx.relabel.relabel_nodes"><code>nx.relabel_nodes</code></a></td>
-<td></td>
-<td>Edge data, if any, must be one numeric attribute, present on every edge. When the mapping merges nodes, a merged edge may keep other data than in NetworkX.</td>
-</tr>
-</tbody>
-</table>
 <h2 id="operators">Operators<a class="headerlink" href="#operators" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4570,6 +4627,28 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_regular.html#networkx.algorithms.regular.is_regular"><code>nx.is_regular</code></a></td>
 <td><a class="autorefs autorefs-internal" title="is_regular" href="../reference/structure/#graphblas_algorithms.algorithms.regular.is_regular">API</a></td>
 <td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="renaming-nodes">Renaming nodes<a class="headerlink" href="#renaming-nodes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Library</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.relabel.convert_node_labels_to_integers.html#networkx.relabel.convert_node_labels_to_integers"><code>nx.convert_node_labels_to_integers</code></a></td>
+<td></td>
+<td>Edge data, if any, must be one numeric attribute, present on every edge.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.relabel.relabel_nodes.html#networkx.relabel.relabel_nodes"><code>nx.relabel_nodes</code></a></td>
+<td></td>
+<td>Edge data, if any, must be one numeric attribute, present on every edge. When the mapping merges nodes, a merged edge may keep other data than in NetworkX.</td>
 </tr>
 </tbody>
 </table>
@@ -5146,7 +5225,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.mst.number_of_spanning_trees.html#networkx.algorithms.tree.mst.number_of_spanning_trees"><code>nx.number_of_spanning_trees</code></a></td>
 <td><a class="autorefs autorefs-internal" title="number_of_spanning_trees" href="../reference/structure/#graphblas_algorithms.algorithms.tree.count.number_of_spanning_trees">API</a></td>
-<td></td>
+<td>NetworkX's number can be far off for a directed graph, or for weights of very different sizes. This one is not, unless a weight is negative.</td>
 </tr>
 </tbody>
 </table>

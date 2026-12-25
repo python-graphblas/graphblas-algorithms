@@ -1663,6 +1663,10 @@ second each can carry, its capacity. Water runs one way in a <code>ga.DiGraph</c
 <td><code>ga.edge_connectivity(G)</code>, <code>ga.node_connectivity(G)</code></td>
 </tr>
 <tr>
+<td>Where a network falls in two at least cost</td>
+<td><code>ga.global_minimum_cut(G)</code>, for a <code>ga.Graph</code></td>
+</tr>
+<tr>
 <td>Which single edges (bridges) or nodes cut others off if lost</td>
 <td><code>G.matrix_to_dicts(ga.bridges(G))</code>, <code>ga.articulation_points</code>, for a <code>ga.Graph</code></td>
 </tr>
@@ -1714,7 +1718,7 @@ the two cuts differ, start with a pipe that is in both.</p>
 </span></code></pre></div>
 <h2 id="how-many-links-must-fail">How many links must fail<a class="headerlink" href="#how-many-links-must-fail" title="Permanent link">&para;</a></h2>
 <p><code>ga.edge_connectivity</code> is the fewest links that must fail before one node is cut off from another. There are as
-many ways between the two that share no link. Weights do not count here.</p>
+many ways between the two that share no link. Weights do not count here. They do in <code>ga.global_minimum_cut</code>.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">cables</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">])</span>
 </span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">edge_connectivity</span><span class="p">(</span><span class="n">cables</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">)</span>
 </span><span id="__span-4-3"><span class="go">1</span>

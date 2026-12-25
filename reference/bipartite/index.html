@@ -2002,7 +2002,7 @@ a node with no edges has color 0. The direction of edges does not matter.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L42">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.color.html#networkx.algorithms.bipartite.basic.color"><code>nx.bipartite.color</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.color.html#networkx.algorithms.bipartite.basic.color"><code>nx.bipartite.color</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2023,7 +2023,7 @@ a node with no edges has color 0. The direction of edges does not matter.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L71">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.density.html#networkx.algorithms.bipartite.basic.density"><code>nx.bipartite.density</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L73">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.density.html#networkx.algorithms.bipartite.basic.density"><code>nx.bipartite.density</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2044,7 +2044,7 @@ a node with no edges has color 0. The direction of edges does not matter.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L35">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.is_bipartite.html#networkx.algorithms.bipartite.basic.is_bipartite"><code>nx.is_bipartite</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.is_bipartite.html#networkx.algorithms.bipartite.basic.is_bipartite"><code>nx.is_bipartite</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2067,7 +2067,7 @@ set.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L55">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.is_bipartite_node_set.html#networkx.algorithms.bipartite.basic.is_bipartite_node_set"><code>nx.bipartite.is_bipartite_node_set</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/basic.py#L57">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.is_bipartite_node_set.html#networkx.algorithms.bipartite.basic.is_bipartite_node_set"><code>nx.bipartite.is_bipartite_node_set</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2166,7 +2166,7 @@ there are none.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L22">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L23">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2177,7 +2177,7 @@ there are none.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_edge_cover" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_edge_cover</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_edge_cover</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2185,8 +2185,8 @@ there are none.</p>
         <p>The fewest edges of a bipartite graph such that every node is an end of one of them.</p>
 <p>The result is a Vector with the row number of a neighbor at each node: the edges are those
 from the nodes to these. There are as many as nodes less the pairs of a <code>maximum_matching</code>, and
-other covers may be as small. Weights and directions do not matter. ValueError is raised if a
-node has no edge, and NotBipartite if the graph does not have two sides.</p>
+other covers may be as small. The arguments are those of <code>maximum_matching</code>. ValueError is
+raised if a node has no edge to the other side.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -2202,7 +2202,7 @@ node has no edge, and NotBipartite if the graph does not have two sides.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L59">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L60">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2237,7 +2237,7 @@ of <code>maximum_matching</code>, and the result is a Vector with True at each n
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L94">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L96">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2255,9 +2255,9 @@ of <code>maximum_matching</code>, and the result is a Vector with True at each n
 
         <p>The matching with the least sum of weights among those that pair every node of one side.</p>
 <p>That is the side with fewer nodes: <code>nodes</code>, or the others. ValueError is raised if there is no
-such matching, or if a weight is NaN or -inf. Weights may be negative, so with all of them
-negated this gives the largest sum. If edges go both ways between two nodes, the lower weight
-counts.</p>
+such matching, or if a weight is NaN or -inf. An edge of weight inf counts as none. Weights may
+be negative, so with all of them negated this gives the largest sum. If edges go both ways
+between two nodes, the lower weight counts.</p>
 <p>For small graphs: it takes 8 bytes for each two nodes on different sides, or 0.8 GB for 10,000
 nodes on either side.</p>
 
@@ -2310,7 +2310,7 @@ not be bipartite.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L117">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.matching.minimum_weight_full_matching.html#networkx.algorithms.bipartite.matching.minimum_weight_full_matching"><code>nx.bipartite.minimum_weight_full_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L119">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.matching.minimum_weight_full_matching.html#networkx.algorithms.bipartite.matching.minimum_weight_full_matching"><code>nx.bipartite.minimum_weight_full_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">

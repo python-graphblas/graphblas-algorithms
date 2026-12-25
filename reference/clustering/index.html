@@ -2880,7 +2880,7 @@ with its highest score.</p>
               (<code>Vector of int</code>)
           –
           <div class="doc-md-description">
-            <p>The known labels, which are numbers from 0, with no entry at the other nodes. If they are
+            <p>The known labels, numbers from 0 to 2**60 - 1, with no entry at the other nodes. If they are
 in a dict by node, use <code>G.dict_to_vector(labels, dtype=int)</code>.</p>
           </div>
         </li>
@@ -3001,7 +3001,7 @@ is in no group where everybody has two:</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L197">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_core.html#networkx.algorithms.core.k_core"><code>nx.k_core</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L200">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_core.html#networkx.algorithms.core.k_core"><code>nx.k_core</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3012,12 +3012,13 @@ is in no group where everybody has two:</p>
 
 
 <a href="#graphblas_algorithms.algorithms.core.k_corona" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">k_corona</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">core</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">k_corona</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">core</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The subgraph of nodes with core number <code>k</code> and exactly <code>k</code> neighbors in the k-core.</p>
+<p>By default <code>k</code> is the largest core number.</p>
 <p>In a directed graph a node's neighbors are its successors. A self-loop makes a node its own
 neighbor here, though not for its core number. Row <code>i</code> of the subgraph's matrix is node
 <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.
@@ -3027,7 +3028,7 @@ neighbor here, though not for its core number. Row <code>i</code> of the subgrap
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L230">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_corona.html#networkx.algorithms.core.k_corona"><code>nx.k_corona</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L233">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_corona.html#networkx.algorithms.core.k_corona"><code>nx.k_corona</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3051,7 +3052,7 @@ neighbor here, though not for its core number. Row <code>i</code> of the subgrap
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L219">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_crust.html#networkx.algorithms.core.k_crust"><code>nx.k_crust</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L222">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_crust.html#networkx.algorithms.core.k_crust"><code>nx.k_crust</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3075,7 +3076,7 @@ neighbor here, though not for its core number. Row <code>i</code> of the subgrap
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L208">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_shell.html#networkx.algorithms.core.k_shell"><code>nx.k_shell</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L211">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_shell.html#networkx.algorithms.core.k_shell"><code>nx.k_shell</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3099,7 +3100,7 @@ triangles. Row <code>i</code> of its matrix is node <code>list(result)[i]</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L268">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_truss.html#networkx.algorithms.core.k_truss"><code>nx.k_truss</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L274">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_truss.html#networkx.algorithms.core.k_truss"><code>nx.k_truss</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3173,7 +3174,7 @@ self-loop has no value.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L300">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L306">Source</a></p>
 
 
 

@@ -1657,7 +1657,7 @@ Read it as you would one of NetworkX's, with <code>G.edges</code>, <code>G.degre
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
 coordinates to draw or group the nodes by, and more. See <a href="../reference/#only-in-the-library">Only in the library</a>.</p>
-<p><strong>Set roughly how much memory a call may take,</strong> with <code>chunksize="256 MiB"</code>, in betweenness centrality and other
+<p><strong>Choose roughly how much memory a call may take,</strong> with <code>chunksize="256 MiB"</code>, in betweenness centrality and other
 functions that search from every node.</p>
 <p><strong>Share a graph between threads.</strong> They can all call algorithms on it at the same time.
 <a href="../service/#threads">A graph in a service</a> says what else is safe.</p>
@@ -1678,49 +1678,49 @@ on, which <a href="../performance/#the-jit">makes little difference</a> for most
 <tr>
 <td><code>bellman_ford_path</code></td>
 <td>Grid of 250,000 nodes with weights</td>
-<td>2.4</td>
-<td>0.028</td>
+<td>2.3</td>
+<td>0.027</td>
 </tr>
 <tr>
 <td><code>single_source_bellman_ford_path_length</code></td>
 <td>The same</td>
-<td>0.67</td>
-<td>0.040</td>
+<td>0.65</td>
+<td>0.039</td>
 </tr>
 <tr>
 <td><code>single_source_shortest_path_length</code></td>
 <td>Path of 100,000 nodes</td>
 <td>1.5</td>
-<td>0.011</td>
+<td>0.010</td>
 </tr>
 <tr>
 <td><code>floyd_warshall_numpy</code></td>
 <td>500 nodes, about 2,500 edges</td>
 <td>0.20</td>
-<td>0.0036</td>
+<td>0.0035</td>
 </tr>
 <tr>
 <td><code>ancestors</code></td>
 <td>Links between web pages, 5 million (web-Google)</td>
 <td>0.57</td>
-<td>0.15</td>
+<td>0.14</td>
 </tr>
 <tr>
 <td><code>pagerank</code> with <code>tol=1e-10</code></td>
 <td>The same</td>
 <td>1.2</td>
-<td>0.27</td>
+<td>0.26</td>
 </tr>
 <tr>
 <td><code>intersection</code> with itself</td>
 <td>The same</td>
-<td>0.12</td>
-<td>0.0077</td>
+<td>0.11</td>
+<td>0.0074</td>
 </tr>
 <tr>
 <td><code>inter_community_edges</code>, 100 groups</td>
 <td>500,000 links between people (soc-Epinions1)</td>
-<td>0.57</td>
+<td>0.56</td>
 <td>0.011</td>
 </tr>
 <tr>
@@ -1729,18 +1729,13 @@ on, which <a href="../performance/#the-jit">makes little difference</a> for most
 <td>1.1</td>
 <td>0.040</td>
 </tr>
-<tr>
-<td><code>k_truss</code> with <code>k=4</code></td>
-<td>500,000 edges, very many of them at a few nodes</td>
-<td>1.8</td>
-<td>0.21</td>
-</tr>
 </tbody>
 </table>
 <p>Later calls on the same graph are often a little faster, as it
-<a href="../performance/#what-a-graph-remembers">remembers</a> what it has worked out. Triangles, and clustering of
-undirected graphs, take about as long as before for all nodes. For a few nodes only the edges around them are read:
-<code>nx.triangles(G, nodes)</code> for 100 nodes of a graph with 500,000 edges takes 0.7 milliseconds instead of 130.</p>
+<a href="../performance/#what-a-graph-remembers">remembers</a> what it has worked out.</p>
+<p>The next times are of later calls, on a graph with 500,000 edges, very many of them at a few nodes. <code>nx.k_truss</code> with
+<code>k=4</code> takes 0.21 seconds instead of 1.8, and <code>nx.triangles</code> 0.051 instead of 0.13. For 100 of the nodes,
+<code>nx.triangles(G, nodes)</code> takes 0.7 milliseconds instead of 130, as it reads only the edges around them.</p>
 <h2 id="what-can-break-your-code">What can break your code<a class="headerlink" href="#what-can-break-your-code" title="Permanent link">&para;</a></h2>
 <p>You need Python 3.11, python-graphblas 2026.11.0, suitesparse-graphblas 10.5, NumPy 2.0 and SciPy 1.13, or newer.
 If you use NetworkX, it must be 3.6 or newer. An older suitesparse-graphblas will not do: 9.x gives some wrong

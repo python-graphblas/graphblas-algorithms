@@ -1540,7 +1540,7 @@ and a few of them have very many. Only the paths use weights, and where it says 
 <tr>
 <td>The same with <code>weighted=False</code></td>
 <td>0.02</td>
-<td>0.001</td>
+<td>0.0009</td>
 </tr>
 <tr>
 <td><code>ga.distance_from</code> one place, to all</td>
@@ -1553,23 +1553,28 @@ and a few of them have very many. Only the paths use weights, and where it says 
 <td>0.8</td>
 </tr>
 <tr>
-<td><code>ga.pagerank</code>, <code>ga.component_labels</code></td>
+<td><code>ga.pagerank</code></td>
 <td>0.01</td>
 <td>0.02</td>
 </tr>
 <tr>
+<td><code>ga.component_labels</code></td>
+<td>0.002</td>
+<td>0.003</td>
+</tr>
+<tr>
 <td><code>ga.core_number</code></td>
-<td>0.04</td>
-<td>0.1</td>
+<td>0.01</td>
+<td>0.06</td>
 </tr>
 <tr>
 <td><code>ga.clustering</code></td>
-<td>0.004</td>
+<td>0.005</td>
 <td>0.09</td>
 </tr>
 <tr>
 <td><code>ga.approximate_harmonic_centrality</code></td>
-<td>1.5</td>
+<td>1.4</td>
 <td>0.04</td>
 </tr>
 <tr>
@@ -1594,7 +1599,7 @@ and a few of them have very many. Only the paths use weights, and where it says 
 </tr>
 <tr>
 <td><code>ga.betweenness_centrality</code> with 100 nodes as <code>sources</code></td>
-<td>5</td>
+<td>1.3</td>
 <td>1</td>
 </tr>
 <tr>
@@ -1604,21 +1609,21 @@ and a few of them have very many. Only the paths use weights, and where it says 
 </tr>
 <tr>
 <td><code>ga.edge_betweenness_centrality</code> with 100 nodes</td>
-<td>5</td>
+<td>3</td>
 <td>2</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li><strong>From every node.</strong> With 10,000 people and 100,000 links, <code>ga.closeness_centrality</code> and <code>ga.harmonic_centrality</code> took
-  0.03 seconds, and <code>ga.betweenness_centrality</code> 3. With weights that was 5 seconds, and 25, so say <code>weighted=False</code> if
+  0.025 seconds, and <code>ga.betweenness_centrality</code> 3. With weights that was 5 seconds, and 24, so say <code>weighted=False</code> if
   steps will do. A graph ten times as large takes about a hundred times as long.</li>
 <li><strong>Ends of a path.</strong> <code>targets</code> in <code>ga.distances</code> saves memory. It saves time only where they are near the
   starts.</li>
 <li><strong>Flows.</strong> <code>ga.maximum_flow</code> between two nodes of a graph with a million edges took 0.1 seconds if the edges are
   random, and up to 0.8 in a road-like grid. From one side of a grid to the other, 360,000 edges took 4.5 seconds.</li>
 <li><strong>The weakest place.</strong> With 100,000 nodes and a million random edges, <code>ga.edge_connectivity</code> of the whole graph took
-  0.6 seconds and <code>ga.node_connectivity</code> 2.5. Between two nodes, both took less than 0.2 seconds. By nodes, a dense
+  0.6 seconds and <code>ga.node_connectivity</code> 2.4. Between two nodes, both took less than 0.2 seconds. By nodes, a dense
   graph takes long for its size: 1.7 seconds for 1,000 nodes with 100 neighbors each.</li>
 <li><strong>Every path.</strong> <code>ga.all_simple_paths</code> can go on forever: 12 places that are all linked have 10 million paths between
   any two. Give it a <code>cutoff</code>, the most edges a path may have.</li>
@@ -1634,7 +1639,7 @@ In a large graph, ask for less, or for an estimate. Here <code>some</code> is a 
   <code>ga.edge_betweenness_centrality</code>.</strong> Ask for some nodes, or estimate them all from a sample, as in
   <a href="../important/#in-a-large-graph">Important nodes</a>.</li>
 <li><strong><code>ga.diameter</code>, <code>ga.radius</code>, <code>ga.center</code>, <code>ga.periphery</code>.</strong> Try them if the graph is undirected: on a road-like grid
-  of half a million places they took up to 0.3 seconds without weights, and <code>ga.diameter</code> 4.4 with them. If it is
+  of half a million places they took up to 0.3 seconds without weights, and <code>ga.diameter</code> 4.3 with them. If it is
   directed, or its nodes are much alike, as in a random graph, they search from every node. <code>ga.approximate_diameter(G)</code>
   is quick, never too high, and at least half of the diameter.</li>
 <li><strong><code>ga.eccentricity</code>.</strong> For some nodes, <code>ga.eccentricity(G, nodes=some)</code>.</li>
@@ -1654,10 +1659,10 @@ In a large graph, ask for less, or for an estimate. Here <code>some</code> is a 
 <li><strong><code>ga.simrank_similarity</code>.</strong> <code>ga.node_similarity(G, nodes=some, top_k=10)</code> is another measure, which compares only
   neighbors.</li>
 </ul>
-<p>There is no such way around for <code>ga.load_centrality</code>, <code>ga.closeness_vitality</code>, <code>ga.global_reaching_centrality</code>,
-<code>ga.hyper_wiener_index</code>, <code>ga.gutman_index</code>, <code>ga.schultz_index</code>, <code>ga.number_of_spanning_trees</code>, <code>ga.complement</code>,
-<code>ga.modularity_matrix</code>, <code>ga.google_matrix</code>, the spectra, such as <code>ga.laplacian_spectrum</code>, and centrality by current
-flow, such as <code>ga.current_flow_betweenness_centrality</code>. <code>ga.number_of_walks</code> is quick only for a few steps.</p>
+<p>Most of the others that are "for small graphs" by the <a href="../reference/">API reference</a> have no such way around:
+<code>ga.load_centrality</code>, <code>ga.closeness_vitality</code>, <code>ga.current_flow_betweenness_centrality</code>, <code>ga.subgraph_centrality</code>,
+<code>ga.number_of_spanning_trees</code> and <code>ga.laplacian_spectrum</code>, for example. <code>ga.number_of_walks</code> is quick only for a few
+steps. Those that need a dense matrix of all the nodes raise <code>MemoryError</code> at once if it cannot fit.</p>
 
 
 
