@@ -23,8 +23,8 @@ from .connectivity import (
     minimum_edge_cut,
     minimum_node_cut,
     node_connectivity,
-    stoer_wagner,
     node_disjoint_paths,
+    stoer_wagner,
 )
 from .convert import *
 from .convert_matrix import *

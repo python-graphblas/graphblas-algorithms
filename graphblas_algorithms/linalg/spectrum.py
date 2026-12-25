@@ -1,7 +1,7 @@
 import numpy as np
 import scipy as sp
 
-from ..algorithms._helpers import float_type, no_negative_weights
+from ..algorithms._helpers import float_type, no_negative_weights, to_array
 from .bethehessianmatrix import bethe_hessian_matrix
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import (
@@ -23,7 +23,7 @@ __all__ = [
 
 
 def _dense(A):
-    return A.to_dense(0, float_type(A))  # SciPy solves for FP32 or INT8 in FP32
+    return to_array(A, dtype=float_type(A).np_type)  # SciPy solves for FP32 or INT8 in FP32
 
 
 def _eigenvalues(A):

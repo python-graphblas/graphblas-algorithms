@@ -6,7 +6,13 @@ from scipy.sparse import coo_array, csr_array, diags_array
 from scipy.sparse.linalg import splu
 
 from graphblas_algorithms.algorithms import _elimination
-from graphblas_algorithms.algorithms._elimination import Factors, by_rows, dissect, start
+from graphblas_algorithms.algorithms._elimination import (
+    Factors,
+    by_rows,
+    dissect,
+    start,
+    take_out_nodes,
+)
 
 
 def _symmetric(rows, cols, n):
@@ -204,3 +210,25 @@ def test_too_much_memory_or_time(name, monkeypatch):
     assert Factors(S, S.sum(axis=0) + 1).take_less(inf, 1)
     monkeypatch.setattr(_elimination, name, 1000)
     assert not Factors(S, S.sum(axis=0) + 1).take_less(inf, 1)
+
+
+@pytest.mark.parametrize("n", [0, 1, 2, 64, 65, 66, 200])
+def test_nodes_taken_out_in_blocks(n):
+    """As one by one."""
+    rng = np.random.default_rng(n)
+    W = 10 ** rng.uniform(-20, 20, (n, n)) * (rng.random((n, n)) < 0.1) + np.eye(n, k=-1)
+    A = W.copy()
+    expected = np.ones(n)
+    for k in range(n - 1, 0, -1):
+        expected[k] = A[k, :k].sum()
+        A[:k, :k] += np.outer(A[:k, k], A[k, :k] / expected[k])
+    sums = take_out_nodes(W)
+    np.testing.assert_allclose(sums, expected, rtol=1e-12)
+    np.testing.assert_allclose(np.triu(W, 1), np.triu(A, 1), rtol=1e-12)
+
+
+def test_nodes_that_do_not_lead_to_the_first():
+    W = np.diag(np.ones(99), k=-1)
+    assert (take_out_nodes(W.copy()) == 1).all()
+    W[70, 69] = 0
+    assert (take_out_nodes(W) == [1] + [0] * 70 + [1] * 29).all()

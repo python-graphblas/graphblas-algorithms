@@ -1,10 +1,11 @@
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Vector
+from graphblas import Matrix, Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import _chunks
+from graphblas_algorithms.linalg import laplacianmatrix
 
 
 def definition(P, normalized):
@@ -62,6 +63,15 @@ def test_definition(density, normalized):
     assert 0 < refused < 120
 
 
+@pytest.mark.parametrize("most", [4000, 0])
+def test_every_step_has_the_same_chance(most, monkeypatch):
+    """GraphBLAS gives equal values in an array that cannot be written to."""
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", most)
+    G = ga.DiGraph(Matrix.from_scalar(1, 5, 5))
+    result = ga.directed_laplacian_matrix(G).to_dense(0)
+    np.testing.assert_allclose(result, np.eye(5) - 1 / 5, atol=1e-15)
+
+
 def test_which_walk_is_taken():
     ring = ga.DiGraph.from_coo([0, 1, 2], [1, 2, 0])
     with_loop = ga.DiGraph.from_coo([0, 1, 2, 0], [1, 2, 0, 0])
@@ -92,8 +102,128 @@ def test_nodes_that_are_visited_rarely():
     L = ga.directed_laplacian_matrix(G).to_dense(0)
     np.testing.assert_allclose(L.diagonal(1)[1:-1], -np.sqrt(1 / 8), rtol=1e-12)
     G = ga.DiGraph.from_coo([*range(1199), *range(1200)], [*range(1, 1200), *[0] * 1200])
-    with pytest.raises(ValueError, match="too small for a float"):
+    with pytest.raises(ValueError, match="too rarely for a float"):
         ga.directed_laplacian_matrix(G)
+
+
+def test_chances_that_are_too_small_for_a_float():
+    """The digits of the numbers on the way are lost before a number is 0."""
+    for most, fits in [(140, True), (160, False)]:
+        weights = 10.0 ** np.array([0, most, 0])  # the ends are visited once in 10**most steps
+        G, expected = _there_and_back(4, weights)
+        if fits:
+            result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+            np.testing.assert_allclose(result, expected, atol=1e-14)
+        else:
+            with pytest.raises(ValueError, match="too rarely for a float"):
+                ga.directed_laplacian_matrix(G, walk_type="random")
+
+
+def _there_and_back(n, weights, seed=0):
+    """A path with these weights in both directions, its nodes numbered at random.
+
+    A walk is at each node as often as its weights add up to, so its Laplacian is well known.
+    """
+    order = np.random.default_rng(seed).permutation(n)
+    u, v = np.r_[order[:-1], order[1:]], np.r_[order[1:], order[:-1]]
+    G = ga.DiGraph.from_coo(u, v, np.r_[weights, weights])
+    return G, ga.normalized_laplacian_matrix(ga.Graph(G.matrix)).to_dense(0)
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [[1, 1e15], 3.0 ** -np.arange(29), 3.0 ** -np.arange(599)],
+    ids=["far apart", "30 nodes", "600 nodes"],
+)
+def test_the_numbering_does_not_matter(weights):
+    for seed in range(5):
+        G, expected = _there_and_back(len(weights) + 1, weights, seed)
+        result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+        np.testing.assert_allclose(result, expected, atol=1e-14)
+
+
+@pytest.mark.parametrize("n", [35, 200])
+@pytest.mark.parametrize("step", [1, -1])
+def test_a_walk_that_drifts_to_one_end(n, step):
+    """Each node leads to the next one, and back to the three before it."""
+    P = np.tri(n, k=1) - np.tri(n, k=-4) - np.eye(n)
+    P /= P.sum(axis=1, keepdims=True)
+    # In the long run, the walk goes as often from the first nodes to the others as it comes back
+    visits = np.ones(n)
+    for i in reversed(range(n - 1)):
+        visits[i] = visits[i + 1 :] @ P[i + 1 :, : i + 1].sum(axis=1) / P[i, i + 1]
+    root = np.sqrt(visits)
+    flow = root[:, None] * P / root
+    expected = np.eye(n) - (flow + flow.T) / 2
+    G = ga.DiGraph(Matrix.from_dense(P[::step, ::step], missing_value=0))
+    result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+    np.testing.assert_allclose(result[::step, ::step], expected, atol=1e-14)
+
+
+@pytest.mark.parametrize("weight", [1e-4, 1e-15, 1e-20])
+def test_parts_that_hardly_lead_to_each_other(weight, monkeypatch):
+    weights = np.ones(39)
+    weights[19] = weight
+    G, expected = _there_and_back(40, weights)
+
+    def check(atol):
+        result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+        np.testing.assert_allclose(result, expected, atol=atol)
+
+    check(1e-14)
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", 0)  # as for more nodes
+    if weight == 1e-4:
+        check(1e-6)
+    else:
+        with pytest.raises(ValueError, match="hardly lead to each other"):
+            check(1e-6)
+
+
+@pytest.mark.parametrize("weight", [1e-3, 1e-8, 1e-24])
+def test_clusters_that_hardly_lead_to_each_other(weight, monkeypatch):
+    """The equations for many nodes have an answer that is right, or none."""
+    rng = np.random.default_rng(0)
+    size, answered = 130, 0
+    i = np.arange(4 * size)
+    first = i - i % size
+    for _ in range(8):
+        inside = first + rng.integers(0, size, (3, i.size))
+        to = np.r_[inside.ravel(), first + (i + 1) % size, (i[::size] + size) % i.size]
+        weights = np.r_[np.ones(4 * i.size), np.full(4, weight)]
+        G = ga.DiGraph.from_coo(np.r_[np.tile(i, 4), i[::size]], to, weights, dup_op="max")
+        options = {"walk_type": "random", "normalized": False}
+        expected = ga.directed_laplacian_matrix(G, **options).to_dense(0)
+        with monkeypatch.context() as patch:
+            patch.setattr(laplacianmatrix, "_AFFORDABLE", 0)
+            try:
+                result = ga.directed_laplacian_matrix(G, **options).to_dense(0)
+            except ValueError:
+                continue
+        answered += 1
+        np.testing.assert_allclose(result, expected, rtol=1e-3)
+    assert answered in {1e-3: [8], 1e-8: range(9), 1e-24: [0]}[weight]
+
+
+@pytest.mark.parametrize("factor", [-1e34, 1e-9, np.nan, np.inf])
+def test_a_check_that_is_wrong_itself(factor, monkeypatch):
+    """What rounding does to the second answer may hide what it does to the first."""
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", 0)
+    G, expected = _there_and_back(40, np.ones(39))
+    result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+    np.testing.assert_allclose(result, expected, atol=1e-10)
+    solve, calls = laplacianmatrix.solve, []
+
+    def solve_badly(A, b):
+        x = solve(A, b)
+        calls.append(x)
+        if len(calls) == 2:
+            x[7] *= factor
+        return x
+
+    monkeypatch.setattr(laplacianmatrix, "solve", solve_badly)
+    with pytest.raises(ValueError, match="hardly lead to each other"):
+        ga.directed_laplacian_matrix(G, walk_type="random")
+    assert len(calls) == 2
 
 
 def test_nodes_and_labels():
@@ -125,5 +255,5 @@ def test_a_result_that_does_not_fit(monkeypatch):
     ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(99), range(1, 100)))
     with pytest.raises(MemoryError, match="A dense matrix of 101 by 101"):
         ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(100), range(1, 101)))
-    ring = ga.DiGraph.from_coo(range(200), [*range(1, 200), 0])
-    assert ga.directed_laplacian_matrix(ring).nvals == 600
+    ring = ga.DiGraph.from_coo(range(150), [*range(1, 150), 0])
+    assert ga.directed_laplacian_matrix(ring).nvals == 450

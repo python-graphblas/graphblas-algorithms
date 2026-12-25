@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._helpers import to_array
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import check_dense_nodelist, networkx_errors
@@ -47,4 +48,4 @@ def google_matrix(
     rv = algorithms.google_matrix.unchecked(
         G, nodelist, alpha=alpha, personalization=p, dangling=d, weighted=True
     )
-    return rv.to_dense(fill_value=0)
+    return to_array(rv)

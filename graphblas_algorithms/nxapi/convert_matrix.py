@@ -1,6 +1,7 @@
 import networkx as nx
 import numpy as np
 
+from graphblas_algorithms.algorithms._chunks import check_dense
 from graphblas_algorithms.classes._properties import rowwise
 from graphblas_algorithms.classes._values import PRESERVE, check_fits
 from graphblas_algorithms.classes.digraph import to_graph
@@ -119,6 +120,7 @@ def to_numpy_array(
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)
         A = A[ids, ids].new() if ids.size else type(A)(A.dtype)
+    check_dense(*A.shape, np.full(0, nonedge, dtype).itemsize)
     rows, cols, values = A.to_coo(values=weight is not None, sort=False)
     rv = np.full(A.shape, nonedge, dtype, order)
     if weight is not None:

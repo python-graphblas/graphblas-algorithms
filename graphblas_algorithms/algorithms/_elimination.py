@@ -1,7 +1,8 @@
 """The factors of a graph's Laplacian, by an order of the nodes in which they are small.
 
 They are small for trees, long and thin graphs, grids and roads, where methods that go from node to
-node take many steps. In others they may have most of the entries of a dense matrix.
+node take many steps. In others they may have most of the entries of a dense matrix, and for a dense
+matrix there is `take_out_nodes`.
 """
 
 from functools import cached_property
@@ -18,6 +19,7 @@ _SMALL_PART = 100  # nodes that are not worth another cut
 _FRONT = 0.5  # the most separating nodes for each on the smaller side of a cut
 _MANY = 1000  # neighbors
 _MOST_ROUNDS = 40  # of cutting each part; good cuts take a million nodes apart in about 20
+_BLOCK = 64  # nodes to take out of a dense matrix before the rest of it is updated
 
 
 class Factors:
@@ -295,3 +297,34 @@ def find_leaves(S):
         leaves = parents[degree[parents] == 1]
         result.append(leaves)
     return np.concatenate(result), degree
+
+
+@np.errstate(all="ignore")
+def take_out_nodes(W):
+    """Take one node after the other out of a graph, from the last to the second, all in place.
+
+    `W[i, j]` is the weight from i to j in an array of floats, none of which is negative. What went
+    by way of a node then goes past it, in the shares of its weights to the nodes that are left.
+    Returns the sums of these weights as they were when each node was taken out, and 1 for the first
+    node. `W[:k, k]` is left with the weights to node k at that time. If a sum is 0, no way leads
+    from there to the first node, or its weight is too small for a float, and the sums before it are
+    0 too. If each node leads to an earlier one, no sum is less than that weight.
+
+    This is Gaussian elimination without a subtraction (Grassmann, Taksar and Heyman, 1985), so all
+    numbers keep nearly all their digits, however small they are beside others.
+    """
+    n = len(W)
+    sums = np.zeros(n)
+    sums[:1] = 1
+    for end in range(n, 1, -_BLOCK):
+        start = max(end - _BLOCK, 1)
+        for k in range(end - 1, start - 1, -1):
+            sums[k] = W[k, :k].sum()
+            if sums[k] == 0:
+                return sums
+            W[k, :k] /= sums[k]
+            W[:k, start:k] += np.outer(W[:k, k], W[k, start:k])
+            W[start:k, :start] += np.outer(W[start:k, k], W[k, :start])
+        for rows in [slice(start // 2), slice(start // 2, start)]:  # all at once takes more memory
+            W[rows, :start] += W[rows, start:end] @ W[start:end, :start]
+    return sums

@@ -85,6 +85,7 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     d = A.reduce_rowwise(monoid.plus).new().to_dense()
     zero = np.sqrt(d / d.sum()) if normalized else np.full(n, n**-0.5)
     H = _Laplacian(A, d, normalized)
+    tiny = _TINY * H.diagonal.max()
     scale = Vector.from_dense(d**-0.5).diag()
     S = plus_times(plus_times(scale @ A).new() @ scale).new()
     if n > SMALL and 3 * k <= n:
@@ -95,8 +96,7 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
                 raise
         else:
             if not trouble or n > _AFFORDABLE:
-                num = (values < _TINY * H.diagonal.max()).sum()
-                if num > 0:
+                if (num := (values < tiny).sum()) > 0:
                     values[:num], X[:, :num] = H.by_edges(X[:, :num])
                 return values, X, trouble
     check_dense(n, n)
@@ -104,11 +104,11 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     # Making the eigenvalue 0 larger than all others takes it out of the way
     L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
     values, X = np.linalg.eigh(L)
-    if values[0] < _TINY * H.diagonal.max():
+    if values[0] < tiny:
         # Rounding in `L` mixes the vectors, most of all those with nearly the same value. So find
         # the values again in the span of all tiny ones and some more. Of a vector outside, with
         # the value `v`, those have a part of about `rounding / v`, which adds `rounding**2 / v`.
-        num = min((values < _TINY * H.diagonal.max()).sum() + 50, n - 1)
+        num = min((values < tiny).sum() + 50, n - 1)
         others = max(values[num], 0)
         values[:num], X[:, :num] = H.by_edges(X[:, :num])
         H.check_size(np.sqrt(values[0] * others), dense=True)
@@ -118,8 +118,9 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
 
 def _by_iterations(H, S, zero, k, tol, max_iter, seed):
     """`smallest` by products with `S`, or by solving equations if that takes less."""
+    n = len(zero)
     rng = np.random.default_rng(seed)
-    search = _Search(len(zero), max_iter, rng, H)
+    search = _Search(n, max_iter, rng, H)
 
     def by_products():
         if H.normalized:
@@ -129,10 +130,10 @@ def _by_iterations(H, S, zero, k, tol, max_iter, seed):
     result = by_products()
     if result[2] and H.takes_less(inf):
         if H.factors.make():
-            result = _by_solving(H, zero, k, tol, _Search(len(zero), _MOST_SOLUTIONS, rng))
-        if result[2] and len(zero) > _AFFORDABLE:
+            result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
+        if result[2] and n > _AFFORDABLE:
             # It cannot tell values apart that differ by too many orders of magnitude
-            search = _Search(len(zero), max_iter - search.steps, rng)
+            search = _Search(n, max_iter - search.steps, rng)
             result = by_products()
     return result
 

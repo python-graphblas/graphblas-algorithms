@@ -80,6 +80,7 @@ def minimum_edge_cut(G, source=None, target=None):
     An edge of an undirected graph appears once, with its end on the side of `source` as its row.
     Without the two nodes, these are the fewest edges to remove so that some node no longer reaches
     some other. There may be other sets of as few edges. There are `edge_connectivity` of them.
+    Weights do not count. They do in `minimum_cut` and `global_minimum_cut`.
 
     Raises PointlessConcept if the graph has no nodes.
     """
@@ -147,9 +148,9 @@ def global_minimum_cut(G, *, weighted=True):
     Notes
     -----
     This goes over the edges in the order of Stoer and Wagner's algorithm, and then joins all nodes
-    that no smaller cut can part, not only two (Nagamochi, Ono and Ibaraki, 1994). It is most often
-    done after a few times. If weights differ, but add up to the same at each node, it can take as
-    many times as there are nodes.
+    that no smaller cut can part, not only two (Nagamochi, Ono and Ibaraki, 1994). A few such rounds
+    are most often enough. If weights differ, but add up to the same at each node, it can take as
+    many rounds as there are nodes.
     """
     G = as_undirected_graph(G, weighted=weighted)
     n = len(G)

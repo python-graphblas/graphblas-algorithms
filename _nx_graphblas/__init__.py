@@ -605,6 +605,7 @@ _additional_docs = {
     "node_attribute_xy": "Results may be in a different order from NetworkX's.",
     "node_degree_xy": "Results may be in a different order from NetworkX's.",
     "node_disjoint_paths": "``auxiliary`` and ``residual`` are not supported.\n\nAmong several sets of paths, the one returned may differ from NetworkX's.",
+    "number_of_spanning_trees": "NetworkX's number can be far off for a directed graph, or for weights of very different sizes. This one is not, unless a weight is negative.",
     "number_of_walks": "The call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. ``graphblas_algorithms.number_of_walks`` returns a matrix, which takes less memory.",
     "overlap_weighted_projected_graph": "NetworkX graphs with node data are not supported.",
     "percolation_centrality": "With ``weight``, every cycle needs a positive total weight, so an undirected graph needs positive weights.\n\nWith negative weights, values may differ from NetworkX's.",

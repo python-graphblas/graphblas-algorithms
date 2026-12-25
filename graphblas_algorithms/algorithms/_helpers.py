@@ -20,6 +20,8 @@ from graphblas_algorithms.classes._properties import (  # noqa: F401
 from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
 from graphblas_algorithms.classes.graph import _way_in
 
+from ._chunks import check_dense
+
 _ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
 
@@ -180,6 +182,21 @@ def float_type(x):
     keep their imaginary parts in FC64.
     """
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
+
+
+def writable(values):
+    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
+    return np.require(values, requirements="W")
+
+
+def to_array(A, fill_value=0, dtype=None):
+    """The Matrix `A` as an array that can be written to, or MemoryError if it surely does not fit.
+
+    For a sparse `A` there are two such arrays for a while, and one that is not sparse is as large.
+    """
+    dtype = A.dtype.np_type if dtype is None else np.dtype(dtype)
+    check_dense(*A.shape, 2 * dtype.itemsize)
+    return writable(A.to_dense(fill_value, dtype))
 
 
 def axb_options(mask, method="gustavson"):

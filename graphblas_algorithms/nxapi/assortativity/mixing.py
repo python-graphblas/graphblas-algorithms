@@ -2,6 +2,8 @@ import numpy as np
 from graphblas import Vector
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._chunks import check_dense
+from graphblas_algorithms.algorithms._helpers import to_array
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .pairs import (  # noqa: F401 (NetworkX's module has the last two too)
@@ -44,11 +46,12 @@ def _to_dict(values, counts, normalized):
 
 
 def _to_array(values, counts, normalized, mapping):
-    result = counts.to_dense(fill_value=0, dtype=float)
+    result = to_array(counts, dtype=float)
     if mapping is not None:
         known = [i for i, value in enumerate(values) if value in mapping]
         index = [mapping[values[i]] for i in known]
         by_value = result
+        check_dense(len(mapping), len(mapping))
         result = np.zeros((len(mapping), len(mapping)))
         result[np.ix_(index, index)] = by_value[np.ix_(known, known)]
     return result / result.sum() if normalized else result

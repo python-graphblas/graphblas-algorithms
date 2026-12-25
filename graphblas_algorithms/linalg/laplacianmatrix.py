@@ -1,10 +1,18 @@
 import numpy as np
-from graphblas import Vector, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.semiring import plus_times
 
 from ..algorithms._chunks import check_dense
-from ..algorithms._helpers import as_directed_graph, as_graph, float_type, no_negative_weights
-from ..algorithms._linear import solve
+from ..algorithms._elimination import take_out_nodes
+from ..algorithms._helpers import (
+    as_directed_graph,
+    as_graph,
+    float_type,
+    no_negative_weights,
+    to_array,
+    writable,
+)
+from ..algorithms._linear import multiply, solve
 from ..algorithms.components import is_strongly_connected
 from ..algorithms.dag import is_aperiodic
 from ..algorithms.exceptions import GraphBlasAlgorithmException
@@ -17,6 +25,13 @@ __all__ = [
     "magnetic_laplacian_matrix",
     "normalized_laplacian_matrix",
 ]
+
+_AFFORDABLE = 4000  # nodes: to take them out one by one takes a second
+_HIDDEN = (
+    "Rounding hides how often the walk is at each node: some are visited too rarely for a float, "
+    "or some parts of the graph hardly lead to each other, or alpha is almost 1, or there are "
+    "negative weights"
+)
 
 
 def row_sums(A):
@@ -35,7 +50,8 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
     `A` is the `adjacency_matrix` for the same arguments, so the sums are of weights, or out-degrees
     if not `weighted`, and edges to nodes that are not among `nodes` do not count. A missing entry
     is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
-    Weights may be negative, but then so may eigenvalues.
+    Weights may be negative, but then so may eigenvalues. For a directed graph it is not symmetric:
+    see `directed_laplacian_matrix` and `magnetic_laplacian_matrix`.
 
     Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.
     """
@@ -69,7 +85,8 @@ def directed_laplacian_matrix(
     2005). The walk takes each outgoing edge as often as its weight says.
 
     This is for small graphs, or for few `nodes`, as the result of a "pagerank" walk has all
-    `n**2` entries, and that is the walk if `G` is not strongly connected.
+    `n**2` entries, and that is the walk if `G` is not strongly connected. For up to 4,000 nodes,
+    nearly all digits are right. For more, three are certain, and usually there are many more.
 
     Parameters
     ----------
@@ -99,7 +116,9 @@ def directed_laplacian_matrix(
     GraphBlasAlgorithmException
         If the nodes are not strongly connected and `walk_type` needs that.
     ValueError
-        If a weight is negative, or if a node is visited so rarely that a float cannot hold it.
+        If a weight is negative, or if a node is visited too rarely for a float. With more than
+        4,000 nodes or an `alpha` of almost 1, also if parts of the graph hardly lead to each other,
+        so that three digits of the result are not certain.
     """
     G = as_directed_graph(G, weighted=weighted)
     G = G.with_matrix(select.valuene(G._A, 0).new())
@@ -112,15 +131,16 @@ def directed_laplacian_matrix(
         raise ValueError(f'walk_type must be "random", "lazy" or "pagerank"; got {walk_type!r}')
     A = adjacency_matrix(G, nodes, weighted=weighted, dtype=float)
     A.name = "directed_laplacian_matrix"
-    if A.nrows == 0:
+    n = A.nrows
+    if n == 0:
         return A
     P = (unary.minv(row_sums(A)).new() * A).new()
     if walk_type == "pagerank":
         if not 0 < alpha < 1:
-            raise ValueError("alpha must be between 0 and 1")
-        check_dense(A.nrows, A.nrows, 52)  # as measured
+            raise ValueError(f"alpha must be between 0 and 1; got {alpha}")
+        check_dense(n, n, 52)  # as measured
         # Each node gets the same from where the walk goes to a random node, whatever that is
-        into, start = (P.T * alpha).new(), np.ones(A.nrows)
+        visits = _solve((P.T * alpha).new(), np.ones(n))
         P = google_matrix.unchecked(A, alpha=alpha, weighted=True)
     else:
         if A.nvals == 0 or not is_strongly_connected(A):
@@ -128,23 +148,10 @@ def directed_laplacian_matrix(
                 f'A "{walk_type}" walk needs nodes that are strongly connected by edges whose '
                 'weight is not 0. `walk_type="pagerank"` is for any graph'
             )
-        # How often the walk is at each node for each time at the first
-        into = select.rowgt(select.colgt(P.T.new(), 0).new(), 0).new()
-        start = P[0, :].new()
-        start[0] = 1
-        start = start.to_dense(0.0)
-    visits = solve(into, start)
-    if visits is None:
-        raise GraphBlasAlgorithmException(
-            "The walk takes too long to get around, and with so many nodes it would take too much "
-            'memory to find where it is in the long run. `walk_type="pagerank"` is easier'
-        )
+        visits = _visits(P)
     visits /= visits.sum()
     if not visits.min() > 0:  # or NaN
-        raise ValueError(
-            "How often the walk is at some node is no positive number: it is too small for a "
-            "float, or there are negative weights"
-        )
+        raise ValueError(_HIDDEN)
     d = Vector.from_dense(visits)
     if normalized:
         root = unary.sqrt(d).new()
@@ -157,6 +164,65 @@ def directed_laplacian_matrix(
     L = _laplacian(d, (binary.plus(flow | flow.T) / 2).new(), "directed_laplacian_matrix")
     # A step that stays is as no step, so half of them only halve the result
     return (L / 2).new(name=L.name) if walk_type == "lazy" else L
+
+
+def _visits(P):
+    """How often a walk with the chances `P` is at each node in the long run, beside the others."""
+    if (n := P.nrows) <= _AFFORDABLE:
+        W = to_array(P)
+        sums = take_out_nodes(W)
+        visits = np.ones(n)
+        with np.errstate(all="ignore"):
+            for k in range(1, n):
+                visits[k] = visits[:k] @ W[:k, k] / sums[k]
+            # Numbers on the way can be as small as this, whatever the order of the nodes, and the
+            # least that a float holds have few digits
+            least = unary.abs(P).new().reduce_scalar(monoid.min).new().get(0)
+            if not visits.min() / visits.sum() * least > 1e-290:
+                raise ValueError(_HIDDEN)
+        return visits
+    # For each time at a node where it often is, as it is after some steps from anywhere. Beside one
+    # where it hardly is, the others would be so large that rounding hides them.
+    chance = np.ones(n)
+    for _ in range(50):
+        chance = (chance + multiply(P.T, chance)) / 2
+    often = chance.argmax()
+    rows, cols, values = P.to_coo()
+    others = (rows != often) & (cols != often)
+    into = Matrix.from_coo(cols[others], rows[others], values[others], nrows=n, ncols=n)
+    start = writable(P[often, :].new().to_dense(0.0))
+    start[often] = 1
+    return _solve(into, start)
+
+
+def _solve(into, start):
+    """The `x` with `x = into @ x + start`, or an error if three digits of each are not certain.
+
+    No number in `into` or `start` is negative, so none in the answer is.
+    """
+    try:
+        visits = solve(into, start)
+        more = None if visits is None else solve(into, visits)
+    except np.linalg.LinAlgError:
+        raise ValueError(_HIDDEN) from None
+    if visits is None:
+        raise GraphBlasAlgorithmException(
+            "The walk takes too long to get around, and with so many nodes it would take too much "
+            'memory to find where it is in the long run. `walk_type="pagerank"` is easier'
+        )
+    if more is None or not (visits.min() > 0 and more.min() > 0):  # or NaN
+        raise ValueError(_HIDDEN)
+    with np.errstate(all="ignore"):
+        # What is wrong at each node, as a share of its value, with some for what rounding hides.
+        # On the way to the others, it grows by `more / visits` at most.
+        wrong = np.abs(multiply(into, visits) + start - visits) / visits + 4 * np.finfo(float).eps
+        grows = more / visits
+        # `more` may be wrong too. These are 1 if it is right, and else it is still such a bound if
+        # it is divided by the least of them.
+        enough = (more - multiply(into, more)) / visits
+        if not (enough.min() > 0.5 and wrong.max() * grows.max() / enough.min() <= 1e-3):
+            raise ValueError(_HIDDEN)
+    return visits
 
 
 def magnetic_laplacian_matrix(G, nodes=None, *, q=0.25, normalized=False, weighted=True):

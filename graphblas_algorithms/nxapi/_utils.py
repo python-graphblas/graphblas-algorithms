@@ -14,6 +14,7 @@ from networkx.utils import create_py_random_state
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import exceptions
 from graphblas_algorithms.algorithms._chunks import normalize_chunksize
+from graphblas_algorithms.algorithms._helpers import writable
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
@@ -201,7 +202,7 @@ def needs_positive_weights(bound, *, zero=False):
 
 
 def weights_of_0(bound):
-    """The `should_run` rule where an edge of weight 0 is one for NetworkX and none here, or back.
+    """The `should_run` rule if an edge of weight 0 counts either here or in NetworkX, not in both.
 
     Some of its functions read the "weight" of an edge without a `weight` argument.
     """
@@ -342,11 +343,6 @@ def undeclared_weight(bound):
     return None
 
 
-def writable(values):
-    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
-    return np.require(values, requirements="W")
-
-
 def to_scipy(A):
     """The Matrix `A` as a SciPy CSR array that the caller can write to."""
     rv = gb_io.to_scipy_sparse(A)
@@ -456,8 +452,6 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     labels = kwargs.get("id_to_key")
     if labels is not None and any(label is None for label in labels):
         raise ValueError("None cannot be a node")
-    try:
+    # For a label that is missing, or a value that is not a number: NetworkX may take them
+    with left_to_networkx(TypeError, ValueError):
         return constructor(source, target, **kwargs)
-    except (TypeError, ValueError) as exc:
-        # A label that is missing, or a value that is not a number: NetworkX may take them.
-        raise NotImplementedError(str(exc)) from exc
