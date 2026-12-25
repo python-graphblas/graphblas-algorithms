@@ -51,10 +51,11 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 | `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.1       | 0.040  |
 
 Later calls on the same graph are often a little faster, as it
-[remembers](performance.md#what-a-graph-remembers) what it has worked out. These are later calls, on a graph with
-500,000 edges, very many of them at a few nodes. `nx.k_truss` with `k=4` takes 0.21 seconds instead of 1.8, and
-`nx.triangles` 0.051 instead of 0.13. For 100 of the nodes `nx.triangles(G, nodes)` takes 0.7 milliseconds instead of
-130, as it reads only the edges around them.
+[remembers](performance.md#what-a-graph-remembers) what it has worked out.
+
+The next times are of later calls, on a graph with 500,000 edges, very many of them at a few nodes. `nx.k_truss` with
+`k=4` takes 0.21 seconds instead of 1.8, and `nx.triangles` 0.051 instead of 0.13. For 100 of the nodes,
+`nx.triangles(G, nodes)` takes 0.7 milliseconds instead of 130, as it reads only the edges around them.
 
 ## What can break your code
 
