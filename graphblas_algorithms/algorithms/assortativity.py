@@ -194,19 +194,22 @@ def _mix_degrees(G, x, y, *, weighted, nodes, keys=None):
 
 
 def _at_keys(G, kind, degrees, keys):
+    weights = G._A.to_coo(rows=False, columns=False)[2]
+    if (weights == np.floor(weights)).all():
+        return degrees  # sums of whole numbers are exact
     size = np.abs(degrees)
     if G.get_property("has_negative_edges+"):
         # Where weights cancel, the rounding is that of the weights
         H = G.with_matrix(G._A.apply(unary.abs))
         size = _degrees(H, kind, weighted=True).to_dense(fill_value=0)
-    # Each of up to `len(G)` additions may round. For a node with 100,000 edges it can be 2e-12
-    rounding = max(_ROUNDING, len(G) * np.finfo(float).eps)
-    if G._A.dtype == dtypes.FP32:  # added in float32 for the keys, but in float64 for `degrees`
-        rounding = 1e-5
+    # Two sums of `num` numbers, added in any order, differ by less than `num * eps * size`. The key
+    # may also be from another node, if `degree_mixing` took both degrees for one
+    num = _degrees(G, kind).to_dense(fill_value=0)
+    rounding = np.maximum(num * float(np.finfo(weights.dtype).eps), _ROUNDING) * size
     above = np.searchsorted(keys, degrees).clip(max=keys.size - 1)
     above, below = keys[above], keys[(above - 1).clip(min=0)]
     nearest = np.where(degrees - below < above - degrees, below, above)
-    return np.where(np.abs(nearest - degrees) < rounding * size, nearest, degrees)
+    return np.where(np.abs(nearest - degrees) < rounding, nearest, degrees)
 
 
 def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, nodes=None):

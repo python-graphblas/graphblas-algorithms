@@ -188,10 +188,10 @@ def test_mapping_finds_sums_in_float32():
             np.testing.assert_array_equal(_by_tenth(result, keys), expected)
 
 
-def _mix(edges, mapping):
+def _mix(edges, mapping, **kwargs):
     G = nx.DiGraph()
     G.add_weighted_edges_from(edges)
-    kwargs = {"weight": "weight", "normalized": False, "backend": "graphblas"}
+    kwargs |= {"weight": "weight", "normalized": False, "backend": "graphblas"}
     return nx.degree_mixing_matrix(G, mapping=mapping, **kwargs).tolist()
 
 
@@ -203,8 +203,9 @@ def test_mapping_leaves_out_other_degrees():
     # Also where another edge has a negative weight
     edges = [("a", "b", 1e12), ("c", "d", 0.5), ("e", "f", 0.01), ("g", "h", -1.0)]
     assert _mix(edges, {1e12: 0, 0.01: 1, -1.0: 2}) == [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-    edges = [(0, 1, np.float32(50_000)), (2, 3, np.float32(50_001))]
-    assert _mix(edges, {50_000: 0}) == [[1]]
+    # Whole numbers are exact, also where so many in float32 could be off by 3 in all
+    edges = [(i, "ab"[k], np.float32(1)) for k in range(2) for i in range(5000 + k)]
+    assert _mix(edges, {2: 0, 5000: 1}) == [[0, 5000], [0, 0]]
 
 
 def test_an_exact_key_comes_first():
@@ -220,10 +221,27 @@ def test_mapping_adds_two_degrees_with_one_key():
     assert _mix(some, {0.0: 0, 0.4: 1, -0.1: 2, -0.3: 3, 1: 4})[0] == [0, 2, 2, 1, 0]
 
 
-def test_mapping_finds_a_node_with_many_edges():
-    n = 100_000  # the sum was off by 1.9e-12 of its size
-    G = ga.DiGraph.from_coo(np.arange(1, n + 1), np.zeros(n, int), np.full(n, 0.1))
-    mapping = {0.1: 0, math.fsum([0.1] * n): 1}
+def test_mapping_finds_whole_degrees_of_fractions():
+    # Less than 1 in floats, but SuiteSparse adds these weights in an order that gives 1
+    edges = [(i, j, w) for i in "abc" for j, w in zip("abc", [0.7, 0.2, 0.1], strict=True)]
+    assert _mix(edges, {0.7 + 0.2 + 0.1: 0}, x="out", y="out") == [[9]]
+
+
+def test_mapping_finds_the_degrees_of_this_backend():
+    # 0.3 and 10.7 - 10.4 count as one degree, and the least of them is the key
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([("a", "x", 0.3), ("b", "y", 10.7), ("b", "z", -10.4)])
+    degrees = nx.degree_mixing_dict(G, weight="weight", backend="graphblas")
+    assert sorted(degrees) == [-10.4, 10.7 - 10.4, 10.7]
+    assert np.sum(_mix(G.edges(data="weight"), {key: i for i, key in enumerate(degrees)})) == 3
+
+
+@pytest.mark.parametrize("dtype", [np.float32, float])
+def test_mapping_finds_a_node_with_many_edges(dtype):
+    n = 100_000  # added one by one, equal weights are all rounded the same way
+    weights = np.full(n, 0.1, dtype)
+    G = ga.DiGraph.from_coo(np.arange(1, n + 1), np.zeros(n, int), weights)
+    mapping = {weights[0]: 0, np.cumsum(weights, dtype=dtype)[-1]: 1}
     kwargs = {"weight": "weight", "mapping": mapping, "normalized": False}
     assert nx.degree_mixing_matrix(G, **kwargs).tolist() == [[0, n], [0, 0]]
 
