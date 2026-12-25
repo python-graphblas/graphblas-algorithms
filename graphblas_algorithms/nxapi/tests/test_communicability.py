@@ -74,18 +74,23 @@ def test_what_no_walk_joins():
     assert result[3] == result[4] == 0
 
 
-def test_edges_of_weight_0():
-    """They are no edges for NetworkX in some of these functions, which a bare call keeps."""
-    G = nx.Graph([(0, 1), (1, 2), (2, 0)], weight=3)
-    G.add_edge(2, 3, weight=0)
+@pytest.mark.parametrize("func", FUNCTIONS)
+def test_edges_of_weight_0(func):
+    """They are no edges for NetworkX, which a bare call keeps."""
+
+    def answer(G, **kwargs):
+        result = func(G, **kwargs)
+        return result[0] if func in FUNCTIONS[:2] else result
+
+    G = nx.Graph([(0, 1), (1, 2), (2, 3), (3, 0)], weight=3)
+    G.add_edge(0, 2, weight=0)
     H = nx.Graph([*G.edges])
+    expected = answer(G, backend="networkx")
     with nx.config.backend_priority(algos=["graphblas"]):
-        for func in FUNCTIONS[2:5]:
-            expected = func(G, backend="networkx")
-            assert func(G) == pytest.approx(expected)
-            assert func(H) != pytest.approx(expected)
-            assert func(ga.Graph.from_networkx(G, weight="weight")) == pytest.approx(func(H))
-        assert nx.communicability(G) == nx.communicability(H)
+        assert answer(G) == pytest.approx(expected)
+        assert answer(ga.Graph.from_networkx(G, weight="weight")) == pytest.approx(answer(H))
+        if func is not nx.communicability:  # which counts them from NetworkX 3.7 on
+            assert answer(H) != pytest.approx(expected)
 
 
 def test_nodes_that_are_far_apart():

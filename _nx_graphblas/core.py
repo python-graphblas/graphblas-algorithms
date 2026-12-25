@@ -197,7 +197,9 @@ _ADDITIONAL_DOCS = {
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "cartesian_product": _NO_NX_EDGE_DATA,
-    "communicability": _TOO_MANY_WALKS,
+    "communicability": _join(
+        _TOO_MANY_WALKS, "Edges of weight 0 count, unlike in NetworkX before 3.7."
+    ),
     "communicability_betweenness_centrality": _join(
         "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``. Graphs with "
         "nodes some 160 edges apart or more, or with some 700 neighbors or more, are not "

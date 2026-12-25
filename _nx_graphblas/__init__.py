@@ -495,7 +495,7 @@ _additional_docs = {
     "cartesian_product": "NetworkX graphs with edge data are not supported.",
     "collaboration_weighted_projected_graph": "NetworkX graphs with node data are not supported.",
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
-    "communicability": "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported.",
+    "communicability": "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported.\n\nEdges of weight 0 count, unlike in NetworkX before 3.7.",
     "communicability_betweenness_centrality": "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``. Graphs with nodes some 160 edges apart or more, or with some 700 neighbors or more, are not supported, nor are some with a little less of both.\n\nEdges of weight 0 count, unlike in NetworkX.",
     "communicability_exp": "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported.\n\nEdges of weight 0 count, unlike in NetworkX.",
     "compose": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf any graph has edge data, edges without the attribute get it, set to 1.",
