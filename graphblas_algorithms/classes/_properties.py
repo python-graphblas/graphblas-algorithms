@@ -127,6 +127,9 @@ def _by_degree(G):
     if A.nvals < 20_000:
         return None
     counts = A.reduce_rowwise(agg.count).new()
+    # As in a grid or a road map. The rule below, whose limit is 8 or more, takes longer to say no.
+    if counts.reduce(monoid.max).get(0) <= 8:
+        return None
     degrees = counts.to_coo(indices=False)[1].astype(np.int64)
     # The degree of the middle one of the nodes, and of the middle one of all ends of edges. A few
     # nodes with very many edges change neither, and are no reason to sort: in a dot product,
