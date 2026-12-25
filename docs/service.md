@@ -74,11 +74,12 @@ Threads may share a graph and call algorithms on it at the same time.
 - **NumPy on macOS:** conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several Python
   threads call `np.linalg.inv` or `np.linalg.solve` at once. What runs beside them can go wrong too, such as
   `ga.all_pairs_effective_resistance`. `conda list openblas` shows your version. 0.3.34 repairs this, but not the next
-  one. If you cannot upgrade, set `OMP_NUM_THREADS=1` before Python starts (`OPENBLAS_NUM_THREADS=1` does not help), then raise
-  `gb.ss.config["nthreads"]` for GraphBLAS.
+  one. If you cannot upgrade, set `OMP_NUM_THREADS=1` before Python starts (`OPENBLAS_NUM_THREADS=1` does not help),
+  then raise `gb.ss.config["nthreads"]` for GraphBLAS.
 - **OpenBLAS up to 0.3.34, with two threads or more,** can end the process while a function such as
   `ga.effective_graph_resistance` or `ga.kemeny_constant` inverts a large dense matrix: on macOS from about 12,000 nodes
-  with two threads, and 16,000 with three. With one it does not, so set `OMP_NUM_THREADS=1` and then `nthreads`, as above.
+  with two threads, and 16,000 with three. With one it does not, so set `OMP_NUM_THREADS=1` and then `nthreads`, as
+  above.
 
 **Set `sys.setswitchinterval(0.0002)` at the start.** A call gives up Python's lock many times, and to get it back from
 a thread that is busy in Python it waits up to this long, by default 5 ms. Beside three such threads, a new version took

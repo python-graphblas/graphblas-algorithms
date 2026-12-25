@@ -509,7 +509,7 @@ _additional_docs = {
     "current_flow_closeness_centrality": "Negative and zero weights are not supported.",
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
-    "degree_mixing_matrix": "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ. If the weights are not whole numbers, rounding can make one degree come out as several, so there can be more rows than in NetworkX. With ``mapping``, even one made from ``G.degree(weight=...)``, many edges may then be left out without an error.",
+    "degree_mixing_matrix": "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ. If the weights are not whole numbers, rounding can make several rows of one degree. With ``mapping``, even one made from ``G.degree(weight=...)``, many edges may then be left out without an error.",
     "dfs_edges": "Unless ``sort_neighbors`` is given, the tree, the order of its edges and, with ``depth_limit``, the nodes in it may differ from NetworkX's.",
     "dfs_labeled_edges": "Unless ``sort_neighbors`` is given, the order and, with ``depth_limit``, the nodes that are reached may differ from NetworkX's.",
     "dfs_postorder_nodes": "Unless ``sort_neighbors`` is given, the order and, with ``depth_limit``, the nodes that are reached may differ from NetworkX's.",
