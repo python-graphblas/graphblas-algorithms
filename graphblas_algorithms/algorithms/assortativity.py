@@ -165,6 +165,9 @@ def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     kind of degree of the first node, and `y` of the second ("in", "out" or "in+out"). An undirected
     edge counts once in each direction, and a self-loop once. With `nodes`, count only the edges
     between them.
+
+    With `weighted`, a degree is the sum of the weights. Unless they are whole numbers, rounding can
+    differ between nodes and between calls, so that one degree is listed as several.
     """
     G = as_graph(G)
     ids = np.arange(len(G)) if nodes is None else G.list_to_ids(nodes)
