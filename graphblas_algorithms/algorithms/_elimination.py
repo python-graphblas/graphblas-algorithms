@@ -307,7 +307,8 @@ def take_out_nodes(W):
     by way of a node then goes past it, in the shares of its weights to the nodes that are left.
     Returns the sums of these weights as they were when each node was taken out, and 1 for the first
     node. `W[:k, k]` is left with the weights to node k at that time. If a sum is 0, no way leads
-    from there to the first node, and the sums before it are 0 too.
+    from there to the first node, or its weight is too small for a float, and the sums before it are
+    0 too. If each node leads to an earlier one, no sum is less than that weight.
 
     This is Gaussian elimination without a subtraction (Grassmann, Taksar and Heyman, 1985), so all
     numbers keep nearly all their digits, however small they are beside others.

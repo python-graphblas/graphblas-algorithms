@@ -81,6 +81,23 @@ def test_a_path_with_weights_of_all_sizes(cls):
         assert result == pytest.approx(expected, rel=1e-13, abs=0)
 
 
+@pytest.mark.parametrize(("n", "back"), [(40, 1e9), (400, 10), (2000, 1.5)])
+def test_a_path_with_greater_weights_back(n, back):
+    """Without the path to a node, what is left of the others is too small for a float."""
+    for seed in range(4):
+        order = np.random.default_rng(seed).permutation(n)
+        if seed == 0:
+            order.sort()
+        elif seed == 1:
+            order = np.sort(order)[::-1]
+        ends = np.r_[order[:-1], order[1:]], np.r_[order[1:], order[:-1]]
+        G = ga.DiGraph.from_coo(*ends, np.repeat([1.0, back], n - 1))
+        result = ga.number_of_spanning_trees(G, root=int(order[0]), weighted=True)
+        assert result == pytest.approx(1, rel=1e-12)
+        # From the other end it is a power of `back`, above 1e350
+        assert ga.number_of_spanning_trees(G, root=int(order[-1]), weighted=True) == math.inf
+
+
 @pytest.mark.parametrize("loops", [False, True])
 def test_complete_graphs(loops):
     i, j = np.nonzero(np.ones((9, 9)) - np.eye(9) * (not loops))
