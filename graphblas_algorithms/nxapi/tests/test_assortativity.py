@@ -278,22 +278,30 @@ def test_repeated_index_without_a_backend_named():
     assert Dispatcher.should_run("degree_mixing_matrix", (G,), kwargs) is True
 
 
-@pytest.mark.parametrize("weight", [None, "weight"])
-def test_mapping_of_another_type(weight):
+@pytest.mark.parametrize(
+    ("func", "kwargs"),
+    [
+        (nx.degree_mixing_matrix, {}),
+        (nx.degree_mixing_matrix, {"weight": "weight"}),
+        (nx.attribute_mixing_matrix, {"attribute": "size"}),
+    ],
+)
+def test_mapping_of_another_type(func, kwargs):
     """NetworkX asks for its length and `items()`. To iterate a Series gives values, not keys."""
     pd = pytest.importorskip("pandas")
     G, _ = _tenths(nx.Graph)
-    degrees = sorted({degree for _, degree in G.degree(weight=weight)})
-    kwargs = {"weight": weight, "normalized": False}
+    nx.set_node_attributes(G, dict(G.degree), "size")
+    values = sorted({degree for _, degree in G.degree(weight=kwargs.get("weight"))})
     for step in [1, 2]:
-        mapping = {degree: i // step for i, degree in enumerate(degrees)}
-        arrays = {degree: np.array(i) for degree, i in mapping.items()}
+        mapping = {value: i // step for i, value in enumerate(values)}
+        arrays = {value: np.array(i) for value, i in mapping.items()}
         for other in [pd.Series(mapping), arrays]:
             for options in [{"backend_priority": ["graphblas"]}, {}]:
-                graph = G if options else native(G)
+                graph = G if options else native(G, node_attrs="size")
                 with nx.config(**options):
-                    expected = nx.degree_mixing_matrix(graph, mapping=mapping, **kwargs)
-                    result = nx.degree_mixing_matrix(graph, mapping=other, **kwargs)
+                    expected = func(graph, mapping=mapping, normalized=False, **kwargs)
+                    result = func(graph, mapping=other, normalized=False, **kwargs)
+                assert expected.any()
                 np.testing.assert_array_equal(result, expected)
 
 
