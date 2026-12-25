@@ -106,6 +106,19 @@ def test_nodes_that_are_visited_rarely():
         ga.directed_laplacian_matrix(G)
 
 
+def test_chances_that_are_too_small_for_a_float():
+    """The digits of the numbers on the way are lost before a number is 0."""
+    for most, fits in [(140, True), (160, False)]:
+        weights = 10.0 ** np.array([0, most, 0])  # the ends are visited once in 10**most steps
+        G, expected = _there_and_back(4, weights)
+        if fits:
+            result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+            np.testing.assert_allclose(result, expected, atol=1e-14)
+        else:
+            with pytest.raises(ValueError, match="too rarely for a float"):
+                ga.directed_laplacian_matrix(G, walk_type="random")
+
+
 def _there_and_back(n, weights, seed=0):
     """A path with these weights in both directions, its nodes numbered at random.
 

@@ -169,12 +169,17 @@ def directed_laplacian_matrix(
 def _visits(P):
     """How often a walk with the chances `P` is at each node in the long run, beside the others."""
     if (n := P.nrows) <= _AFFORDABLE:
-        P = to_array(P)
-        sums = take_out_nodes(P)
+        W = to_array(P)
+        sums = take_out_nodes(W)
         visits = np.ones(n)
-        with np.errstate(all="ignore"):  # what does not fit in a float is refused later
+        with np.errstate(all="ignore"):
             for k in range(1, n):
-                visits[k] = visits[:k] @ P[:k, k] / sums[k]
+                visits[k] = visits[:k] @ W[:k, k] / sums[k]
+            # Numbers on the way can be as small as this, whatever the order of the nodes, and the
+            # least that a float holds have few digits
+            least = unary.abs(P).new().reduce_scalar(monoid.min).new().get(0)
+            if not visits.min() / visits.sum() * least > 1e-290:
+                raise ValueError(_HIDDEN)
         return visits
     # For each time at a node where it often is, as it is after some steps from anywhere. Beside one
     # where it hardly is, the others would be so large that rounding hides them.
