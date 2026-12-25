@@ -96,7 +96,8 @@ graph.
 - **Components** have the row number of one of their nodes as a label, such as 0, 0, 3 where igraph has 0, 0, 1.
   `ga.number_weakly_connected_components(G)` counts them.
 - **Betweenness** of an undirected graph is twice igraph's, so the table has `/ 2`. If the weights have decimals, [round
-  them](important.md#with-weights): paths that igraph takes for equally long may differ here in the last digit.
+  them](important.md#with-weights): paths that igraph takes for equally long may differ here in the last digit. Where
+  there are [very many shortest paths](differences.md#very-many-shortest-paths), igraph has NaN.
 - **Clustering** of a directed graph counts directed triangles, as in NetworkX. igraph ignores the direction, so ask
   `U`.
 - **Closeness** is about the paths that lead to a node, and in igraph about both directions. Without

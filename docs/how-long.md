@@ -13,30 +13,31 @@ and a few of them have very many. Only the paths use weights, and where it says 
 | Function                                                | Road map                    | People |
 | ------------------------------------------------------- | --------------------------- | ------ |
 | `ga.shortest_path`                                      | 0.03                        | 0.1    |
-| The same with `weighted=False`                          | 0.02                        | 0.001  |
+| The same with `weighted=False`                          | 0.02                        | 0.0009 |
 | `ga.distance_from` one place, to all                    | 0.03                        | 0.08   |
 | `ga.distances` from 20 places                           | 0.5                         | 0.8    |
-| `ga.pagerank`, `ga.component_labels`                    | 0.01                        | 0.02   |
-| `ga.core_number`                                        | 0.04                        | 0.1    |
-| `ga.clustering`                                         | 0.004                       | 0.09   |
-| `ga.approximate_harmonic_centrality`                    | 1.5                         | 0.04   |
+| `ga.pagerank`                                           | 0.01                        | 0.02   |
+| `ga.component_labels`                                   | 0.002                       | 0.003  |
+| `ga.core_number`                                        | 0.01                        | 0.06   |
+| `ga.clustering`                                         | 0.005                       | 0.09   |
+| `ga.approximate_harmonic_centrality`                    | 1.4                         | 0.04   |
 | `ga.k_truss(G, 4)`                                      | 0.004                       | 0.2    |
 | `ga.local_cluster` around one node                      | 0.006                       | 0.004  |
 | `ga.label_propagation`                                  | 0.2                         | 0.6    |
 | `ga.eigenvector_centrality`, `ga.hits`                  | No answer after 1,000 steps | 0.2    |
-| `ga.betweenness_centrality` with 100 nodes as `sources` | 5                           | 1      |
+| `ga.betweenness_centrality` with 100 nodes as `sources` | 1.3                         | 1      |
 | The same with weights                                   | 8                           | 14     |
-| `ga.edge_betweenness_centrality` with 100 nodes         | 5                           | 2      |
+| `ga.edge_betweenness_centrality` with 100 nodes         | 3                           | 2      |
 
 - **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
-  0.03 seconds, and `ga.betweenness_centrality` 3. With weights that was 5 seconds, and 25, so say `weighted=False` if
+  0.025 seconds, and `ga.betweenness_centrality` 3. With weights that was 5 seconds, and 24, so say `weighted=False` if
   steps will do. A graph ten times as large takes about a hundred times as long.
 - **Ends of a path.** `targets` in `ga.distances` saves memory. It saves time only where they are near the
   starts.
 - **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.1 seconds if the edges are
   random, and up to 0.8 in a road-like grid. From one side of a grid to the other, 360,000 edges took 4.5 seconds.
 - **The weakest place.** With 100,000 nodes and a million random edges, `ga.edge_connectivity` of the whole graph took
-  0.6 seconds and `ga.node_connectivity` 2.5. Between two nodes, both took less than 0.2 seconds. By nodes, a dense
+  0.6 seconds and `ga.node_connectivity` 2.4. Between two nodes, both took less than 0.2 seconds. By nodes, a dense
   graph takes long for its size: 1.7 seconds for 1,000 nodes with 100 neighbors each.
 - **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
   any two. Give it a `cutoff`, the most edges a path may have.
@@ -53,7 +54,7 @@ In a large graph, ask for less, or for an estimate. Here `some` is a random samp
   `ga.edge_betweenness_centrality`.** Ask for some nodes, or estimate them all from a sample, as in
   [Important nodes](important.md#in-a-large-graph).
 - **`ga.diameter`, `ga.radius`, `ga.center`, `ga.periphery`.** Try them if the graph is undirected: on a road-like grid
-  of half a million places they took up to 0.3 seconds without weights, and `ga.diameter` 4.4 with them. If it is
+  of half a million places they took up to 0.3 seconds without weights, and `ga.diameter` 4.3 with them. If it is
   directed, or its nodes are much alike, as in a random graph, they search from every node. `ga.approximate_diameter(G)`
   is quick, never too high, and at least half of the diameter.
 - **`ga.eccentricity`.** For some nodes, `ga.eccentricity(G, nodes=some)`.

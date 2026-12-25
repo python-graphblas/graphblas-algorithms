@@ -93,8 +93,8 @@ cat      7          1
 dan     11          0
 ```
 
-From a table of a million rows with names to a table of PageRank and triangles took 0.22 seconds this way,
-and 2.2 with an `nx.Graph` in between.
+From a table of a million rows with names to a table of PageRank and triangles took 0.21 seconds this way,
+and 2.1 with an `nx.Graph` in between.
 
 [Make a graph](make-a-graph.md) shows the other ways, from arrays, a matrix or an `nx.Graph`, and what to look
 for in real data, such as missing weights.
