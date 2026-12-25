@@ -5,6 +5,7 @@ from graphblas import Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import _chunks
+from graphblas_algorithms.linalg import laplacianmatrix
 
 
 def definition(P, normalized):
@@ -92,8 +93,48 @@ def test_nodes_that_are_visited_rarely():
     L = ga.directed_laplacian_matrix(G).to_dense(0)
     np.testing.assert_allclose(L.diagonal(1)[1:-1], -np.sqrt(1 / 8), rtol=1e-12)
     G = ga.DiGraph.from_coo([*range(1199), *range(1200)], [*range(1, 1200), *[0] * 1200])
-    with pytest.raises(ValueError, match="too small for a float"):
+    with pytest.raises(ValueError, match="too rarely for a float"):
         ga.directed_laplacian_matrix(G)
+
+
+def _there_and_back(n, weights, seed=0):
+    """A path with these weights in both directions, its nodes numbered at random.
+
+    A walk is at each node as often as its weights add up to, so its Laplacian is well known.
+    """
+    order = np.random.default_rng(seed).permutation(n)
+    u, v = np.r_[order[:-1], order[1:]], np.r_[order[1:], order[:-1]]
+    G = ga.DiGraph.from_coo(u, v, np.r_[weights, weights])
+    return G, ga.normalized_laplacian_matrix(ga.Graph(G.matrix)).to_dense(0)
+
+
+@pytest.mark.parametrize("n", [30, 60, 400, 600])
+def test_the_numbering_does_not_matter(n):
+    for seed in range(5):
+        G, expected = _there_and_back(n, 3.0 ** -np.arange(n - 1), seed)
+        result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+        np.testing.assert_allclose(result, expected, atol=1e-14)
+
+
+@pytest.mark.parametrize("weight", [1e-9, 1e-15, 1e-20])
+def test_parts_that_hardly_lead_to_each_other(weight, monkeypatch):
+    weights = np.ones(39)
+    weights[19] = weight
+    G, expected = _there_and_back(40, weights)
+
+    def check(atol):
+        result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+        np.testing.assert_allclose(result, expected, atol=atol)
+
+    check(1e-14)
+    monkeypatch.setattr(laplacianmatrix, "_SMALL", 0)
+    check(1e-6)  # by equations or, if rounding hides the answer, as before
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", 0)
+    if weight > 1e-12:
+        check(1e-6)
+    else:
+        with pytest.raises(ValueError, match="hardly lead to each other"):
+            check(1e-6)
 
 
 def test_nodes_and_labels():
