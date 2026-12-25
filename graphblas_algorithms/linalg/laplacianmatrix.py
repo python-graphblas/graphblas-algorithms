@@ -3,8 +3,15 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.semiring import plus_times
 
 from ..algorithms._chunks import check_dense
-from ..algorithms._helpers import as_directed_graph, as_graph, float_type, no_negative_weights
-from ..algorithms._linear import _SMALL, multiply, solve
+from ..algorithms._elimination import take_out_nodes
+from ..algorithms._helpers import (
+    as_directed_graph,
+    as_graph,
+    float_type,
+    no_negative_weights,
+    writable,
+)
+from ..algorithms._linear import multiply, solve
 from ..algorithms.components import is_strongly_connected
 from ..algorithms.dag import is_aperiodic
 from ..algorithms.exceptions import GraphBlasAlgorithmException
@@ -18,10 +25,11 @@ __all__ = [
     "normalized_laplacian_matrix",
 ]
 
-_AFFORDABLE = 2000  # nodes: to take them out one by one takes some seconds
+_AFFORDABLE = 4000  # nodes: to take them out one by one takes a second
 _HIDDEN = (
     "Rounding hides how often the walk is at each node: some are visited too rarely for a float, "
-    "or some parts of the graph hardly lead to each other, or there are negative weights"
+    "or some parts of the graph hardly lead to each other, or alpha is almost 1, or there are "
+    "negative weights"
 )
 
 
@@ -106,9 +114,9 @@ def directed_laplacian_matrix(
     GraphBlasAlgorithmException
         If the nodes are not strongly connected and `walk_type` needs that.
     ValueError
-        If a weight is negative, or if a node is visited too rarely for a float. With more than
-        2,000 nodes, also if parts of the graph lead to each other so rarely that rounding hides how
-        often the walk is in each.
+        If a weight is negative, or if a node is visited too rarely for a float. Also if six digits
+        are not certain, which is only with an `alpha` of almost 1 or with more than 4,000 nodes: if
+        parts of the graph hardly lead to each other, or if it is like a path of some 50,000 nodes.
     """
     G = as_directed_graph(G, weighted=weighted)
     G = G.with_matrix(select.valuene(G._A, 0).new())
@@ -158,45 +166,30 @@ def directed_laplacian_matrix(
 
 def _visits(P):
     """How often a walk with the chances `P` is at each node in the long run, beside the others."""
-    if (n := P.nrows) > _SMALL:
-        # For each time at a node where it often is, as it is after some steps from anywhere. Beside
-        # one where it hardly is, the others would be so large that rounding hides them.
-        chance = np.ones(n)
-        for _ in range(50):
-            chance = (chance + multiply(P.T, chance)) / 2
-        often = chance.argmax()
-        rows, cols, values = P.to_coo()
-        others = (rows != often) & (cols != often)
-        into = Matrix.from_coo(cols[others], rows[others], values[others], nrows=n, ncols=n)
-        start = P[often, :].new().to_dense(0.0)
-        start[often] = 1
-        try:
-            return _solve(into, start)
-        except (ValueError, GraphBlasAlgorithmException):
-            if n > _AFFORDABLE:
-                raise
-    return _by_elimination(P.to_dense(0.0))
-
-
-@np.errstate(all="ignore")  # what is too large or too small for a float is refused later
-def _by_elimination(P):
-    """`_visits` with all digits, however rare some are (Grassmann, Taksar and Heyman, 1985).
-
-    It takes out one node after the other, and sends the walk on to where it would go from there.
-    Nothing is subtracted, so no digits are lost.
-    """
-    n = len(P)
-    for k in range(n - 1, 0, -1):
-        P[:k, k] /= P[k, :k].sum()
-        P[:k, :k] += np.outer(P[:k, k], P[k, :k])
-    visits = np.ones(n)
-    for k in range(1, n):
-        visits[k] = visits[:k] @ P[:k, k]
-    return visits
+    if (n := P.nrows) <= _AFFORDABLE:
+        P = writable(P.to_dense(0.0))
+        sums = take_out_nodes(P)
+        visits = np.ones(n)
+        with np.errstate(all="ignore"):  # what does not fit in a float is refused later
+            for k in range(1, n):
+                visits[k] = visits[:k] @ P[:k, k] / sums[k]
+        return visits
+    # For each time at a node where it often is, as it is after some steps from anywhere. Beside one
+    # where it hardly is, the others would be so large that rounding hides them.
+    chance = np.ones(n)
+    for _ in range(50):
+        chance = (chance + multiply(P.T, chance)) / 2
+    often = chance.argmax()
+    rows, cols, values = P.to_coo()
+    others = (rows != often) & (cols != often)
+    into = Matrix.from_coo(cols[others], rows[others], values[others], nrows=n, ncols=n)
+    start = P[often, :].new().to_dense(0.0)
+    start[often] = 1
+    return _solve(into, start)
 
 
 def _solve(into, start):
-    """The `x` with `x = into @ x + start`, or an error if some have fewer than three digits."""
+    """The `x` with `x = into @ x + start`, or an error if six digits of each are not certain."""
     try:
         visits = solve(into, start)
         more = None if visits is None else solve(into, visits)
@@ -207,12 +200,16 @@ def _solve(into, start):
             "The walk takes too long to get around, and with so many nodes it would take too much "
             'memory to find where it is in the long run. `walk_type="pagerank"` is easier'
         )
-    # What is wrong at a node, as a share of its value, grows by `more / visits` on the way
-    with np.errstate(all="ignore"):
-        wrong = np.abs(multiply(into, visits) + start - visits) / visits + np.finfo(float).eps
-        if more is None or not (more / visits).max() * wrong.max() <= 1e-3:
-            raise ValueError(_HIDDEN)
-    return visits
+    if more is not None:
+        with np.errstate(all="ignore"):
+            wrong = np.abs(multiply(into, visits) + start - visits) / visits + np.finfo(float).eps
+            # That is a share of the value at each node. It grows by this at most, on the way to
+            # the others, and less where some are too large and some too small.
+            grows = more / visits
+        # It is 1 or more, or `more` is not right either
+        if grows.min() > 0.99 and grows.max() * wrong.max() <= 1e-6:
+            return visits
+    raise ValueError(_HIDDEN)
 
 
 def magnetic_laplacian_matrix(G, nodes=None, *, q=0.25, normalized=False, weighted=True):

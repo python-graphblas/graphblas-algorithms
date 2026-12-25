@@ -182,6 +182,11 @@ def float_type(x):
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
 
 
+def writable(values):
+    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
+    return np.require(values, requirements="W")
+
+
 def axb_options(mask, method="gustavson"):
     """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
 

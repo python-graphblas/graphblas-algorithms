@@ -14,6 +14,7 @@ from networkx.utils import create_py_random_state
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import exceptions
 from graphblas_algorithms.algorithms._chunks import normalize_chunksize
+from graphblas_algorithms.algorithms._helpers import writable
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
@@ -340,11 +341,6 @@ def undeclared_weight(bound):
     if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
         return "NetworkX does not pass the weights of this graph to a backend"
     return None
-
-
-def writable(values):
-    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
-    return np.require(values, requirements="W")
 
 
 def to_scipy(A):

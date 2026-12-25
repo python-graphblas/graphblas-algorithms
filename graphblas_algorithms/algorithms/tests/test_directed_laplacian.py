@@ -1,7 +1,7 @@
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Vector
+from graphblas import Matrix, Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import _chunks
@@ -63,6 +63,12 @@ def test_definition(density, normalized):
     assert 0 < refused < 120
 
 
+def test_every_step_has_the_same_chance():
+    G = ga.DiGraph(Matrix.from_scalar(1, 5, 5))
+    result = ga.directed_laplacian_matrix(G).to_dense(0)
+    np.testing.assert_allclose(result, np.eye(5) - 1 / 5, atol=1e-15)
+
+
 def test_which_walk_is_taken():
     ring = ga.DiGraph.from_coo([0, 1, 2], [1, 2, 0])
     with_loop = ga.DiGraph.from_coo([0, 1, 2, 0], [1, 2, 0, 0])
@@ -108,15 +114,37 @@ def _there_and_back(n, weights, seed=0):
     return G, ga.normalized_laplacian_matrix(ga.Graph(G.matrix)).to_dense(0)
 
 
-@pytest.mark.parametrize("n", [30, 60, 400, 600])
-def test_the_numbering_does_not_matter(n):
+@pytest.mark.parametrize(
+    "weights",
+    [[1, 1e15], 3.0 ** -np.arange(29), 3.0 ** -np.arange(599)],
+    ids=["far apart", "30 nodes", "600 nodes"],
+)
+def test_the_numbering_does_not_matter(weights):
     for seed in range(5):
-        G, expected = _there_and_back(n, 3.0 ** -np.arange(n - 1), seed)
+        G, expected = _there_and_back(len(weights) + 1, weights, seed)
         result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
         np.testing.assert_allclose(result, expected, atol=1e-14)
 
 
-@pytest.mark.parametrize("weight", [1e-9, 1e-15, 1e-20])
+@pytest.mark.parametrize("n", [35, 200])
+@pytest.mark.parametrize("step", [1, -1])
+def test_a_walk_that_drifts_to_one_end(n, step):
+    """Each node leads to the next one, and back to the three before it."""
+    P = np.tri(n, k=1) - np.tri(n, k=-4) - np.eye(n)
+    P /= P.sum(axis=1, keepdims=True)
+    # In the long run, the walk goes as often from the first nodes to the others as it comes back
+    visits = np.ones(n)
+    for i in reversed(range(n - 1)):
+        visits[i] = visits[i + 1 :] @ P[i + 1 :, : i + 1].sum(axis=1) / P[i, i + 1]
+    root = np.sqrt(visits)
+    flow = root[:, None] * P / root
+    expected = np.eye(n) - (flow + flow.T) / 2
+    G = ga.DiGraph(Matrix.from_dense(P[::step, ::step], missing_value=0))
+    result = ga.directed_laplacian_matrix(G, walk_type="random").to_dense(0)
+    np.testing.assert_allclose(result[::step, ::step], expected, atol=1e-14)
+
+
+@pytest.mark.parametrize("weight", [1e-4, 1e-10, 1e-15, 1e-20])
 def test_parts_that_hardly_lead_to_each_other(weight, monkeypatch):
     weights = np.ones(39)
     weights[19] = weight
@@ -127,10 +155,8 @@ def test_parts_that_hardly_lead_to_each_other(weight, monkeypatch):
         np.testing.assert_allclose(result, expected, atol=atol)
 
     check(1e-14)
-    monkeypatch.setattr(laplacianmatrix, "_SMALL", 0)
-    check(1e-6)  # by equations or, if rounding hides the answer, as before
-    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", 0)
-    if weight > 1e-12:
+    monkeypatch.setattr(laplacianmatrix, "_AFFORDABLE", 0)  # as for more nodes
+    if weight == 1e-4:
         check(1e-6)
     else:
         with pytest.raises(ValueError, match="hardly lead to each other"):
