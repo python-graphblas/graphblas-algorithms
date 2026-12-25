@@ -150,3 +150,13 @@ def test_by_degree():
     even = np.abs(np.subtract.outer(ring, ring))
     even = Graph(Matrix.from_dense((even > 0) & (even < 50), missing_value=False))
     assert even.get_property("by_degree") is None
+
+    # Cliques, and twice as many nodes in pairs: the largest degree is 8, then 9
+    for size in (9, 10):
+        u, v = np.triu_indices(size, 1)
+        first = np.arange(0, 300 * size, size)[:, None]
+        pairs = np.arange(300 * size, 900 * size, 2)
+        u = np.concatenate([(first + u).ravel(), pairs])
+        v = np.concatenate([(first + v).ravel(), pairs + 1])
+        G = Graph.from_coo(u, v, n=900 * size)
+        assert (G.get_property("by_degree") is None) == (size == 9)

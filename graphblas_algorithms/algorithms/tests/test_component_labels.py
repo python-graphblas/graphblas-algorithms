@@ -14,6 +14,7 @@ def as_if(request, monkeypatch):
     """Small graphs take another way than large ones. Here they take both."""
     if request.param == "large":
         monkeypatch.setattr(_labels, "_FEW_ENTRIES", 0)
+        monkeypatch.setattr(_labels, "_BLOCK", 7)
 
 
 @pytest.mark.usefixtures("as_if")
