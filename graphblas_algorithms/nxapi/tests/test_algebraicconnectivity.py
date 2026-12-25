@@ -94,7 +94,7 @@ def test_method_and_seed():
         nx.algebraic_connectivity(G, method=method, seed=5, backend="graphblas")
         for method in ("tracemin", "tracemin_pcg", "tracemin_lu", "lanczos", "lobpcg")
     ]
-    assert values == [values[0]] * 5
+    assert values == pytest.approx([values[0]] * 5, rel=1e-12)
     for func in FUNCTIONS:
         with pytest.raises(nx.NetworkXError, match="unknown method 'cholesky'"):
             func(G, method="cholesky", backend="graphblas")

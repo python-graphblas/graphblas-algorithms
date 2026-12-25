@@ -26,7 +26,7 @@ the nodes most similar to each node, communities as a vector of labels, the grap
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
 coordinates to draw or group the nodes by, and more. See [Only in the library](reference/index.md#only-in-the-library).
 
-**Set roughly how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
+**Choose roughly how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
 
 **Share a graph between threads.** They can all call algorithms on it at the same time.
@@ -40,21 +40,22 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 
 | Function                                 | Graph                                           | 2023.10.0 | Now    |
 | ---------------------------------------- | ----------------------------------------------- | --------- | ------ |
-| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 2.4       | 0.028  |
-| `single_source_bellman_ford_path_length` | The same                                        | 0.67      | 0.040  |
-| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 1.5       | 0.011  |
-| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.20      | 0.0036 |
-| `ancestors`                              | Links between web pages, 5 million (web-Google) | 0.57      | 0.15   |
-| `pagerank` with `tol=1e-10`              | The same                                        | 1.2       | 0.27   |
-| `intersection` with itself               | The same                                        | 0.12      | 0.0077 |
-| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.57      | 0.011  |
+| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 2.3       | 0.027  |
+| `single_source_bellman_ford_path_length` | The same                                        | 0.65      | 0.039  |
+| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 1.5       | 0.010  |
+| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.20      | 0.0035 |
+| `ancestors`                              | Links between web pages, 5 million (web-Google) | 0.57      | 0.14   |
+| `pagerank` with `tol=1e-10`              | The same                                        | 1.2       | 0.26   |
+| `intersection` with itself               | The same                                        | 0.11      | 0.0074 |
+| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.56      | 0.011  |
 | `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.1       | 0.040  |
-| `k_truss` with `k=4`                     | 500,000 edges, very many of them at a few nodes | 1.8       | 0.21   |
 
 Later calls on the same graph are often a little faster, as it
-[remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
-undirected graphs, take about as long as before for all nodes. For a few nodes only the edges around them are read:
-`nx.triangles(G, nodes)` for 100 nodes of a graph with 500,000 edges takes 0.7 milliseconds instead of 130.
+[remembers](performance.md#what-a-graph-remembers) what it has worked out.
+
+The next times are of later calls, on a graph with 500,000 edges, very many of them at a few nodes. `nx.k_truss` with
+`k=4` takes 0.21 seconds instead of 1.8, and `nx.triangles` 0.051 instead of 0.13. For 100 of the nodes,
+`nx.triangles(G, nodes)` takes 0.7 milliseconds instead of 130, as it reads only the edges around them.
 
 ## What can break your code
 

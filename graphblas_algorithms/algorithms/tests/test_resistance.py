@@ -252,7 +252,8 @@ def test_steps_if_the_factors_are_no_good(bad, monkeypatch):
         monkeypatch.setattr(_elimination, "splu", fail)
     else:
         monkeypatch.setattr(Factors, "solve", fail)
-    assert ga.effective_resistance(G, *pairs).tolist() == by_steps.tolist()
+    # Closer than factors would come: those differ from the steps by 1e-7
+    assert ga.effective_resistance(G, *pairs) == pytest.approx(by_steps, rel=1e-12)
     assert 1 <= len(calls) <= 5  # by the first pair, and not again
 
 

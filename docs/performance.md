@@ -17,35 +17,36 @@ road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100
 
 | Function                                | Hubs: NetworkX | Hubs: here | Roads: NetworkX | Roads: here |
 | --------------------------------------- | -------------- | ---------- | --------------- | ----------- |
-| `nx.pagerank`                           | 0.47           | 0.0096     | 0.46            | 0.021       |
-| `nx.connected_components`               | 0.10           | 0.014      | 0.095           | 0.031       |
-| `nx.single_source_dijkstra_path_length` | 0.50           | 0.020      | 0.48            | 0.073       |
-| `nx.minimum_spanning_edges`             | 0.93           | 0.16       | 1.2             | 0.23        |
-| `nx.core_number`                        | 2.4            | 0.060      | 0.47            | 0.091       |
-| `nx.clustering`                         | 47             | 0.29       | 1.2             | 0.021       |
+| `nx.pagerank`                           | 0.48           | 0.0095     | 0.46            | 0.020       |
+| `nx.connected_components`               | 0.096          | 0.014      | 0.10            | 0.017       |
+| `nx.single_source_dijkstra_path_length` | 0.48           | 0.020      | 0.49            | 0.073       |
+| `nx.minimum_spanning_edges`             | 0.92           | 0.039      | 1.2             | 0.11        |
+| `nx.core_number`                        | 2.3            | 0.028      | 0.48            | 0.043       |
+| `nx.clustering`                         | 46             | 0.11       | 1.2             | 0.023       |
 | `nx.square_clustering`                  | Over 60        | 3.4        | 1.1             | 0.040       |
-| `nx.betweenness_centrality` with `k=16` | 4.2            | 0.073      | 10              | 2.5         |
+| `nx.betweenness_centrality` with `k=16` | 3.9            | 0.072      | 10              | 0.53        |
 
 **The conversion is not in these times.** You can [make a `ga.Graph` without NetworkX](make-a-graph.md), as from a
 table. If you have an `nx.Graph`, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
 the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
 NetworkX. Of the functions in the table, only `nx.connected_components` is then no faster.
 
-**On this road map NetworkX's betweenness is NaN for nearly every node.** It has [more shortest paths than a float can
-hold](differences.md#very-many-shortest-paths). Here the values are right.
+**On this road map NetworkX's betweenness is NaN for nearly every node,** and so is igraph's. It has [more shortest paths
+than a float can hold](differences.md#very-many-shortest-paths). Here the values are right.
 
 **These are large graphs.** With a thousand edges, two of three functions are faster in NetworkX, counting the
 conversion. Those that search from every node, such as closeness, gain even there. With a hundred thousand edges, three
 of five are faster here, counting the conversion.
 
 The times are medians of up to five calls on a quiet machine, an Apple M5 Pro, in December 2026, with four threads and
-NetworkX 3.7. Making the graph is in neither. A second call on the same graph saved a sixth at most, but a third to
-three quarters in `nx.connected_components`. [The JIT](#the-jit) was on, which made a difference only for PageRank.
+NetworkX 3.7. Making the graph is in neither. A second call on the same graph saved less than a fifth, but a third to
+a half in `nx.connected_components`. [The JIT](#the-jit) was on, which made a difference only for PageRank.
 
-Other libraries can be faster still. Next to the times here, igraph took less than a quarter for core numbers, and two
-fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a third for a
-breadth-first search, which is not in the table. If you have one such question about one graph, you may be better off
-there. This package is for you if you want NetworkX's functions and names, or have many questions about one graph.
+Other libraries can be faster still. Next to the times here, igraph took less than half for core numbers. On the road
+map it took about half for connected components. There SciPy took two fifths for these, two thirds for Dijkstra, and a
+third for a breadth-first search, which is not in the table. If you have one such question about one graph, you may be
+better off there. This package is for you if you want NetworkX's functions and names, or have many questions about one
+graph.
 
 ## Skip the conversion
 
