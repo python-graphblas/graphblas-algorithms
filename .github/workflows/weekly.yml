@@ -1,0 +1,103 @@
+name: Weekly
+
+# Our tests and NetworkX's with what our dependencies will release next, and our tests with the JIT of
+# SuiteSparse:GraphBLAS. A change of ours seldom breaks these, so they don't run for each one.
+
+on:
+  schedule:
+    # Mondays, in UTC. GitHub turns this off after 60 days without activity in the repository.
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/weekly.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  next:
+    name: ${{ matrix.next }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults: &login_shell
+      run:
+        shell: bash -el {0}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - next: python-graphblas next-release
+            install: --no-deps git+https://github.com/python-graphblas/python-graphblas@next-release
+          - next: NetworkX main
+            install: --no-deps git+https://github.com/networkx/networkx@main
+          # Numba refuses a NumPy that is newer than it knows. The few tests that need it are skipped then.
+          - next: NumPy, SciPy and pandas nightlies
+            install: >-
+              --pre --upgrade --only-binary :all: numpy scipy pandas
+              --index-url https://pypi.anaconda.org/scientific-python-nightly-wheels/simple
+              --extra-index-url https://pypi.org/simple
+    steps:
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - &setup_conda
+        name: Setup conda
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        timeout-minutes: 20
+        with:
+          miniforge-version: latest
+          python-version: "3.13"
+          channels: conda-forge
+          channel-priority: strict
+          activate-environment: graphblas
+      - name: Install the released versions
+        timeout-minutes: 15
+        run: |
+          # pytest-mpl brings matplotlib, which NetworkX's drawing tests need.
+          conda install python-graphblas scipy pandas networkx pytest pytest-mpl pytest-xdist
+          pip install -e . --no-deps
+      - name: Install ${{ matrix.next }}
+        id: install
+        timeout-minutes: 15
+        run: |
+          pip install ${{ matrix.install }}
+          conda list | grep -E "graphblas|networkx|numpy|scipy|pandas|numba"
+      - name: Our tests
+        timeout-minutes: 30
+        run: pytest --color=yes -n auto
+      - name: NetworkX's tests
+        # Also after a failure of our tests, but not of the install.
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        timeout-minutes: 30
+        run: ./run_nx_tests.sh --color=yes -n auto -q
+
+  jit:
+    # docs/performance.md says how to turn the JIT on. It runs other kernels than the usual ones, and
+    # compiles them on the spot.
+    name: JIT
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults: *login_shell
+    env:
+      GRAPHBLAS_JIT_C_CONTROL: "on"
+    steps:
+      - *checkout
+      - *setup_conda
+      - name: Install dependencies
+        timeout-minutes: 15
+        run: |
+          conda install python-graphblas scipy pandas networkx pytest c-compiler
+          pip install -e . --no-deps
+      - name: Our tests
+        run: |
+          # If the compiler doesn't work, this says "run", and the tests would use the usual kernels.
+          python -c 'import graphblas as gb; assert gb.ss.config["jit_c_control"] == "on"'
+          # In one process: several that compile into one cache get in each other's way.
+          pytest --color=yes
