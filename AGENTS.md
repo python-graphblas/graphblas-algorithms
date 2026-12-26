@@ -229,7 +229,7 @@ own matrix. Use `.dup()`.
 - `w(mask) << expr` keeps what `w` had outside the mask; `w(mask, replace=True) << expr` drops it. A
   BFS frontier needs `replace`.
 - Give every product with a mask that is not complemented `**axb_options(mask)`, from
-  `algorithms/_helpers.py`. Without it SuiteSparse can loop forever on a graph with a hub.
+  `algorithms/_helpers.py`. Without it SuiteSparse:GraphBLAS can loop forever on a graph with a hub.
 - In a loop, or for many rows, multiply by `G.get_property("A")`, "offdiag" or "AT", which are sparse.
   `G._A` is a bitmap if the graph is small or dense, and a product by one can take 50 times as long. For a
   dense matrix of your own there are `new_sparse` and `as_sparse` in `algorithms/_helpers.py`. Use `G._A`

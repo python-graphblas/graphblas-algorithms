@@ -30,8 +30,8 @@ def _flow(G):
 
     A step sends node `i`'s rank to its out-neighbors in proportion to the weights of the edges:
     `semiring(AT @ (share * x))`. `share` has no entry for a node that sends nothing. The transpose
-    `AT` is kept on `G`, as its weights are: SuiteSparse multiplies by it many times faster than by
-    `A`.
+    `AT` is kept on `G`, as its weights are: SuiteSparse:GraphBLAS multiplies by it many times
+    faster than by `A`.
     """
     check_real(G._A, "The edge weights")
     AT = G.get_property("AT")
@@ -62,7 +62,7 @@ def _distribution(G, v, name, ids=None):
     total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
     if total == 0:
         raise ZeroDivisionError(f"{name} sums to 0")
-    # Not with the mask `v.V`, which lets -0.0 through in SuiteSparse 10.5
+    # Not with the mask `v.V`, which lets -0.0 through in SuiteSparse:GraphBLAS 10.5
     return (select.valuene(v).new() / total).new(name=name)
 
 

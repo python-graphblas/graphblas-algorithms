@@ -138,7 +138,7 @@ def biconnected_components(G):
     name = "biconnected_components"
     rows = block[below]
     if len(rows) == 0:
-        # Made of a scalar, as below, it would have a sum for each column in SuiteSparse 10.5
+        # Made of a scalar, as below, its columns would have sums in SuiteSparse:GraphBLAS 10.5
         return Matrix(bool, 0, len(G), name=name)
     return Matrix.from_coo(
         np.r_[rows, rows],

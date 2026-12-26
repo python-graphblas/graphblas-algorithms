@@ -6,7 +6,7 @@ description: "What decides how fast a graph algorithm runs: the conversion from 
 # Performance
 
 How fast a call is depends most on whether a graph is converted first, and on how many threads run. For some
-functions it also matters what the graph already remembers, and whether SuiteSparse may compile kernels.
+functions it also matters what the graph already remembers, and whether SuiteSparse:GraphBLAS may compile kernels.
 [How long does it take?](how-long.md) has the times of more functions, and says what to ask instead in a large graph.
 
 ## What will I gain?
@@ -63,7 +63,7 @@ Turning an `nx.Graph` into a matrix walks every edge in Python, and that can tak
 
 ## Threads
 
-SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To limit it, set
+SuiteSparse:GraphBLAS uses all the threads OpenMP gives it, and fewer for small work. To limit it, set
 `OMP_NUM_THREADS` before Python starts, or change it as you go:
 
 ```pycon
@@ -78,10 +78,11 @@ service](service.md#threads) says what else is safe, what it gains, and what to 
 
 ## The JIT
 
-SuiteSparse ships with fast kernels for common operations and data types. For the rest it can compile one with your C
-compiler, or run a generic kernel, which is slower. We timed twelve functions on the two graphs
+SuiteSparse:GraphBLAS ships with fast kernels for common operations and data types. For the rest it can compile one with
+your C compiler, or run a generic kernel, which is slower. We timed twelve functions on the two graphs
 [above](#what-will-i-gain), and eleven took as long without compiling, to within a few percent. PageRank took 1.2 times
-as long with hubs, and 1.1 times on the road map. SuiteSparse does not compile unless you ask:
+as long with hubs, and 1.1 times on the road map. With python-graphblas, SuiteSparse:GraphBLAS compiles nothing for
+built-in types unless you ask:
 
 ```python
 import graphblas as gb

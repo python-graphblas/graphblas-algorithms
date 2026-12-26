@@ -67,7 +67,7 @@ loaded graph needs these calls too.
 Threads may share a graph and call algorithms on it at the same time.
 
 - **A Matrix or Vector,** your own or the result of a function in `ga`, is not safe that way until you have called its
-  `wait()`, since SuiteSparse finishes some work when it is first read.
+  `wait()`, since SuiteSparse:GraphBLAS finishes some work when it is first read.
 - **Do not change** a graph's Matrix while another thread uses the graph. Nor change a NetworkX graph while another
   thread converts it: that raises `RuntimeError` in most cases, not in all.
 - **`with nx.config(...)`** changes the settings of every thread. Set them once at the start, or pass `backend=`.

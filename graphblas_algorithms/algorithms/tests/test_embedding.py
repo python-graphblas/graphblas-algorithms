@@ -137,7 +137,7 @@ def test_a_node_like_the_average_gets_zeros(steps):
 
 
 def test_walks_that_end_where_matrices_are_stored_by_column(monkeypatch):
-    """SuiteSparse 10.5 can crash to add to a full matrix that had unsorted rows before."""
+    """SuiteSparse:GraphBLAS 10.5 can crash to add to a full matrix that once had unsorted rows."""
     A = gb.Matrix.from_coo([26], [21], 1.0, nrows=40, ncols=40)
     expected = ga.fast_random_projection(A, seed=0)
     monkeypatch.setitem(gb.ss.config, "format", "by_col")

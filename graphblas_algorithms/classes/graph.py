@@ -104,11 +104,11 @@ def _set_by_a_view(self, _value):
 
 
 def _finish(value):
-    """Have SuiteSparse do now what it would leave for the first read of `value`.
+    """Have SuiteSparse:GraphBLAS do now what it would leave for the first read of `value`.
 
     It may leave rows unsorted, new entries unmerged and a hypersparse matrix without its index,
-    and whoever reads first writes them. Threads that do that at once crash or spoil the matrix,
-    so this runs before a second thread can see it.
+    and whoever reads first writes them. Threads that do that at once crash or spoil the matrix, so
+    the user guide asks for `wait` first. This runs before a second thread can see `value`.
     """
     if isinstance(value, (Matrix, Vector, Scalar)):
         value.wait()

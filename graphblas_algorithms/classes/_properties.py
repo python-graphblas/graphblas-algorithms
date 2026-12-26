@@ -88,7 +88,7 @@ _SPARSE = {"sparse", "hypersparse"}
 
 
 def as_sparse(A):
-    """`A`, or a sparse copy of it if it is so full that SuiteSparse stores it in another way.
+    """`A`, or a sparse copy if it is so full that SuiteSparse:GraphBLAS stores it in another way.
 
     A product by a bitmap can take 50 times as long, whatever the method. The copy takes as long as
     one to three products by a vector, and 4 bytes for an entry beside its value. `A` itself is left
@@ -133,7 +133,7 @@ def _by_degree(G):
     degrees = counts.to_coo(indices=False)[1].astype(np.int64)
     # The degree of the middle one of the nodes, and of the middle one of all ends of edges. A few
     # nodes with very many edges change neither, and are no reason to sort: in a dot product,
-    # SuiteSparse does not read a row that is much longer than the other, but searches it.
+    # SuiteSparse:GraphBLAS does not read a row that is much longer than the other, but searches it.
     nodes_of = np.bincount(degrees)  # by degree
     of_nodes = np.searchsorted(np.cumsum(nodes_of), degrees.size / 2)
     of_ends = np.searchsorted(np.cumsum(nodes_of * np.arange(nodes_of.size)), A.nvals / 2)

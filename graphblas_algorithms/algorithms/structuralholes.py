@@ -36,7 +36,7 @@ def _ties(G, mask):
     ties << select.valuene(ties, 0)
     totals = ties.reduce_rowwise(monoid.plus).new()
     shares = new_sparse(any_times(unary.minv(totals).new().diag() @ ties))
-    # The mask is not for the reduction, where SuiteSparse can loop forever; see `axb_options`
+    # No mask on the reduction: SuiteSparse:GraphBLAS can loop forever (`axb_options`)
     tied = select.offdiag(ties).new().reduce_rowwise(monoid.any).new().dup(mask=mask)
     rows = new_sparse(any_times(unary.one(tied).new().diag() @ shares))
     return ties, shares, rows

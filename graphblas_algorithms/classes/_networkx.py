@@ -103,7 +103,7 @@ def _combined_adjacency(G, key_to_id, weight, dtype, default, dup_op):
 
 def _as_numbers(values, G, weight, dtype, default):
     """The list of `values`, which the edges of `G` have as `weight`, in a type GraphBLAS has."""
-    # NumPy refuses NaN and inf where `dtype` is an integer type; SuiteSparse casts them
+    # NumPy refuses NaN and inf where `dtype` is an integer type; SuiteSparse:GraphBLAS casts them
     np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
     try:
         array = np.array(values, np_type)

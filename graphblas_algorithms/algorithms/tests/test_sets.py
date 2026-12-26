@@ -105,7 +105,7 @@ def test_a_node_named_zero_times_is_not_covered():
 
 @pytest.mark.parametrize("dtype", [bool, int])
 def test_no_communities(dtype):
-    """SuiteSparse 10.5 may give each node a sum over no columns."""
+    """SuiteSparse:GraphBLAS 10.5 may give each node a sum over no columns."""
     G = ga.Graph.from_coo([0, 1, 2, 2], [1, 2, 0, 2], n=3)
     S = Matrix(dtype, 3, 0)
     assert not ga.is_cover(G, S)

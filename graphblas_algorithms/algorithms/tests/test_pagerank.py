@@ -221,7 +221,7 @@ def test_google_matrix_takes_weights_of_nodes_of_any_dtype(dtype, values, nodes,
 
 
 def test_google_matrix_has_no_entry_for_a_weight_of_0():
-    """Nor for -0.0, which counts as true in a mask of SuiteSparse 10.5."""
+    """Nor for -0.0, which can count as true in a mask of SuiteSparse:GraphBLAS 10.5."""
     v = gb.Vector.from_dense([-0.0, 1.0, 2.0, 0.0])
     expected = ga.google_matrix(WEIGHTED, personalization=gb.select.valuene(v, 0).new())
     assert expected.nvals < 16

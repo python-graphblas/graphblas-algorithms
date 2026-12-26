@@ -122,7 +122,8 @@ def test_no_edges(n):
     assert nx.is_biconnected(G) is False
     components = ga.algorithms.biconnected_components(G)
     assert components.shape == (0, n)
-    assert components.reduce_columnwise("count").new().nvals == 0  # SuiteSparse 10.5 may count 1
+    # SuiteSparse:GraphBLAS 10.5 counts 1 in each column if the matrix was made of a scalar
+    assert components.reduce_columnwise("count").new().nvals == 0
 
 
 def test_errors():

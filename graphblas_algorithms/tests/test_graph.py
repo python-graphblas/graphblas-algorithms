@@ -1257,7 +1257,7 @@ def test_a_graph_without_a_weight_holds_ones(cls, values):
 
 
 def test_a_product_without_entries():
-    """SuiteSparse 10.5 still lists some of its rows, and has sums for them."""
+    """SuiteSparse:GraphBLAS 10.5 still lists some of its rows, and has sums for them."""
     A = Matrix.from_coo([2, 5], [0, 0], [10, 20], nrows=32, ncols=32)
     empty = Matrix(int, 32, 32)
     empty.ss.config["format"] = "by_col"

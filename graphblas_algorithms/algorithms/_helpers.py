@@ -202,19 +202,20 @@ def to_array(A, fill_value=0, dtype=None):
 def axb_options(mask, method="gustavson"):
     """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
 
-    SuiteSparse can loop forever if the mask is stored as a bitmap, or in full and read for its
-    values, and is not complemented, and a row of `B` or `A` has more than 256 entries (seen in 9.3
-    to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash method
-    that does, so take another one.
+    SuiteSparse:GraphBLAS can loop forever if the mask is stored as a bitmap, or in full and read
+    for its values, and is not complemented, and a row of `B` or `A` has more than 256 entries (seen
+    in 7.4 to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash
+    method that does, so take another one.
 
     This trusts a mask that is stored as sparse. So such a mask must be stored by row if the output
-    is, or by column if the output is, or be `B` itself. Otherwise SuiteSparse uses a copy that is,
-    and the copy is a bitmap if the mask is more than 40 percent full.
+    is, or by column if the output is, or be `B` itself. Otherwise SuiteSparse:GraphBLAS uses a copy
+    that is. The copy is a bitmap if the mask is more than 40 percent full, and with 64 rows or
+    columns or fewer from 4 to 30 percent on: see `gb.ss.config["bitmap_switch"]`.
 
     Pass "dot" for `A @ x`, but never for `x @ A`: with few entries in `x` it took 350 ms, not 1.5.
     Pass it too where `A` or `B` is about as full as the mask, or is the mask. There Gustavson's
-    method is slower than SuiteSparse's own choice, and "dot" is slower where both are much sparser
-    than the mask. The mask must not have pending changes, as they can turn it into a bitmap.
+    method is slower than the choice of SuiteSparse:GraphBLAS, and "dot" is slower where both are
+    much sparser than the mask. The mask must not have pending changes, which can make it a bitmap.
 
     `reduce_rowwise` and `reduce_columnwise` are products too, and ignore the option: mask what they
     return instead.
@@ -347,7 +348,7 @@ def as_memberships(G, S):
         names, community = np.unique(labels, return_inverse=True)
         return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
     dtype = dtypes.unify(S.dtype, dtypes.INT64)
-    if S.nvals == 0:  # SuiteSparse 10.5 may give each node a sum over no communities
+    if S.nvals == 0:  # SuiteSparse:GraphBLAS 10.5 may give each node a sum over no communities
         return Matrix(dtype, S.nrows, max(S.ncols, 1))
     return select.valuene(S, 0).new(dtype)
 
