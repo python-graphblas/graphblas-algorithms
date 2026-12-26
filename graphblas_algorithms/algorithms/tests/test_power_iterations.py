@@ -248,7 +248,7 @@ def test_eigenvector_centrality_where_squares_lose_digits():
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 @pytest.mark.parametrize("dtype", ["INT64", "FP32", None], ids=["INT64", "FP32", "no weights"])
 def test_no_step_takes_a_slow_kernel(solve, cls, dtype, monkeypatch, capfd):
-    """SuiteSparse logs "generic" where it has no kernel for the types, which takes far longer.
+    """SuiteSparse:GraphBLAS logs "generic" without a kernel for the types, which takes far longer.
 
     It may do so before the first step, but as often for five steps as for two.
     """

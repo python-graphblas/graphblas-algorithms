@@ -334,7 +334,7 @@ MANY = ([4, 0, 2, 5, 1, 3, 0, 2, 4, 1], [5, 3, 1, 2, 4, 0, 5, 4, 0, 0])
 @pytest.mark.parametrize("cls", [Graph, DiGraph])
 @pytest.mark.parametrize("name", FUNCTIONS)
 def test_a_matrix_stored_by_column(name, cls, weights, monkeypatch):
-    """As one of a SciPy `csc_array` is, and with an option of SuiteSparse every new one."""
+    """As one of a SciPy `csc_array` is, and by an option of SuiteSparse:GraphBLAS every new one."""
     if name == "fast_random_projection":
         pytest.skip("adds random numbers in FP32, and what is left near 0 depends on their order")
     rows, cols = MANY

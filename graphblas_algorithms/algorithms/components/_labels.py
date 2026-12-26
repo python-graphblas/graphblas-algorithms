@@ -11,8 +11,8 @@ from scipy.sparse.csgraph import breadth_first_order, connected_components
 
 from .._helpers import as_sparse, scipy_graph
 
-# SECOND never reads `A`'s values, but SuiteSparse would take their dtype. In UINT64 nothing is less
-# than 0, so MIN leaves a row at the first 0 that it meets.
+# SECOND never reads `A`'s values, but python-graphblas would choose a type for both. In UINT64
+# nothing is less than 0, so MIN leaves a row at the first 0 that it meets.
 _any_second = any_second[UINT64]
 _min_second = min_second[UINT64]
 _FEW_ENTRIES = 2**14
@@ -70,7 +70,7 @@ def weak_component_labels(A, *, directed=False):
 def _least_around(semiring, A, number, directed):
     """The least of each node's number and those that `semiring` finds among its neighbors."""
     v = Vector.from_dense(number.view(np.uint64))
-    least = v.dup()  # with `v` for both SuiteSparse could not add the product in place
+    least = v.dup()  # with `v` for both SuiteSparse:GraphBLAS could not add the product in place
     least(binary.min) << semiring(A @ v)
     if directed:
         least(binary.min) << semiring(A.T @ v)

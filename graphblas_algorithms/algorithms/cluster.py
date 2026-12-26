@@ -191,7 +191,8 @@ def _triangles(L, U, *, weighted, mask=None):
     if weighted:
         C *= L
         D *= U
-    # A mask on each reduction would save little, and SuiteSparse can loop forever (`axb_options`)
+    # A mask on each reduction would save little, and with one SuiteSparse:GraphBLAS can loop
+    # forever (`axb_options`)
     return (C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_rowwise().new()).new(
         mask=mask, name="triangles"
     )

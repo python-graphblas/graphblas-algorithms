@@ -248,10 +248,11 @@ def vector_from_ids(ids, values=True, dtype=None, *, size, name=None):
     """`Vector.from_coo`, for ids that may not ascend.
 
     SuiteSparse:GraphBLAS sorts them only if it finds an id that is too small or a repeat, and each
-    thread looks at a slice of the ids. For the id before its slice, it looks where another thread
-    may not have written yet. So it can miss what is wrong only at the start of a slice, and then
-    values are at the wrong ids. Two sorted lists of the same length, one after the other, are such
-    ids. What is wrong inside of a slice it always finds, so this puts the first two out of order.
+    thread looks at a slice of the ids. For the id before its slice, versions 10.0 to 10.5 look
+    where another thread may not have written yet. So they can miss what is wrong only at the start
+    of a slice, and then values are at the wrong ids. Two sorted lists of the same length, one after
+    the other, are such ids. What is wrong inside of a slice they always find, so this puts the
+    first two out of order.
 
     This can be `Vector.from_coo` again when the oldest python-graphblas we allow has the repair.
     """

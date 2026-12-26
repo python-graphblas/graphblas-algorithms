@@ -309,7 +309,7 @@ def walk_each(G, sources, *, max_level=None, with_parent=False, weight=1, dtype=
         max_level = n
     k = len(sources)
     if k == 0:
-        # Made of a scalar, as below, it would have a sum for each column in SuiteSparse 10.5
+        # Made of a scalar, as below, its columns would have sums in SuiteSparse:GraphBLAS 10.5
         return Matrix(dtype, 0, n, name="bfs_levels"), Matrix(int, 0, n) if with_parent else None
     rows = np.arange(k, dtype=np.uint64)
     shape = {"nrows": k, "ncols": n}

@@ -203,7 +203,8 @@ def test_no_sources_and_no_nodes():
         assert ga.distance_from(G, [], weighted=weighted).nvals == 0
         lengths = ga.distances(G, [], weighted=weighted)
         assert lengths.shape == (0, 3)
-        assert lengths.reduce_columnwise("count").new().nvals == 0  # SuiteSparse 10.5 may count 1
+        # SuiteSparse:GraphBLAS 10.5 counts 1 in each column if the matrix was made of a scalar
+        assert lengths.reduce_columnwise("count").new().nvals == 0
         assert ga.distances(Matrix(float, 0, 0), weighted=weighted).shape == (0, 0)
 
 

@@ -306,7 +306,7 @@ def test_mapping_of_another_type(func, kwargs):
 
 
 def test_mapping_finds_whole_degrees_of_fractions():
-    # Less than 1 in floats, but SuiteSparse adds these weights in an order that gives 1
+    # Less than 1 in floats, but SuiteSparse:GraphBLAS adds these weights in an order that gives 1
     edges = [(i, j, w) for i in "abc" for j, w in zip("abc", [0.7, 0.2, 0.1], strict=True)]
     assert _mix(edges, {0.7 + 0.2 + 0.1: 0}, x="out", y="out") == [[9]]
 

@@ -40,14 +40,14 @@ def edge_values(A, weight):
         # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
         A = A.dup(dtypes.INT64)
     if A.nvals == 0:
-        # SuiteSparse 10.5 may still list rows, as in a product with a matrix without entries, and
-        # then has sums for them. It cannot add up the rows of some matrices that have none.
+        # SuiteSparse:GraphBLAS 10.5 may still list rows, as in a product with a matrix without
+        # entries, and then has sums for them.
         A.clear()
     return A, weight
 
 
 def _holds_ones(A):
-    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1.
+    """Whether `A` has no entries, or SuiteSparse:GraphBLAS knows that all are the integer 1.
 
     Not if it is BOOL, even without entries: GraphBLAS cannot add or multiply those.
     """

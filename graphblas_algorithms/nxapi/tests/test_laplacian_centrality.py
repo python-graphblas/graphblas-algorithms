@@ -98,10 +98,10 @@ def test_a_directed_graph_is_declined():
 
 
 def test_float_weights_take_no_slow_kernel(monkeypatch, capfd):
-    """SuiteSparse logs "generic" for an operator it has no kernel for, such as a power.
+    """SuiteSparse:GraphBLAS logs "generic" for an operator it has no kernel for, such as a power.
 
-    With the JIT on it would compile one. If that fails, SuiteSparse 10.5 can go on without the
-    values, and gave the drop here as 1.5.
+    With the JIT on it would compile one. If that fails, SuiteSparse:GraphBLAS 10.5 can go on
+    without the values, and gave the drop here as 1.5.
     """
     G = ga.Graph.from_coo([0], [19], [1.0], n=20)
     monkeypatch.setitem(gb.ss.config, "jit_c_control", "off")

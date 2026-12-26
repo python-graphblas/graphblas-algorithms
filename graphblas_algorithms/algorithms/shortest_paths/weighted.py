@@ -311,7 +311,7 @@ def bellman_ford_path_lengths(G, ids=None, *, dtype=None, cutoff=None):
     if ids is None:
         ids = np.arange(n)
     if len(ids) == 0:
-        # Some versions of SuiteSparse:GraphBLAS reduce a matrix without rows to a full vector
+        # Made of a scalar, as below, its columns would have sums in SuiteSparse:GraphBLAS 10.5
         return Matrix(dtype, 0, n, name="distances")
     rows = np.arange(len(ids))
     D = Matrix.from_coo(rows, ids, 0, dtype, nrows=len(ids), ncols=n, name="distances")

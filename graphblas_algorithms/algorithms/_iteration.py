@@ -12,8 +12,8 @@ from .exceptions import ConvergenceFailure
 def for_products(A):
     """`A` to multiply by an FP64 Vector in each step: as FP64 too, unless kernels are compiled.
 
-    SuiteSparse comes with none for two types. The generic one takes 4 to 8 times as long, and this
-    copy less than one such product.
+    Without its JIT, SuiteSparse:GraphBLAS multiplies values of two types with a generic kernel.
+    That takes 4 to 8 times as long, and this copy less than one such product.
     """
     if A.dtype == dtypes.FP64 or gb.ss.config["jit_c_control"] == "on":
         return A

@@ -1,9 +1,9 @@
 """Threads may share a graph: nothing it holds has work left for its first reader to do.
 
-SuiteSparse may leave a matrix with its rows unsorted, new entries unmerged or a hypersparse index
-unbuilt. The first read does that work in place, and threads that do it at once crash or spoil the
-matrix. Calls made at once fail only now and then, so these tests ask SuiteSparse instead: its
-log of `wait` says whether there was anything left.
+SuiteSparse:GraphBLAS may leave a matrix with its rows unsorted, new entries unmerged or a
+hypersparse index unbuilt. The first read does that work in place, and threads that do it at once
+crash or spoil the matrix. Calls made at once fail only now and then, so these tests ask
+SuiteSparse:GraphBLAS instead: its log of `wait` says whether there was anything left.
 """
 
 import pickle
@@ -25,7 +25,7 @@ is_iso plus_rowwise+ plus_columnwise+ max_element+ min_diagonal"""
 
 
 def unfinished(x, capfd):
-    """Whether SuiteSparse had work left on `x`, which this does."""
+    """Whether SuiteSparse:GraphBLAS had work left on `x`, which this does."""
     capfd.readouterr()
     before = gb.ss.config["burble"]
     gb.ss.config["burble"] = True

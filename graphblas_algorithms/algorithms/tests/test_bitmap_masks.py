@@ -1,6 +1,6 @@
-"""Products under a mask that SuiteSparse never returned from, on graphs with a hub.
+"""Products under a mask that SuiteSparse:GraphBLAS never returned from, on graphs with a hub.
 
-A row with more than 256 entries and a mask stored as a bitmap are enough. See `axb_options`.
+A row with more than 256 entries and a mask stored as a bitmap can be enough. See `axb_options`.
 """
 
 import ast
@@ -15,6 +15,7 @@ import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms._helpers import axb_options
 
 PACKAGE = Path(ga.__file__).parent
+LOOPS = "SuiteSparse:GraphBLAS can loop forever: see `axb_options`"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -24,14 +25,14 @@ def every_product_has_options():
     M.ss.config["sparsity_control"] = "bitmap"
     for mask in (M.S, M.V):
         method = axb_options(mask).get("axb_method")
-        assert method in {"gustavson", "dot"}, "SuiteSparse can loop forever: see `axb_options`"
+        assert method in {"gustavson", "dot"}, LOOPS
     found = [
         f"{path.relative_to(PACKAGE)}:{line}"
         for path in PACKAGE.rglob("*.py")
         if "tests" not in path.parts
         for line in products_without_options(path.read_text())
     ]
-    assert not found, "SuiteSparse can loop forever: see `axb_options`"
+    assert not found, LOOPS
 
 
 @pytest.fixture
