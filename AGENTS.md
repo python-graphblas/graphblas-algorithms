@@ -17,8 +17,8 @@ make all    # regenerate code after adding a function
 make docs   # build docs/; needs ".[docs]"
 ```
 
-Before a pull request, these must pass. CI also runs all of NetworkX's tests, and ours with the oldest
-NetworkX we support.
+Before a pull request, these must pass. CI also runs all of NetworkX's tests, and ours with the lowest
+versions we support.
 
 ```bash
 python -m pytest -n 4                               # our tests and the examples in docs/

@@ -9,3 +9,6 @@ rules:
   # prettier writes one space before an inline comment; yamllint's default wants two.
   comments:
     min-spaces-from-content: 1
+  # prettier writes `{ a: 1 }`, and yamllint's default wants `{a: 1}`.
+  braces:
+    max-spaces-inside: 1
