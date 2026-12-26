@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - "20*"
+  # These two build and test, and don't publish: a rehearsal by hand, and a change of the packaging.
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/publish_pypi.yml", "pyproject.toml"]
 
 permissions:
   contents: read
@@ -11,10 +15,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.repository == 'python-graphblas/graphblas-algorithms'
-    defaults:
-      run:
-        shell: bash -l {0}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,6 +33,10 @@ jobs:
           python -m pip install build twine
       - name: Build wheel and sdist
         run: python -m build --sdist --wheel
+      - name: Check that the version is the tag
+        # The version comes from the newest tag that git finds, which may be another one.
+        if: github.event_name == 'push'
+        run: ls dist/graphblas_algorithms-"$GITHUB_REF_NAME"{.tar.gz,-py3-none-any.whl}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: releases
@@ -39,9 +45,40 @@ jobs:
       - name: Check with twine
         run: python -m twine check --strict dist/*
 
-  publish:
+  test:
+    # A file on PyPI can't be replaced, so test what goes there. There is no checkout here, whose
+    # package Python could import in place of the installed one.
+    name: Test the ${{ matrix.kind }}
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: wheel
+            file: "*.whl"
+          - kind: sdist
+            file: "*.tar.gz"
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: releases
+          path: dist
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install "$(echo dist/${{ matrix.file }})[test]"
+      - name: pytest
+        run: python -m pytest --pyargs graphblas_algorithms --color=yes -n auto --disable-warnings
+
+  publish:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     # The trusted-publisher registration on PyPI names this environment.
     environment: pypi
     permissions:
